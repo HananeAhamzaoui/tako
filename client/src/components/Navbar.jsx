@@ -1,0 +1,44 @@
+import { Link } from "react-router-dom";
+import Logout from "../auth/Logout";
+
+function Navbar() {
+  const user = JSON.parse(localStorage.getItem("user"));
+
+  const hasPermission = (permission) => {
+    return user?.permissions?.includes(permission);
+  };
+
+  return (
+    <nav className="bg-white shadow px-6 py-4 flex items-center gap-6">
+      <Link to="/dashboard" className="text-gray-700 hover:text-blue-600">
+        Dashboard
+      </Link>
+
+      {hasPermission("users.read") && (
+        <Link to="/users" className="text-gray-700 hover:text-blue-600">
+          Users
+        </Link>
+      )}
+
+      {hasPermission("accounts.read") && (
+        <Link to="/accounts" className="text-gray-700 hover:text-blue-600">
+          العملاء
+        </Link>
+      )}
+
+      {hasPermission("customers.read") && (
+        <Link to="/customers" className="text-gray-700 hover:text-blue-600">
+          المعتمرين
+        </Link>
+      )}
+
+      <div className="ml-auto flex items-center gap-4">
+        <span className="font-semibold text-gray-700">{user?.username}</span>
+
+        <Logout />
+      </div>
+    </nav>
+  );
+}
+
+export default Navbar;
