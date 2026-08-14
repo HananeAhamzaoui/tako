@@ -22,13 +22,25 @@ function Navbar() {
 
       {hasPermission("accounts.read") && (
         <Link to="/accounts" className="text-gray-700 hover:text-blue-600">
-          العملاء
+          الحسابات
         </Link>
       )}
 
       {hasPermission("customers.read") && (
         <Link to="/customers" className="text-gray-700 hover:text-blue-600">
           المعتمرين
+        </Link>
+      )}
+
+      {hasPermission("trips.read") && (
+        <Link to="/trips" className="text-gray-700 hover:text-blue-600">
+          الرحلات
+        </Link>
+      )}
+
+      {hasPermission("programs.read") && (
+        <Link to="/programs" className="text-gray-700 hover:text-blue-600">
+          البرامج
         </Link>
       )}
 

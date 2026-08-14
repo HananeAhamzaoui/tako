@@ -8,15 +8,12 @@ const accountSchema = new mongoose.Schema(
       required: true,
     },
 
-    // The trip this financial account belongs to
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Trip",
       required: true,
     },
-
-    // Can be ANY customer, even if that customer belongs
-    // to another trip or is not part of this account.
+    
     responsibleCustomerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",
@@ -34,9 +31,6 @@ const accountSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Kept for compatibility with existing documents.
-    // These are NO LONGER used as the source of truth.
-    // Prices are calculated from Account customers.
     programPrice: {
       type: Number,
       min: 0,

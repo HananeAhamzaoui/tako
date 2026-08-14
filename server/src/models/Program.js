@@ -2,14 +2,8 @@ const mongoose = require("mongoose");
 
 const programSchema = new mongoose.Schema(
   {
-    number: {
-      type: Number,
-      required: true,
-    },
-
     name: {
       type: String,
-      required: true,
       trim: true,
     },
 
@@ -19,24 +13,10 @@ const programSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Normal price of this program
-    price: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-
     image: {
       type: String,
       default: "",
     },
-
-    tripIds: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Trip",
-      },
-    ],
   },
   {
     timestamps: true,

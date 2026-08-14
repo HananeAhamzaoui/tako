@@ -13,9 +13,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
 
   const [selectedReceipts, setSelectedReceipts] = useState([]);
 
-  // =====================================================
   // LOAD
-  // =====================================================
 
   const load = async () => {
     if (!tripId) {
@@ -37,9 +35,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
     load();
   }, [tripId, refresh]);
 
-  // =====================================================
   // DELETE
-  // =====================================================
 
   const remove = async (id) => {
     const confirmed = window.confirm("هل أنت متأكد من حذف هذا الحساب؟");
@@ -57,9 +53,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
     }
   };
 
-  // =====================================================
   // RESPONSIBLE NAME
-  // =====================================================
 
   const getResponsibleName = (account) => {
     const customer = account?.responsibleCustomerId;
@@ -75,9 +69,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
     return `${firstName} ${lastName}`.trim() || "غير محدد";
   };
 
-  // =====================================================
   // FORMAT MONEY
-  // =====================================================
 
   const formatAmount = (amount) => {
     return new Intl.NumberFormat("fr-FR", {
@@ -86,18 +78,14 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
     }).format(amount || 0);
   };
 
-  // =====================================================
   // OPEN PAYMENT
-  // =====================================================
 
   const openPayment = (account) => {
     setSelectedAccount(account);
     setPaymentOpen(true);
   };
 
-  // =====================================================
   // OPEN RECEIPTS
-  // =====================================================
 
   const openReceipts = async (account) => {
     try {
@@ -113,9 +101,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
     }
   };
 
-  // =====================================================
   // PDF
-  // =====================================================
 
   const openPdf = async (receiptId) => {
     try {
@@ -144,9 +130,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
     }
   };
 
-  // =====================================================
   // EMPTY
-  // =====================================================
 
   if (accounts.length === 0) {
     return (
@@ -291,9 +275,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
         </table>
       </div>
 
-      {/* ================================================= */}
       {/* PAYMENT MODAL */}
-      {/* ================================================= */}
 
       {paymentOpen && selectedAccount && (
         <PaymentModal
@@ -311,9 +293,7 @@ export default function AccountTable({ tripId, refresh, setRefresh, onEdit }) {
         />
       )}
 
-      {/* ================================================= */}
       {/* RECEIPTS MODAL */}
-      {/* ================================================= */}
 
       {receiptsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

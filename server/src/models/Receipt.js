@@ -2,10 +2,6 @@ const mongoose = require("mongoose");
 
 const receiptSchema = new mongoose.Schema(
   {
-    // =====================================================
-    // PAYMENT
-    // =====================================================
-
     paymentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Payment",
@@ -13,19 +9,11 @@ const receiptSchema = new mongoose.Schema(
       unique: true,
     },
 
-    // =====================================================
-    // ACCOUNT
-    // =====================================================
-
     accountId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Account",
       required: true,
     },
-
-    // =====================================================
-    // RECEIPT NUMBER
-    // =====================================================
 
     receiptNumber: {
       type: String,

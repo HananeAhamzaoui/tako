@@ -1,3 +1,5 @@
+const mongoose = require("mongoose");
+
 const Customer = require("../models/Customer");
 const Account = require("../models/Account");
 const Program = require("../models/Program");
@@ -10,7 +12,6 @@ const Visa = require("../models/Visa");
 const Ticket = require("../models/Ticket");
 
 // =====================================================
-// HELPER
 // RECALCULATE ACCOUNT PRICES
 // =====================================================
 
@@ -45,6 +46,28 @@ const recalculateAccountPrices = async (accountId) => {
     programPrice,
     agreedPrice,
   };
+};
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const isValidObjectId = (id) => {
+  return mongoose.Types.ObjectId.isValid(id);
+};
+
+const normalizePrice = (value) => {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+
+  const price = Number(value);
+
+  if (!Number.isFinite(price) || price < 0) {
+    return null;
+  }
+
+  return price;
 };
 
 // =====================================================
@@ -85,8 +108,13 @@ exports.getCustomersByTrip = async (req, res) => {
   try {
     const { tripId } = req.params;
 
-    const hotels = await Hotel.find().lean();
+    if (!tripId || !isValidObjectId(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip ID",
+      });
+    }
 
+    const hotels = await Hotel.find().lean();
     const rooms = await Room.find().lean();
 
     const customers = await Customer.find({
@@ -142,7 +170,7 @@ exports.getCustomersByTrip = async (req, res) => {
             return difference;
           }
 
-          return a.number - b.number;
+          return Number(a.number || 0) - Number(b.number || 0);
         });
 
         return {
@@ -187,7 +215,15 @@ exports.getCustomersByTrip = async (req, res) => {
 
 exports.getCustomer = async (req, res) => {
   try {
-    const customer = await Customer.findById(req.params.id)
+    const { id } = req.params;
+
+    if (!id || !isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid customer ID",
+      });
+    }
+
+    const customer = await Customer.findById(id)
       .populate("accountId")
       .populate("programId")
       .populate("tripId")
@@ -240,12 +276,10 @@ exports.createCustomer = async (req, res) => {
       roomId,
 
       programId,
-
-      // IMPORTANT:
-      // We now receive programPrice from the frontend.
       programPrice,
-
       agreedPrice,
+
+      confirmed = false,
 
       passport,
 
@@ -253,13 +287,19 @@ exports.createCustomer = async (req, res) => {
       ticketRequired = true,
     } = req.body;
 
-    // =================================================
-    // VALIDATION
-    // =================================================
+    // ===================================================
+    // BASIC REQUIRED VALIDATION
+    // ===================================================
 
     if (!tripId) {
       return res.status(400).json({
         message: "Trip is required",
+      });
+    }
+
+    if (!isValidObjectId(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip ID",
       });
     }
 
@@ -269,15 +309,27 @@ exports.createCustomer = async (req, res) => {
       });
     }
 
+    if (!isValidObjectId(roomId)) {
+      return res.status(400).json({
+        message: "Invalid room ID",
+      });
+    }
+
     if (!programId) {
       return res.status(400).json({
         message: "Program is required",
       });
     }
 
-    // =================================================
+    if (!isValidObjectId(programId)) {
+      return res.status(400).json({
+        message: "Invalid program ID",
+      });
+    }
+
+    // ===================================================
     // ROOM
-    // =================================================
+    // ===================================================
 
     const room = await Room.findById(roomId);
 
@@ -287,9 +339,9 @@ exports.createCustomer = async (req, res) => {
       });
     }
 
-    // =================================================
+    // ===================================================
     // PROGRAM
-    // =================================================
+    // ===================================================
 
     const program = await Program.findById(programId);
 
@@ -299,21 +351,37 @@ exports.createCustomer = async (req, res) => {
       });
     }
 
-    // =================================================
+    // ===================================================
     // PROGRAM PRICE
-    // =================================================
-    //
-    // IMPORTANT:
-    // The frontend can now manually enter programPrice.
-    //
-    // If programPrice is not provided, we fall back
-    // to the official program.price.
-    //
+    // ===================================================
 
-    const finalProgramPrice =
-      programPrice === "" || programPrice === null || programPrice === undefined
-        ? Number(program.price || 0)
-        : Number(programPrice);
+    const defaultProgramPrice = Number(program.price || 0);
+
+    if (!Number.isFinite(defaultProgramPrice) || defaultProgramPrice < 0) {
+      return res.status(400).json({
+        message: "The selected program has an invalid price",
+      });
+    }
+
+    let finalProgramPrice = normalizePrice(programPrice);
+
+    if (finalProgramPrice === null) {
+      finalProgramPrice = defaultProgramPrice;
+    }
+
+    // ===================================================
+    // AGREED PRICE
+    // ===================================================
+
+    let finalAgreedPrice = normalizePrice(agreedPrice);
+
+    if (finalAgreedPrice === null) {
+      finalAgreedPrice = finalProgramPrice;
+    }
+
+    // ===================================================
+    // FINAL SAFETY CHECK
+    // ===================================================
 
     if (!Number.isFinite(finalProgramPrice) || finalProgramPrice < 0) {
       return res.status(400).json({
@@ -321,50 +389,25 @@ exports.createCustomer = async (req, res) => {
       });
     }
 
-    // =================================================
-    // AGREED PRICE
-    // =================================================
-    //
-    // If no agreedPrice is entered, use programPrice.
-    //
-    // IMPORTANT:
-    // agreedPrice is separate from programPrice.
-    //
-    // Example:
-    //
-    // Program price = 6000
-    // Manual program price = 5800
-    // Agreed price = 5500
-    //
-    // Customer:
-    // programPrice = 5800
-    // agreedPrice = 5500
-    //
-
-    const finalAgreedPrice =
-      agreedPrice === "" || agreedPrice === null || agreedPrice === undefined
-        ? finalProgramPrice
-        : Number(agreedPrice);
-
     if (!Number.isFinite(finalAgreedPrice) || finalAgreedPrice < 0) {
       return res.status(400).json({
         message: "Invalid agreed price",
       });
     }
 
-    // =================================================
-    // DETERMINE ACCOUNT
-    // =================================================
+    // ===================================================
+    // ACCOUNT
+    // ===================================================
 
     let finalAccountId = accountId || null;
 
     let newAccount = null;
 
-    // =================================================
+    // ===================================================
     // CREATE NEW ACCOUNT
-    // =================================================
+    // ===================================================
 
-    if (createAccount) {
+    if (createAccount === true) {
       if (!account) {
         return res.status(400).json({
           message: "Account data is required",
@@ -377,15 +420,11 @@ exports.createCustomer = async (req, res) => {
         });
       }
 
-      if (!account.phone) {
+      if (!account.phone || !account.phone.trim()) {
         return res.status(400).json({
           message: "Phone is required",
         });
       }
-
-      // -------------------------------------------------
-      // CREATE ACCOUNT FIRST
-      // -------------------------------------------------
 
       newAccount = await Account.create({
         type: account.type,
@@ -394,7 +433,7 @@ exports.createCustomer = async (req, res) => {
 
         responsibleCustomerId: account.responsibleCustomerId || null,
 
-        phone: account.phone,
+        phone: account.phone.trim(),
 
         programPrice: 0,
 
@@ -408,15 +447,25 @@ exports.createCustomer = async (req, res) => {
       finalAccountId = newAccount._id;
     }
 
-    // =================================================
-    // EXISTING ACCOUNT
-    // =================================================
+    // ===================================================
+    // ACCOUNT REQUIRED
+    // ===================================================
 
     if (!finalAccountId) {
       return res.status(400).json({
         message: "Account is required",
       });
     }
+
+    if (!isValidObjectId(finalAccountId)) {
+      return res.status(400).json({
+        message: "Invalid account ID",
+      });
+    }
+
+    // ===================================================
+    // EXISTING ACCOUNT
+    // ===================================================
 
     const existingAccount = await Account.findById(finalAccountId);
 
@@ -426,9 +475,9 @@ exports.createCustomer = async (req, res) => {
       });
     }
 
-    // =================================================
-    // ACCOUNT / TRIP CHECK
-    // =================================================
+    // ===================================================
+    // ACCOUNT / TRIP CONSISTENCY
+    // ===================================================
 
     if (
       existingAccount.tripId &&
@@ -440,41 +489,77 @@ exports.createCustomer = async (req, res) => {
       });
     }
 
-    // =================================================
+    // ===================================================
     // CREATE CUSTOMER
-    // =================================================
+    // ===================================================
 
-    const customer = await Customer.create({
+    const customerData = {
       accountId: finalAccountId,
 
-      programId,
+      programId: program._id,
 
-      arFirstName,
-      arLastName,
+      arFirstName: arFirstName || "",
 
-      frFirstName,
-      frLastName,
+      arLastName: arLastName || "",
 
-      // IMPORTANT:
-      // Save manually entered programPrice
+      frFirstName: frFirstName || "",
+
+      frLastName: frLastName || "",
+
       programPrice: finalProgramPrice,
 
       agreedPrice: finalAgreedPrice,
 
       note: note || "",
 
+      confirmed: Boolean(confirmed),
+
       tripId,
 
       roomId,
 
-      passportId: null,
-      visaId: null,
-      ticketId: null,
-    });
+      visaRequired: visaRequired !== false,
 
-    // =================================================
+      ticketRequired: ticketRequired !== false,
+
+      passportId: null,
+
+      visaId: null,
+
+      ticketId: null,
+    };
+
+    // This check guarantees that Mongoose never
+    // receives undefined for these required fields.
+    if (!customerData.programId) {
+      return res.status(400).json({
+        message: "Program ID could not be determined",
+      });
+    }
+
+    if (
+      customerData.programPrice === undefined ||
+      customerData.programPrice === null
+    ) {
+      return res.status(400).json({
+        message: "Program price could not be determined",
+      });
+    }
+
+    if (
+      customerData.agreedPrice === undefined ||
+      customerData.agreedPrice === null
+    ) {
+      return res.status(400).json({
+        message: "Agreed price could not be determined",
+      });
+    }
+
+    const customer = await Customer.create(customerData);
+
+    // ===================================================
     // RESPONSIBLE CUSTOMER
-    // =================================================
+    // ===================================================
 
     if (!existingAccount.responsibleCustomerId) {
       existingAccount.responsibleCustomerId = customer._id;
@@ -482,9 +567,9 @@ exports.createCustomer = async (req, res) => {
       await existingAccount.save();
     }
 
-    // =================================================
+    // ===================================================
     // PASSPORT
-    // =================================================
+    // ===================================================
 
     const newPassport = await Passport.create({
       customerId: customer._id,
@@ -493,20 +578,20 @@ exports.createCustomer = async (req, res) => {
 
       expiryDate: passport?.expiryDate || "",
 
-      image: "",
+      image: passport?.image || "",
 
       note: passport?.note || "",
     });
 
     customer.passportId = newPassport._id;
 
-    // =================================================
+    // ===================================================
     // VISA
-    // =================================================
+    // ===================================================
 
     let newVisa = null;
 
-    if (visaRequired) {
+    if (visaRequired !== false) {
       newVisa = await Visa.create({
         customerId: customer._id,
 
@@ -528,13 +613,13 @@ exports.createCustomer = async (req, res) => {
       customer.visaId = newVisa._id;
     }
 
-    // =================================================
+    // ===================================================
     // TICKET
-    // =================================================
+    // ===================================================
 
     let newTicket = null;
 
-    if (ticketRequired) {
+    if (ticketRequired !== false) {
       newTicket = await Ticket.create({
         customerId: customer._id,
 
@@ -548,29 +633,51 @@ exports.createCustomer = async (req, res) => {
       customer.ticketId = newTicket._id;
     }
 
+    // ===================================================
+    // SAVE CUSTOMER DOCUMENT REFERENCES
+    // =====================================================
+
     await customer.save();
 
-    // =================================================
+    // ===================================================
     // RECALCULATE ACCOUNT
-    // =================================================
+    // ===================================================
 
     const accountTotals = await recalculateAccountPrices(finalAccountId);
 
-    // =================================================
-    // POPULATE ACCOUNT
-    // =================================================
+    // ===================================================
+    // POPULATED CUSTOMER
+    // ===================================================
+
+    const populatedCustomer = await Customer.findById(customer._id)
+      .populate("accountId")
+      .populate("programId")
+      .populate("tripId")
+      .populate({
+        path: "roomId",
+        populate: {
+          path: "hotelId",
+        },
+      })
+      .populate("passportId")
+      .populate("visaId")
+      .populate("ticketId");
+
+    // ===================================================
+    // POPULATED ACCOUNT
+    // ===================================================
 
     const populatedAccount = await Account.findById(finalAccountId)
       .populate("responsibleCustomerId")
       .populate("sourceId")
       .populate("tripId");
 
-    // =================================================
+    // ===================================================
     // RESPONSE
-    // =================================================
+    // ===================================================
 
     res.status(201).json({
-      customer,
+      customer: populatedCustomer,
 
       account: populatedAccount,
 
@@ -585,8 +692,21 @@ exports.createCustomer = async (req, res) => {
   } catch (error) {
     console.error("CREATE CUSTOMER ERROR:", error);
 
+    // Mongoose validation error
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Customer validation failed",
+        errors: Object.fromEntries(
+          Object.entries(error.errors).map(([field, value]) => [
+            field,
+            value.message,
+          ]),
+        ),
+      });
+    }
+
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -607,11 +727,17 @@ exports.updateCustomer = async (req, res) => {
 
     const oldAccountId = customer.accountId;
 
-    // =================================================
+    // ===================================================
     // PROGRAM
-    // =================================================
+    // ===================================================
 
-    if (req.body.programId) {
+    if (req.body.programId !== undefined) {
+      if (!req.body.programId || !isValidObjectId(req.body.programId)) {
+        return res.status(400).json({
+          message: "Invalid program ID",
+        });
+      }
+
       const program = await Program.findById(req.body.programId);
 
       if (!program) {
@@ -622,37 +748,19 @@ exports.updateCustomer = async (req, res) => {
 
       customer.programId = program._id;
 
-      // IMPORTANT:
-      // Do NOT automatically overwrite programPrice.
-      //
-      // If the frontend sends a programPrice,
-      // we use that value.
-      //
-      // Otherwise, keep the existing customer
-      // programPrice.
-
       if (req.body.programPrice === undefined) {
-        // Keep existing value.
-        //
-        // Only use program.price if this customer
-        // doesn't already have a programPrice.
-        if (
-          customer.programPrice === undefined ||
-          customer.programPrice === null
-        ) {
-          customer.programPrice = Number(program.price || 0);
-        }
+        customer.programPrice = Number(program.price || 0);
       }
     }
 
-    // =================================================
+    // ===================================================
     // PROGRAM PRICE
-    // =================================================
+    // ===================================================
 
     if (req.body.programPrice !== undefined) {
-      const price = Number(req.body.programPrice);
+      const price = normalizePrice(req.body.programPrice);
 
-      if (!Number.isFinite(price) || price < 0) {
+      if (price === null) {
         return res.status(400).json({
           message: "Invalid program price",
         });
@@ -661,14 +769,14 @@ exports.updateCustomer = async (req, res) => {
       customer.programPrice = price;
     }
 
-    // =================================================
+    // ===================================================
     // AGREED PRICE
-    // =================================================
+    // ===================================================
 
     if (req.body.agreedPrice !== undefined) {
-      const price = Number(req.body.agreedPrice);
+      const price = normalizePrice(req.body.agreedPrice);
 
-      if (!Number.isFinite(price) || price < 0) {
+      if (price === null) {
         return res.status(400).json({
           message: "Invalid agreed price",
         });
@@ -677,14 +785,14 @@ exports.updateCustomer = async (req, res) => {
       customer.agreedPrice = price;
     }
 
-    // =================================================
+    // ===================================================
     // TRIP
-    // =================================================
+    // ===================================================
 
     if (req.body.tripId !== undefined) {
-      if (!req.body.tripId) {
+      if (!req.body.tripId || !isValidObjectId(req.body.tripId)) {
         return res.status(400).json({
-          message: "Trip is required",
+          message: "Invalid trip ID",
         });
       }
 
@@ -701,11 +809,47 @@ exports.updateCustomer = async (req, res) => {
       }
 
       customer.tripId = req.body.tripId;
+
+      if (customer.visaId) {
+        await Visa.findByIdAndUpdate(customer.visaId, {
+          tripId: req.body.tripId,
+        });
+      }
+
+      if (customer.ticketId) {
+        await Ticket.findByIdAndUpdate(customer.ticketId, {
+          tripId: req.body.tripId,
+        });
+      }
     }
 
-    // =================================================
-    // OTHER FIELDS
-    // =================================================
+    // ===================================================
+    // DOCUMENT REQUIREMENTS
+    // ===================================================
+
+    if (req.body.visaRequired !== undefined) {
+      customer.visaRequired = Boolean(req.body.visaRequired);
+
+      if (customer.visaRequired === false && customer.visaId) {
+        await Visa.findByIdAndDelete(customer.visaId);
+
+        customer.visaId = null;
+      }
+    }
+
+    if (req.body.ticketRequired !== undefined) {
+      customer.ticketRequired = Boolean(req.body.ticketRequired);
+
+      if (customer.ticketRequired === false && customer.ticketId) {
+        await Ticket.findByIdAndDelete(customer.ticketId);
+
+        customer.ticketId = null;
+      }
+    }
+
+    // ===================================================
+    // ALLOWED FIELDS
+    // ===================================================
 
     const allowedFields = [
       "arFirstName",
@@ -714,6 +858,7 @@ exports.updateCustomer = async (req, res) => {
       "frLastName",
       "note",
       "roomId",
+      "confirmed",
       "passportId",
       "visaId",
       "ticketId",
@@ -727,22 +872,28 @@ exports.updateCustomer = async (req, res) => {
 
     await customer.save();
 
-    // =================================================
+    // ===================================================
     // RECALCULATE ACCOUNT
-    // =================================================
+    // ===================================================
 
     if (oldAccountId) {
       await recalculateAccountPrices(oldAccountId);
     }
 
-    // =================================================
-    // RETURN POPULATED CUSTOMER
-    // =================================================
+    // ===================================================
+    // RETURN UPDATED CUSTOMER
+    // ===================================================
 
     const updatedCustomer = await Customer.findById(customer._id)
       .populate("accountId")
       .populate("programId")
       .populate("tripId")
+      .populate({
+        path: "roomId",
+        populate: {
+          path: "hotelId",
+        },
+      })
       .populate("passportId")
       .populate("visaId")
       .populate("ticketId");
@@ -773,9 +924,9 @@ exports.deleteCustomer = async (req, res) => {
 
     const accountId = customer.accountId;
 
-    // =================================================
+    // ===================================================
     // DELETE DOCUMENTS
-    // =================================================
+    // ===================================================
 
     await Passport.deleteMany({
       customerId: customer._id,
@@ -789,31 +940,43 @@ exports.deleteCustomer = async (req, res) => {
       customerId: customer._id,
     });
 
-    // =================================================
+    // ===================================================
     // DELETE CUSTOMER
-    // =================================================
+    // ===================================================
 
-    await Customer.findByIdAndDelete(req.params.id);
+    await Customer.findByIdAndDelete(customer._id);
 
-    // =================================================
-    // RECALCULATE ACCOUNT
-    // =================================================
+    // ===================================================
+    // ACCOUNT
+    // ===================================================
 
     if (accountId) {
       const remaining = await Customer.countDocuments({
         accountId,
       });
 
+      // No customers left
       if (remaining === 0) {
         await Account.findByIdAndDelete(accountId);
       } else {
-        // If deleted customer was responsible,
-        // clear the responsible customer.
-        await Account.findByIdAndUpdate(accountId, {
-          $unset: {
-            responsibleCustomerId: 1,
-          },
-        });
+        const account = await Account.findById(accountId);
+
+        if (
+          account &&
+          String(account.responsibleCustomerId) === String(customer._id)
+        ) {
+          const newResponsible = await Customer.findOne({
+            accountId,
+          }).sort({
+            createdAt: 1,
+          });
+
+          account.responsibleCustomerId = newResponsible
+            ? newResponsible._id
+            : null;
+
+          await account.save();
+        }
 
         await recalculateAccountPrices(accountId);
       }

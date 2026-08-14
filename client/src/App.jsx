@@ -10,6 +10,8 @@ import Dashboard from "./pages/Dashboard";
 import Users from "./pages/Users";
 import Accounts from "./pages/Accounts";
 import Customers from "./pages/Customers";
+import Trips from "./pages/Trips";
+import Programs from "./pages/Programs";
 
 function App() {
   return (
@@ -65,6 +67,24 @@ function App() {
             element={
               <RequireAuth>
                 <Customers />
+              </RequireAuth>
+            }
+          />
+
+          <Route
+            path="/trips"
+            element={
+              <RequireAuth>
+                <Trips />
+              </RequireAuth>
+            }
+          />
+
+          <Route
+            path="/programs"
+            element={
+              <RequireAuth>
+                <Programs />
               </RequireAuth>
             }
           />

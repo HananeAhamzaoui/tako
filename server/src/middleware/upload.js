@@ -7,6 +7,8 @@ const Passport = require("../models/Passport");
 const Visa = require("../models/Visa");
 const Ticket = require("../models/Ticket");
 const Trip = require("../models/Trip");
+const Program = require("../models/Program");
+const TripProgram = require("../models/TripProgram");
 
 const uploadRoot = path.join(__dirname, "..", "uploads");
 
@@ -32,7 +34,7 @@ const cleanTripName = (name) => {
 };
 
 // =====================================================
-// GET TRIP
+// GET TRIP FOR PASSPORT / VISA / TICKET
 // =====================================================
 
 const getTrip = async (type, documentId) => {
@@ -112,6 +114,39 @@ const getTrip = async (type, documentId) => {
 };
 
 // =====================================================
+// GET TRIP FOR PROGRAM
+// =====================================================
+
+const getProgramTrip = async (programId, tripId) => {
+  if (!tripId) {
+    throw new Error("tripId is required for program upload");
+  }
+
+  const program = await Program.findById(programId);
+
+  if (!program) {
+    throw new Error("Program not found");
+  }
+
+  const tripProgram = await TripProgram.findOne({
+    program: programId,
+    trip: tripId,
+  });
+
+  if (!tripProgram) {
+    throw new Error("Program is not attached to this trip");
+  }
+
+  const trip = await Trip.findById(tripId);
+
+  if (!trip) {
+    throw new Error("Trip not found");
+  }
+
+  return trip;
+};
+
+// =====================================================
 // CREATE UPLOAD
 // =====================================================
 
@@ -119,7 +154,22 @@ const createUpload = (type) => {
   const storage = multer.diskStorage({
     destination: async (req, file, cb) => {
       try {
-        const trip = await getTrip(type, req.params.id);
+        let trip;
+
+        // =================================================
+        // PROGRAM
+        // =================================================
+
+        if (type === "program") {
+          trip = await getProgramTrip(req.params.id, req.query.tripId);
+        }
+
+        // =================================================
+        // PASSPORT / VISA / TICKET
+        // =================================================
+        else {
+          trip = await getTrip(type, req.params.id);
+        }
 
         const tripFolder = `${cleanTripName(trip.name)}_${trip._id}`;
 
@@ -156,15 +206,10 @@ const createUpload = (type) => {
     },
 
     fileFilter: (req, file, cb) => {
-      const allowed = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "application/pdf",
-      ];
+      const allowed = ["image/jpeg", "image/png", "image/webp"];
 
       if (!allowed.includes(file.mimetype)) {
-        return cb(new Error("Only JPG, PNG, WEBP and PDF files are allowed"));
+        return cb(new Error("Only JPG, PNG and WEBP images are allowed"));
       }
 
       cb(null, true);
@@ -178,6 +223,10 @@ const createUpload = (type) => {
 
 module.exports = {
   passportUpload: createUpload("passport"),
+
   visaUpload: createUpload("visa"),
+
   ticketUpload: createUpload("ticket"),
+
+  programUpload: createUpload("program"),
 };

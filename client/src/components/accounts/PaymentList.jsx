@@ -10,9 +10,7 @@ export default function PaymentList({ account }) {
   const [showModal, setShowModal] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
 
-  // =====================================================
   // LOAD PAYMENTS
-  // =====================================================
 
   const loadPayments = async () => {
     try {
@@ -37,9 +35,7 @@ export default function PaymentList({ account }) {
     }
   }, [account?._id]);
 
-  // =====================================================
   // DELETE
-  // =====================================================
 
   const handleDelete = async (payment) => {
     const confirmed = window.confirm(
@@ -59,9 +55,7 @@ export default function PaymentList({ account }) {
     }
   };
 
-  // =====================================================
   // FORMAT
-  // =====================================================
 
   const formatAmount = (amount) => {
     return new Intl.NumberFormat("fr-FR", {
@@ -87,9 +81,7 @@ export default function PaymentList({ account }) {
     return labels[method] || method;
   };
 
-  // =====================================================
   // TOTAL
-  // =====================================================
 
   const totalPaid = payments.reduce(
     (total, payment) => total + Number(payment.amount || 0),
@@ -98,9 +90,7 @@ export default function PaymentList({ account }) {
 
   const remaining = Number(account?.agreedPrice || 0) - totalPaid;
 
-  // =====================================================
   // RENDER
-  // =====================================================
 
   return (
     <div className="rounded-2xl bg-white shadow-sm">

@@ -1,8 +1,6 @@
 const Hotel = require("../models/Hotel");
 
-// =====================================================
 // GET ALL HOTELS
-// =====================================================
 
 exports.getHotels = async (req, res) => {
   try {
@@ -16,9 +14,7 @@ exports.getHotels = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET ONE HOTEL
-// =====================================================
 
 exports.getHotel = async (req, res) => {
   try {
@@ -38,9 +34,7 @@ exports.getHotel = async (req, res) => {
   }
 };
 
-// =====================================================
 // CREATE HOTEL
-// =====================================================
 
 exports.createHotel = async (req, res) => {
   try {
@@ -73,9 +67,7 @@ exports.createHotel = async (req, res) => {
   }
 };
 
-// =====================================================
 // UPDATE HOTEL
-// =====================================================
 
 exports.updateHotel = async (req, res) => {
   try {
@@ -98,9 +90,7 @@ exports.updateHotel = async (req, res) => {
   }
 };
 
-// =====================================================
 // DELETE HOTEL
-// =====================================================
 
 exports.deleteHotel = async (req, res) => {
   try {

@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const passportSchema = new mongoose.Schema(
@@ -31,7 +30,7 @@ const passportSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 module.exports = mongoose.model("Passport", passportSchema);

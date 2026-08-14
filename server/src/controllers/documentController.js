@@ -1,7 +1,7 @@
-
 const Passport = require("../models/Passport");
 const Visa = require("../models/Visa");
 const Ticket = require("../models/Ticket");
+const Program = require("../models/Program");
 
 // =====================================================
 // GET UPLOAD PATH
@@ -10,8 +10,11 @@ const Ticket = require("../models/Ticket");
 const getUploadPath = (file) => {
   const uploadsIndex = file.path.lastIndexOf("uploads");
 
-  const relativePath =
-    file.path.substring(uploadsIndex);
+  if (uploadsIndex === -1) {
+    throw new Error("Could not determine upload path");
+  }
+
+  const relativePath = file.path.substring(uploadsIndex);
 
   return "/" + relativePath.replace(/\\/g, "/");
 };
@@ -22,9 +25,7 @@ const getUploadPath = (file) => {
 
 exports.uploadPassportFile = async (req, res) => {
   try {
-    const passport = await Passport.findById(
-      req.params.id
-    );
+    const passport = await Passport.findById(req.params.id);
 
     if (!passport) {
       return res.status(404).json({
@@ -44,10 +45,7 @@ exports.uploadPassportFile = async (req, res) => {
 
     res.json(passport);
   } catch (error) {
-    console.error(
-      "UPLOAD PASSPORT ERROR:",
-      error
-    );
+    console.error("UPLOAD PASSPORT ERROR:", error);
 
     res.status(500).json({
       message: error.message,
@@ -61,9 +59,7 @@ exports.uploadPassportFile = async (req, res) => {
 
 exports.uploadVisaFile = async (req, res) => {
   try {
-    const visa = await Visa.findById(
-      req.params.id
-    );
+    const visa = await Visa.findById(req.params.id);
 
     if (!visa) {
       return res.status(404).json({
@@ -83,10 +79,7 @@ exports.uploadVisaFile = async (req, res) => {
 
     res.json(visa);
   } catch (error) {
-    console.error(
-      "UPLOAD VISA ERROR:",
-      error
-    );
+    console.error("UPLOAD VISA ERROR:", error);
 
     res.status(500).json({
       message: error.message,
@@ -100,9 +93,7 @@ exports.uploadVisaFile = async (req, res) => {
 
 exports.uploadTicketFile = async (req, res) => {
   try {
-    const ticket = await Ticket.findById(
-      req.params.id
-    );
+    const ticket = await Ticket.findById(req.params.id);
 
     if (!ticket) {
       return res.status(404).json({
@@ -122,10 +113,41 @@ exports.uploadTicketFile = async (req, res) => {
 
     res.json(ticket);
   } catch (error) {
-    console.error(
-      "UPLOAD TICKET ERROR:",
-      error
-    );
+    console.error("UPLOAD TICKET ERROR:", error);
+
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+// =====================================================
+// PROGRAM
+// =====================================================
+
+exports.uploadProgramFile = async (req, res) => {
+  try {
+    const program = await Program.findById(req.params.id);
+
+    if (!program) {
+      return res.status(404).json({
+        message: "Program not found",
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        message: "File is required",
+      });
+    }
+
+    program.image = getUploadPath(req.file);
+
+    await program.save();
+
+    res.json(program);
+  } catch (error) {
+    console.error("UPLOAD PROGRAM ERROR:", error);
 
     res.status(500).json({
       message: error.message,

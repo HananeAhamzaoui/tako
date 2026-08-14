@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../api";
 
-// =====================================================
 // BANKS
-// =====================================================
 
 const BANKS = [
   "Attijariwafa Bank",
@@ -18,9 +16,7 @@ const BANKS = [
   "CFG Bank",
 ];
 
-// =====================================================
 // PAYMENT METHODS
-// =====================================================
 
 const METHODS = [
   {
@@ -41,9 +37,7 @@ const METHODS = [
   },
 ];
 
-// =====================================================
 // NUMBER -> FRENCH WORDS
-// =====================================================
 
 function numberToFrenchWords(number) {
   if (number === null || number === undefined || number === "") {
@@ -188,9 +182,7 @@ function numberToFrenchWords(number) {
   return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
-// =====================================================
 // COMPONENT
-// =====================================================
 
 export default function PaymentModal({
   account,
@@ -200,16 +192,11 @@ export default function PaymentModal({
 }) {
   const isEditing = Boolean(payment);
 
-  // =====================================================
   // STATE
-  // =====================================================
 
   const [method, setMethod] = useState(payment?.method || "");
 
   const [amount, setAmount] = useState(payment?.amount ?? "");
-
-  // IMPORTANT:
-  // amountInWords is now inside PAYMENT
   const [amountInWords, setAmountInWords] = useState(
     payment?.amountInWords || "",
   );
@@ -232,9 +219,7 @@ export default function PaymentModal({
 
   const [error, setError] = useState("");
 
-  // =====================================================
   // AUTO GENERATE AMOUNT IN WORDS
-  // =====================================================
 
   useEffect(() => {
     if (!amount) {
@@ -245,9 +230,7 @@ export default function PaymentModal({
     setAmountInWords(numberToFrenchWords(amount));
   }, [amount]);
 
-  // =====================================================
   // METHOD CHANGE
-  // =====================================================
 
   const handleMethodChange = (value) => {
     setMethod(value);
@@ -267,36 +250,28 @@ export default function PaymentModal({
     }
   };
 
-  // =====================================================
   // SUBMIT
-  // =====================================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
 
-    // -------------------------------------------------
     // METHOD
-    // -------------------------------------------------
 
     if (!method) {
       setError("Veuillez sélectionner le mode de paiement.");
       return;
     }
 
-    // -------------------------------------------------
     // AMOUNT
-    // -------------------------------------------------
 
     if (!amount || Number(amount) <= 0) {
       setError("Veuillez saisir un montant valide.");
       return;
     }
 
-    // -------------------------------------------------
     // BANK
-    // -------------------------------------------------
 
     if (
       method === "cheque" ||
@@ -309,36 +284,28 @@ export default function PaymentModal({
       }
     }
 
-    // -------------------------------------------------
     // CHEQUE NUMBER
-    // -------------------------------------------------
 
     if (method === "cheque" && !chequeNumber) {
       setError("Veuillez saisir le numéro du chèque.");
       return;
     }
 
-    // -------------------------------------------------
     // REFERENCE
-    // -------------------------------------------------
 
     if ((method === "virement" || method === "versement") && !reference) {
       setError("Veuillez saisir la référence de l'opération.");
       return;
     }
 
-    // -------------------------------------------------
     // AMOUNT IN WORDS
-    // -------------------------------------------------
 
     if (!amountInWords.trim()) {
       setError("Le montant en lettres est obligatoire.");
       return;
     }
 
-    // =================================================
     // SEND DATA
-    // =================================================
 
     try {
       setLoading(true);
@@ -370,17 +337,13 @@ export default function PaymentModal({
 
       let response;
 
-      // =================================================
       // UPDATE
-      // =================================================
 
       if (isEditing) {
         response = await api.put(`/payments/${payment._id}`, data);
       }
 
-      // =================================================
       // CREATE
-      // =================================================
       else {
         response = await api.post("/payments", data);
       }
@@ -395,9 +358,7 @@ export default function PaymentModal({
     }
   };
 
-  // =====================================================
   // RESPONSIBLE CUSTOMER
-  // =====================================================
 
   const customer = account?.responsibleCustomerId;
 
@@ -407,16 +368,10 @@ export default function PaymentModal({
       }`.trim()
     : "Non défini";
 
-  // =====================================================
-  // UI
-  // =====================================================
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-xl rounded-2xl bg-white shadow-xl">
-        {/* =================================================
-            HEADER
-        ================================================= */}
+        {/* HEADER */}
 
         <div className="flex items-center justify-between border-b px-6 py-4">
           <div>
@@ -438,17 +393,13 @@ export default function PaymentModal({
           </button>
         </div>
 
-        {/* =================================================
-            FORM
-        ================================================= */}
+        {/* FORM */}
 
         <form
           onSubmit={handleSubmit}
           className="max-h-[80vh] overflow-y-auto px-6 py-5"
         >
-          {/* =================================================
-              METHOD
-          ================================================= */}
+          {/* METHOD */}
 
           <div className="mb-5">
             <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -472,9 +423,7 @@ export default function PaymentModal({
 
           {method && (
             <>
-              {/* =================================================
-                  AMOUNT
-              ================================================= */}
+              {/* AMOUNT */}
 
               <div className="mb-4">
                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -491,9 +440,7 @@ export default function PaymentModal({
                 />
               </div>
 
-              {/* =================================================
-                  AMOUNT IN WORDS
-              ================================================= */}
+              {/* AMOUNT IN WORDS */}
 
               <div className="mb-4">
                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -512,9 +459,7 @@ export default function PaymentModal({
                 </p>
               </div>
 
-              {/* =================================================
-                  BANK
-              ================================================= */}
+              {/* BANK */}
 
               {(method === "cheque" ||
                 method === "virement" ||
@@ -540,9 +485,7 @@ export default function PaymentModal({
                 </div>
               )}
 
-              {/* =================================================
-                  CHEQUE
-              ================================================= */}
+              {/* CHEQUE */}
 
               {method === "cheque" && (
                 <div className="mb-4">
@@ -559,9 +502,7 @@ export default function PaymentModal({
                 </div>
               )}
 
-              {/* =================================================
-                  REFERENCE
-              ================================================= */}
+              {/* REFERENCE */}
 
               {(method === "virement" || method === "versement") && (
                 <div className="mb-4">
@@ -578,9 +519,7 @@ export default function PaymentModal({
                 </div>
               )}
 
-              {/* =================================================
-                  PAYMENT DATE
-              ================================================= */}
+              {/* PAYMENT DATE */}
 
               <div className="mb-4">
                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -595,9 +534,7 @@ export default function PaymentModal({
                 />
               </div>
 
-              {/* =================================================
-                  NOTE
-              ================================================= */}
+              {/* NOTE */}
 
               <div className="mb-4">
                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -612,9 +549,7 @@ export default function PaymentModal({
                 />
               </div>
 
-              {/* =================================================
-                  RECEIPT INFORMATION
-              ================================================= */}
+              {/* RECEIPT INFORMATION */}
 
               {!isEditing && (
                 <div className="mb-5 rounded-lg bg-gray-50 p-4">
@@ -634,9 +569,7 @@ export default function PaymentModal({
             </>
           )}
 
-          {/* =================================================
-              ERROR
-          ================================================= */}
+          {/* ERROR */}
 
           {error && (
             <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -644,9 +577,7 @@ export default function PaymentModal({
             </div>
           )}
 
-          {/* =================================================
-              ACTIONS
-          ================================================= */}
+          {/* ACTIONS */}
 
           <div className="flex justify-end gap-3 border-t pt-4">
             <button

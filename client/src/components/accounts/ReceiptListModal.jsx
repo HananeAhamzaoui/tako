@@ -5,9 +5,7 @@ export default function ReceiptListModal({ account, onClose }) {
   const [receipts, setReceipts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // =====================================================
   // LOAD RECEIPTS
-  // =====================================================
 
   useEffect(() => {
     const loadReceipts = async () => {
@@ -25,9 +23,7 @@ export default function ReceiptListModal({ account, onClose }) {
     loadReceipts();
   }, [account._id]);
 
-  // =====================================================
   // FORMAT
-  // =====================================================
 
   const formatAmount = (amount) => {
     return new Intl.NumberFormat("fr-FR", {
@@ -42,9 +38,7 @@ export default function ReceiptListModal({ account, onClose }) {
     return new Date(date).toLocaleDateString("fr-FR");
   };
 
-  // =====================================================
   // OPEN RECEIPT
-  // =====================================================
 
   const openReceipt = async (receiptId) => {
     try {

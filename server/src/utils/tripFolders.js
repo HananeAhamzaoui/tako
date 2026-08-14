@@ -41,9 +41,14 @@ const createTripFolders = (trip) => {
 
   const folders = [
     path.join(tripFolder, "passports"),
+
     path.join(tripFolder, "visas"),
+
     path.join(tripFolder, "tickets"),
+
     path.join(tripFolder, "receipts"),
+
+    path.join(tripFolder, "programs"),
   ];
 
   for (const folder of folders) {

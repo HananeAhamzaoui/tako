@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 const router = express.Router();
@@ -7,6 +6,7 @@ const {
   uploadPassportFile,
   uploadVisaFile,
   uploadTicketFile,
+  uploadProgramFile,
 } = require("../controllers/documentController");
 
 const auth = require("../middleware/auth");
@@ -16,6 +16,7 @@ const {
   passportUpload,
   visaUpload,
   ticketUpload,
+  programUpload,
 } = require("../middleware/upload");
 
 // =====================================================
@@ -27,7 +28,7 @@ router.post(
   auth,
   permission("passports.update"),
   passportUpload.single("file"),
-  uploadPassportFile
+  uploadPassportFile,
 );
 
 // =====================================================
@@ -39,7 +40,7 @@ router.post(
   auth,
   permission("visas.update"),
   visaUpload.single("file"),
-  uploadVisaFile
+  uploadVisaFile,
 );
 
 // =====================================================
@@ -51,7 +52,19 @@ router.post(
   auth,
   permission("tickets.update"),
   ticketUpload.single("file"),
-  uploadTicketFile
+  uploadTicketFile,
+);
+
+// =====================================================
+// PROGRAM
+// =====================================================
+
+router.post(
+  "/program/:id/file",
+  auth,
+  permission("programs.update"),
+  programUpload.single("file"),
+  uploadProgramFile,
 );
 
 module.exports = router;

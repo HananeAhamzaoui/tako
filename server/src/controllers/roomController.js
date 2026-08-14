@@ -1,9 +1,7 @@
 const Room = require("../models/Room");
 const Hotel = require("../models/Hotel");
 
-// =====================================================
 // GET ALL ROOMS
-// =====================================================
 
 exports.getRooms = async (req, res) => {
   try {
@@ -17,9 +15,7 @@ exports.getRooms = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET ONE ROOM
-// =====================================================
 
 exports.getRoom = async (req, res) => {
   try {
@@ -39,9 +35,7 @@ exports.getRoom = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET ROOMS BY HOTEL
-// =====================================================
 
 exports.getRoomsByHotel = async (req, res) => {
   try {
@@ -57,9 +51,7 @@ exports.getRoomsByHotel = async (req, res) => {
   }
 };
 
-// =====================================================
 // CREATE ROOM
-// =====================================================
 
 exports.createRoom = async (req, res) => {
   try {
@@ -91,7 +83,6 @@ exports.createRoom = async (req, res) => {
       });
     }
 
-    // Find last room number in this hotel
     const lastRoom = await Room.findOne({
       hotelId,
     }).sort({
@@ -116,9 +107,7 @@ exports.createRoom = async (req, res) => {
   }
 };
 
-// =====================================================
 // UPDATE ROOM
-// =====================================================
 
 exports.updateRoom = async (req, res) => {
   try {
@@ -141,9 +130,7 @@ exports.updateRoom = async (req, res) => {
   }
 };
 
-// =====================================================
 // DELETE ROOM
-// =====================================================
 
 exports.deleteRoom = async (req, res) => {
   try {

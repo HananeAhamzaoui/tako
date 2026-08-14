@@ -1,8 +1,6 @@
 const Passport = require("../models/Passport");
 
-// =====================================================
 // GET ALL
-// =====================================================
 
 exports.getPassports = async (req, res) => {
   try {
@@ -20,9 +18,7 @@ exports.getPassports = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET ONE
-// =====================================================
 
 exports.getPassport = async (req, res) => {
   try {
@@ -46,9 +42,7 @@ exports.getPassport = async (req, res) => {
   }
 };
 
-// =====================================================
 // CREATE
-// =====================================================
 
 exports.createPassport = async (req, res) => {
   try {
@@ -64,9 +58,7 @@ exports.createPassport = async (req, res) => {
   }
 };
 
-// =====================================================
 // UPDATE
-// =====================================================
 
 exports.updatePassport = async (req, res) => {
   try {
@@ -91,9 +83,7 @@ exports.updatePassport = async (req, res) => {
   }
 };
 
-// =====================================================
 // DELETE
-// =====================================================
 
 exports.deletePassport = async (req, res) => {
   try {

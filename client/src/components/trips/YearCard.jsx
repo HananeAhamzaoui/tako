@@ -1,0 +1,39 @@
+const getTripLabel = (count) => {
+  if (count === 0) return "رحلات";
+  if (count === 1) return "رحلة";
+  if (count === 2) return "رحلتان";
+  if (count >= 3 && count <= 10) return "رحلات";
+  return "رحلة";
+};
+
+export default function YearCard({ year, tripCount, selected, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full rounded-2xl border p-5 text-right transition ${
+        selected
+          ? "border-[#D4A017] bg-[#D4A017]/10 shadow-sm"
+          : "border-gray-200 bg-white hover:border-[#D4A017] hover:shadow-md"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-2xl font-bold text-gray-800">{year}</h3>
+
+          <p className="mt-1 text-sm text-gray-500">
+            {tripCount} {getTripLabel(tripCount)}
+          </p>
+        </div>
+
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+            selected ? "bg-[#D4A017] text-white" : "bg-gray-100 text-gray-500"
+          }`}
+        >
+          📅
+        </div>
+      </div>
+    </button>
+  );
+}

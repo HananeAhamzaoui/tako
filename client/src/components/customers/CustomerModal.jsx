@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+
 import api from "../../api";
 
 export default function CustomerModal({ tripId, room, close }) {
   const queryClient = useQueryClient();
 
   const [accountMode, setAccountMode] = useState("existing");
+
   const [saving, setSaving] = useState(false);
 
-  // ============================================
+  // =====================================================
   // CUSTOMER FORM
-  // ============================================
+  // =====================================================
 
   const [form, setForm] = useState({
     arFirstName: "",
@@ -24,7 +26,7 @@ export default function CustomerModal({ tripId, room, close }) {
     accountId: "",
 
     programId: "",
-    programPrice: 0,
+    programPrice: "",
     agreedPrice: "",
 
     passportNumber: "",
@@ -32,11 +34,13 @@ export default function CustomerModal({ tripId, room, close }) {
 
     visaRequired: true,
     ticketRequired: true,
+
+    confirmed: false,
   });
 
-  // ============================================
+  // =====================================================
   // NEW ACCOUNT
-  // ============================================
+  // =====================================================
 
   const [newAccount, setNewAccount] = useState({
     type: "solo",
@@ -44,22 +48,23 @@ export default function CustomerModal({ tripId, room, close }) {
     note: "",
   });
 
-  // ============================================
+  // =====================================================
   // ACCOUNTS
-  // ============================================
+  // =====================================================
 
   const { data: accounts = [], isLoading: accountsLoading } = useQuery({
     queryKey: ["accounts"],
 
     queryFn: async () => {
       const res = await api.get("/accounts");
-      return res.data;
+
+      return Array.isArray(res.data) ? res.data : [];
     },
   });
 
-  // ============================================
+  // =====================================================
   // PROGRAMS
-  // ============================================
+  // =====================================================
 
   const { data: programs = [], isLoading: programsLoading } = useQuery({
     queryKey: ["programs", tripId],
@@ -67,25 +72,23 @@ export default function CustomerModal({ tripId, room, close }) {
     queryFn: async () => {
       const res = await api.get("/programs");
 
-      return res.data.filter((program) =>
-        program.tripIds?.some((id) => String(id?._id || id) === String(tripId)),
+      const allPrograms = Array.isArray(res.data) ? res.data : [];
+
+      return allPrograms.filter(
+        (program) =>
+          Array.isArray(program.tripIds) &&
+          program.tripIds.some(
+            (id) => String(id?._id || id) === String(tripId),
+          ),
       );
     },
 
     enabled: !!tripId,
   });
 
-  // ============================================
-  // SELECTED PROGRAM
-  // ============================================
-
-  const selectedProgram = programs.find(
-    (program) => String(program._id) === String(form.programId),
-  );
-
-  // ============================================
+  // =====================================================
   // FORM UPDATE
-  // ============================================
+  // =====================================================
 
   const updateForm = (field, value) => {
     setForm((prev) => ({
@@ -94,33 +97,42 @@ export default function CustomerModal({ tripId, room, close }) {
     }));
   };
 
-  // ============================================
+  // =====================================================
   // PROGRAM CHANGE
-  // ============================================
+  // =====================================================
 
   const handleProgramChange = (programId) => {
     const program = programs.find(
       (item) => String(item._id) === String(programId),
     );
 
-    const price = Number(program?.price || 0);
+    if (!program) {
+      setForm((prev) => ({
+        ...prev,
+        programId: "",
+        programPrice: "",
+        agreedPrice: "",
+      }));
+
+      return;
+    }
+
+    const price = Number(program.price || 0);
 
     setForm((prev) => ({
       ...prev,
 
-      programId,
+      programId: program._id,
 
-      // Default program price from Program
       programPrice: price,
 
-      // Default agreed price = program price
       agreedPrice: price,
     }));
   };
 
-  // ============================================
+  // =====================================================
   // NEW ACCOUNT UPDATE
-  // ============================================
+  // =====================================================
 
   const updateNewAccount = (field, value) => {
     setNewAccount((prev) => ({
@@ -129,24 +141,26 @@ export default function CustomerModal({ tripId, room, close }) {
     }));
   };
 
-  // ============================================
+  // =====================================================
   // SELECTED ACCOUNT
-  // ============================================
+  // =====================================================
 
   const selectedAccount = accounts.find(
     (account) => String(account._id) === String(form.accountId),
   );
 
-  // ============================================
+  // =====================================================
   // SAVE
-  // ============================================
+  // =====================================================
 
   const save = async () => {
-    if (saving) return;
+    if (saving) {
+      return;
+    }
 
-    // ==========================================
-    // VALIDATION
-    // ==========================================
+    // =================================================
+    // BASIC VALIDATION
+    // =================================================
 
     if (!form.arFirstName.trim()) {
       alert("أدخل الاسم العربي");
@@ -158,20 +172,60 @@ export default function CustomerModal({ tripId, room, close }) {
       return;
     }
 
-    if (!room?._id) {
-      alert("الغرفة غير محددة");
-      return;
-    }
-
     if (!tripId) {
       alert("الرحلة غير محددة");
       return;
     }
 
+    if (!room?._id) {
+      alert("الغرفة غير محددة");
+      return;
+    }
+
+    if (programsLoading) {
+      alert("انتظر حتى يتم تحميل البرامج");
+      return;
+    }
+
+    // =================================================
+    // PROGRAM
+    // =================================================
+
     if (!form.programId) {
       alert("اختر البرنامج");
       return;
     }
+
+    const selectedProgram = programs.find(
+      (program) => String(program._id) === String(form.programId),
+    );
+
+    if (!selectedProgram) {
+      alert("البرنامج المختار غير موجود");
+      return;
+    }
+
+    // =================================================
+    // PRICES
+    // =================================================
+
+    const programPrice = Number(form.programPrice);
+
+    const agreedPrice = Number(form.agreedPrice);
+
+    if (!Number.isFinite(programPrice) || programPrice < 0) {
+      alert("أدخل سعر البرنامج بشكل صحيح");
+      return;
+    }
+
+    if (!Number.isFinite(agreedPrice) || agreedPrice < 0) {
+      alert("أدخل السعر المتفق عليه بشكل صحيح");
+      return;
+    }
+
+    // =================================================
+    // ACCOUNT
+    // =================================================
 
     if (accountMode === "existing" && !form.accountId) {
       alert("اختر الحساب");
@@ -183,130 +237,116 @@ export default function CustomerModal({ tripId, room, close }) {
       return;
     }
 
-    // ==========================================
-    // PROGRAM PRICE
-    // ==========================================
+    // =================================================
+    // PASSPORT
+    // =================================================
 
-    const programPrice = Number(form.programPrice);
+    const passportNumber = form.passportNumber.trim();
 
-    if (!Number.isFinite(programPrice) || programPrice < 0) {
-      alert("أدخل سعر البرنامج بشكل صحيح");
+    const passport =
+      passportNumber || form.passportExpiryDate
+        ? {
+            number: passportNumber,
+
+            expiryDate: form.passportExpiryDate || "",
+          }
+        : null;
+
+    // =================================================
+    // PAYLOAD
+    // =================================================
+
+    const payload = {
+      arFirstName: form.arFirstName.trim(),
+
+      arLastName: form.arLastName.trim(),
+
+      frFirstName: form.frFirstName.trim(),
+
+      frLastName: form.frLastName.trim(),
+
+      note: form.note.trim(),
+
+      tripId,
+
+      roomId: room._id,
+
+      // IMPORTANT
+      programId: selectedProgram._id,
+
+      programPrice,
+
+      agreedPrice,
+
+      confirmed: Boolean(form.confirmed),
+
+      passport,
+
+      visaRequired: Boolean(form.visaRequired),
+
+      ticketRequired: Boolean(form.ticketRequired),
+    };
+
+    // =================================================
+    // EXISTING ACCOUNT
+    // =================================================
+
+    if (accountMode === "existing") {
+      payload.accountId = form.accountId;
+    }
+
+    // =================================================
+    // NEW ACCOUNT
+    // =================================================
+
+    if (accountMode === "new") {
+      payload.createAccount = true;
+
+      payload.account = {
+        type: newAccount.type,
+
+        phone: newAccount.phone.trim(),
+
+        note: newAccount.note.trim(),
+      };
+    }
+
+    // =================================================
+    // FINAL FRONTEND SAFETY CHECK
+    // =================================================
+
+    if (!payload.programId) {
+      alert("البرنامج مطلوب");
       return;
     }
 
-    // ==========================================
-    // AGREED PRICE
-    // ==========================================
-
-    const agreedPrice = Number(form.agreedPrice);
-
-    if (!Number.isFinite(agreedPrice) || agreedPrice < 0) {
-      alert("أدخل السعر المتفق عليه بشكل صحيح");
+    if (payload.programPrice === undefined || payload.programPrice === null) {
+      alert("سعر البرنامج مطلوب");
       return;
     }
 
-    // ==========================================
-    // SAVE
-    // ==========================================
+    if (payload.agreedPrice === undefined || payload.agreedPrice === null) {
+      alert("السعر المتفق عليه مطلوب");
+      return;
+    }
+
+    console.log("CREATE CUSTOMER PAYLOAD:", payload);
+
+    // =================================================
+    // CREATE
+    // =================================================
 
     try {
       setSaving(true);
 
-      const payload = {
-        arFirstName: form.arFirstName.trim(),
-
-        arLastName: form.arLastName.trim(),
-
-        frFirstName: form.frFirstName.trim(),
-
-        frLastName: form.frLastName.trim(),
-
-        note: form.note.trim(),
-
-        tripId,
-
-        roomId: room._id,
-
-        // ======================================
-        // PROGRAM
-        // ======================================
-
-        // FIX:
-        // Previously this was:
-        // programId,
-        //
-        // but no variable named programId existed.
-        programId: form.programId,
-
-        // Customer-specific program price
-        programPrice,
-
-        // Customer-specific agreed price
-        agreedPrice,
-
-        // ======================================
-        // PASSPORT
-        // ======================================
-
-        passport: {
-          number: form.passportNumber.trim(),
-
-          expiryDate: form.passportExpiryDate,
-        },
-
-        // ======================================
-        // DOCUMENT REQUIREMENTS
-        // ======================================
-
-        visaRequired: form.visaRequired,
-
-        ticketRequired: form.ticketRequired,
-      };
-
-      // ========================================
-      // EXISTING ACCOUNT
-      // ========================================
-
-      if (accountMode === "existing") {
-        payload.accountId = form.accountId;
-      }
-
-      // ========================================
-      // NEW ACCOUNT
-      // ========================================
-
-      if (accountMode === "new") {
-        payload.createAccount = true;
-
-        payload.account = {
-          type: newAccount.type,
-
-          phone: newAccount.phone.trim(),
-
-          note: newAccount.note.trim(),
-        };
-      }
-
-      console.log("CREATE CUSTOMER PAYLOAD:", payload);
-
-      // ========================================
-      // CREATE
-      // ========================================
-
       await api.post("/customers", payload);
 
-      // ========================================
-      // REFRESH CUSTOMERS
-      // ========================================
-
+      // Refresh customers
       await queryClient.invalidateQueries({
         queryKey: ["customers", tripId],
       });
 
-      // ========================================
-      // REFRESH ACCOUNTS
-      // ========================================
-
+      // Refresh accounts
       await queryClient.invalidateQueries({
         queryKey: ["accounts"],
       });
@@ -318,15 +358,27 @@ export default function CustomerModal({ tripId, room, close }) {
         error.response?.data || error.message,
       );
 
-      alert(error.response?.data?.message || "حدث خطأ أثناء إضافة المعتمر");
+      const serverMessage = error.response?.data?.message;
+
+      const serverErrors = error.response?.data?.errors;
+
+      if (serverErrors && typeof serverErrors === "object") {
+        const details = Object.entries(serverErrors)
+          .map(([field, message]) => `${field}: ${message}`)
+          .join("\n");
+
+        alert(`${serverMessage || "حدث خطأ"}\n${details}`);
+      } else {
+        alert(serverMessage || "حدث خطأ أثناء إضافة المعتمر");
+      }
     } finally {
       setSaving(false);
     }
   };
 
-  // ============================================
+  // =====================================================
   // ROOM
-  // ============================================
+  // =====================================================
 
   const capacity = Number(room?.capacity || 0);
 
@@ -334,9 +386,9 @@ export default function CustomerModal({ tripId, room, close }) {
 
   const isFull = capacity > 0 && occupied >= capacity;
 
-  // ============================================
+  // =====================================================
   // UI
-  // ============================================
+  // =====================================================
 
   return (
     <div
@@ -389,7 +441,7 @@ export default function CustomerModal({ tripId, room, close }) {
           )}
         </div>
 
-        {/* CUSTOMER INFORMATION */}
+        {/* CUSTOMER */}
 
         <div className="space-y-3">
           <h4 className="font-semibold text-gray-700">معلومات المعتمر</h4>
@@ -399,7 +451,8 @@ export default function CustomerModal({ tripId, room, close }) {
             placeholder="الاسم العربي"
             value={form.arFirstName}
             onChange={(e) => updateForm("arFirstName", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           />
 
           <input
@@ -407,7 +460,8 @@ export default function CustomerModal({ tripId, room, close }) {
             placeholder="النسب العربي"
             value={form.arLastName}
             onChange={(e) => updateForm("arLastName", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           />
 
           <input
@@ -415,7 +469,8 @@ export default function CustomerModal({ tripId, room, close }) {
             placeholder="Prénom"
             value={form.frFirstName}
             onChange={(e) => updateForm("frFirstName", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           />
 
           <input
@@ -423,21 +478,20 @@ export default function CustomerModal({ tripId, room, close }) {
             placeholder="Nom"
             value={form.frLastName}
             onChange={(e) => updateForm("frLastName", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           />
         </div>
 
-        {/* PROGRAM + PRICE */}
+        {/* PROGRAM */}
 
         <div className="mt-6 border-t border-gray-100 pt-5">
           <h4 className="mb-3 font-semibold text-gray-700">البرنامج والسعر</h4>
 
-          {/* PROGRAM */}
-
           <select
             value={form.programId}
             onChange={(e) => handleProgramChange(e.target.value)}
-            disabled={programsLoading}
+            disabled={programsLoading || saving}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           >
             <option value="">
@@ -465,8 +519,8 @@ export default function CustomerModal({ tripId, room, close }) {
               step="0.01"
               value={form.programPrice}
               onChange={(e) => updateForm("programPrice", e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
-              placeholder="سعر البرنامج"
+              disabled={saving}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
             />
 
             <p className="mt-1 text-xs text-gray-400">
@@ -487,13 +541,57 @@ export default function CustomerModal({ tripId, room, close }) {
               step="0.01"
               value={form.agreedPrice}
               onChange={(e) => updateForm("agreedPrice", e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
-              placeholder="السعر المتفق عليه"
+              disabled={saving}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
             />
 
             <p className="mt-1 text-xs text-gray-400">
               السعر النهائي الذي سيدفعه المعتمر.
             </p>
+          </div>
+        </div>
+
+        {/* CONFIRMED */}
+
+        <div className="mt-6 border-t border-gray-100 pt-5">
+          <h4 className="mb-3 font-semibold text-gray-700">حالة الحجز</h4>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label
+              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition ${
+                form.confirmed
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                  : "border-gray-200 bg-white text-gray-500"
+              }`}
+            >
+              <input
+                type="radio"
+                name="confirmed"
+                checked={form.confirmed === true}
+                onChange={() => updateForm("confirmed", true)}
+                className="accent-emerald-600"
+              />
+
+              <span className="font-medium">مؤكد</span>
+            </label>
+
+            <label
+              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition ${
+                !form.confirmed
+                  ? "border-amber-300 bg-amber-50 text-amber-700"
+                  : "border-gray-200 bg-white text-gray-500"
+              }`}
+            >
+              <input
+                type="radio"
+                name="confirmed"
+                checked={form.confirmed === false}
+                onChange={() => updateForm("confirmed", false)}
+                className="accent-amber-600"
+              />
+
+              <span className="font-medium">غير مؤكد</span>
+            </label>
           </div>
         </div>
 
@@ -505,21 +603,22 @@ export default function CustomerModal({ tripId, room, close }) {
           <select
             value={accountMode}
             onChange={(e) => setAccountMode(e.target.value)}
-            className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           >
             <option value="existing">حساب موجود</option>
 
             <option value="new">حساب جديد</option>
           </select>
 
-          {/* EXISTING ACCOUNT */}
+          {/* EXISTING */}
 
           {accountMode === "existing" && (
             <div className="space-y-3">
               <select
                 value={form.accountId}
                 onChange={(e) => updateForm("accountId", e.target.value)}
-                disabled={accountsLoading}
+                disabled={accountsLoading || saving}
                 className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
               >
                 <option value="">
@@ -563,14 +662,15 @@ export default function CustomerModal({ tripId, room, close }) {
             </div>
           )}
 
-          {/* NEW ACCOUNT */}
+          {/* NEW */}
 
           {accountMode === "new" && (
             <div className="space-y-3 rounded-lg bg-gray-50 p-3">
               <select
                 value={newAccount.type}
                 onChange={(e) => updateNewAccount("type", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500"
+                disabled={saving}
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
               >
                 <option value="solo">فرد</option>
 
@@ -582,7 +682,8 @@ export default function CustomerModal({ tripId, room, close }) {
                 placeholder="هاتف ولي الأمر"
                 value={newAccount.phone}
                 onChange={(e) => updateNewAccount("phone", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500"
+                disabled={saving}
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
               />
 
               <div className="rounded-lg bg-white p-3">
@@ -599,7 +700,8 @@ export default function CustomerModal({ tripId, room, close }) {
                 placeholder="ملاحظة الحساب"
                 value={newAccount.note}
                 onChange={(e) => updateNewAccount("note", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500"
+                disabled={saving}
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
                 rows={2}
               />
             </div>
@@ -616,14 +718,16 @@ export default function CustomerModal({ tripId, room, close }) {
             placeholder="رقم الجواز (اختياري)"
             value={form.passportNumber}
             onChange={(e) => updateForm("passportNumber", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           />
 
           <input
             type="date"
             value={form.passportExpiryDate}
             onChange={(e) => updateForm("passportExpiryDate", e.target.value)}
-            className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
           />
         </div>
 
@@ -639,7 +743,8 @@ export default function CustomerModal({ tripId, room, close }) {
             onChange={(e) =>
               updateForm("visaRequired", e.target.value === "required")
             }
-            className="mb-4 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+            disabled={saving}
+            className="mb-4 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
           >
             <option value="required">مطلوبة</option>
 
@@ -653,7 +758,8 @@ export default function CustomerModal({ tripId, room, close }) {
             onChange={(e) =>
               updateForm("ticketRequired", e.target.value === "required")
             }
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
           >
             <option value="required">مطلوبة</option>
 
@@ -661,14 +767,15 @@ export default function CustomerModal({ tripId, room, close }) {
           </select>
         </div>
 
-        {/* CUSTOMER NOTE */}
+        {/* NOTE */}
 
         <div className="mt-5">
           <textarea
             placeholder="ملاحظة المعتمر"
             value={form.note}
             onChange={(e) => updateForm("note", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            disabled={saving}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500 disabled:bg-gray-100"
             rows={3}
           />
         </div>
@@ -688,7 +795,7 @@ export default function CustomerModal({ tripId, room, close }) {
           <button
             type="button"
             onClick={save}
-            disabled={saving}
+            disabled={saving || programsLoading || accountsLoading}
             className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
           >
             {saving ? "جاري الحفظ..." : "حفظ المعتمر"}

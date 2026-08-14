@@ -2,19 +2,43 @@ const mongoose = require("mongoose");
 
 const customerSchema = new mongoose.Schema(
   {
-    // Account this customer belongs to
+    // =====================================================
+    // ACCOUNT
+    // =====================================================
+
     accountId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Account",
       required: true,
     },
 
-    // One customer = one program
+    // =====================================================
+    // PROGRAM
+    // =====================================================
+
     programId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Program",
       required: true,
     },
+
+    // Normal price from the selected program
+    programPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    // Actual price agreed with this customer
+    agreedPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    // =====================================================
+    // CUSTOMER INFORMATION
+    // =====================================================
 
     arFirstName: {
       type: String,
@@ -40,36 +64,54 @@ const customerSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Normal price from the selected program
-    programPrice: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-
-    // Actual price agreed with this customer
-    agreedPrice: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-
     note: {
       type: String,
       default: "",
+      trim: true,
     },
+
+    // =====================================================
+    // CONFIRMATION
+    // =====================================================
+
+    confirmed: {
+      type: Boolean,
+      default: false,
+    },
+
+    // =====================================================
+    // TRIP / ROOM
+    // =====================================================
 
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Trip",
-      default: null,
+      required: true,
     },
 
     roomId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Room",
-      default: null,
+      required: true,
     },
+
+    // =====================================================
+    // DOCUMENT REQUIREMENTS
+    // =====================================================
+
+    visaRequired: {
+      type: Boolean,
+      default: true,
+    },
+
+    ticketRequired: {
+      type: Boolean,
+      default: true,
+    },
+
+    // =====================================================
+    // DOCUMENT REFERENCES
+    // =====================================================
 
     passportId: {
       type: mongoose.Schema.Types.ObjectId,

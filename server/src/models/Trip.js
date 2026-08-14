@@ -2,11 +2,17 @@ const mongoose = require("mongoose");
 
 const tripSchema = new mongoose.Schema(
   {
-    name: String,
+    name: {
+      type: String,
+    },
 
-    startDate: String,
+    startDate: {
+      type: Date,
+    },
 
-    endDate: String,
+    endDate: {
+      type: Date,
+    },
 
     bookedSeats: {
       type: Number,
@@ -18,21 +24,18 @@ const tripSchema = new mongoose.Schema(
       enum: ["Flynas", "SV", "AT", "TK"],
     },
 
-    departureAirport: String,
+    departureAirport: {
+      type: String,
+    },
 
-    arrivalAirport: String,
+    arrivalAirport: {
+      type: String,
+    },
 
     notes: {
       type: String,
       default: "",
     },
-
-    programIds: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Program",
-      },
-    ],
   },
   {
     timestamps: true,

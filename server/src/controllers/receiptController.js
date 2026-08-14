@@ -11,9 +11,7 @@ const PDFDocument = require("pdfkit");
 
 const { getTripFolderPath } = require("../utils/tripFolders");
 
-// =====================================================
 // GET ALL RECEIPTS
-// =====================================================
 
 exports.getReceipts = async (req, res) => {
   try {
@@ -38,9 +36,7 @@ exports.getReceipts = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET ONE RECEIPT
-// =====================================================
 
 exports.getReceipt = async (req, res) => {
   try {
@@ -70,9 +66,7 @@ exports.getReceipt = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET RECEIPT BY PAYMENT
-// =====================================================
 
 exports.getReceiptByPayment = async (req, res) => {
   try {
@@ -104,9 +98,7 @@ exports.getReceiptByPayment = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET RECEIPTS FOR ACCOUNT
-// =====================================================
 
 exports.getAccountReceipts = async (req, res) => {
   try {
@@ -133,15 +125,11 @@ exports.getAccountReceipts = async (req, res) => {
   }
 };
 
-// =====================================================
 // DOWNLOAD / VIEW RECEIPT PDF
-// =====================================================
 
 exports.downloadReceiptPdf = async (req, res) => {
   try {
-    // =================================================
     // RECEIPT
-    // =================================================
 
     const receipt = await Receipt.findById(req.params.id)
       .populate("accountId")
@@ -154,9 +142,7 @@ exports.downloadReceiptPdf = async (req, res) => {
       });
     }
 
-    // =================================================
     // PAYMENT
-    // =================================================
 
     const payment = receipt.paymentId;
 
@@ -166,9 +152,7 @@ exports.downloadReceiptPdf = async (req, res) => {
       });
     }
 
-    // =================================================
     // ACCOUNT
-    // =================================================
 
     const account = receipt.accountId;
 
@@ -178,9 +162,7 @@ exports.downloadReceiptPdf = async (req, res) => {
       });
     }
 
-    // =================================================
     // CUSTOMER
-    // =================================================
 
     const customer = await Customer.findById(account.responsibleCustomerId);
 
@@ -198,9 +180,7 @@ exports.downloadReceiptPdf = async (req, res) => {
       }
     }
 
-    // =================================================
     // GET TRIP
-    // =================================================
 
     let trip = null;
 
@@ -214,44 +194,34 @@ exports.downloadReceiptPdf = async (req, res) => {
       });
     }
 
-    // =================================================
     // RECEIPT FOLDER
-    // =================================================
 
     const tripFolder = getTripFolderPath(trip);
 
     const receiptsFolder = path.join(tripFolder, "receipts");
 
-    // Create folder if it doesn't exist
     fs.mkdirSync(receiptsFolder, {
       recursive: true,
     });
 
-    // =================================================
     // PDF FILE
-    // =================================================
 
     const fileName = `${receipt.receiptNumber}.pdf`;
 
     const filePath = path.join(receiptsFolder, fileName);
 
-    // =================================================
     // CREATE PDF
-    // =================================================
 
     const doc = new PDFDocument({
       size: "A4",
       margin: 50,
     });
 
-    // Save PDF to backend
     const writeStream = fs.createWriteStream(filePath);
 
     doc.pipe(writeStream);
 
-    // =================================================
     // HEADER
-    // =================================================
 
     doc.fontSize(22).font("Helvetica-Bold").text("TAKO TOURS", {
       align: "center",
@@ -265,9 +235,7 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     doc.moveDown();
 
-    // =================================================
     // RECEIPT INFORMATION
-    // =================================================
 
     doc
       .fontSize(10)
@@ -282,9 +250,7 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     doc.moveDown(2);
 
-    // =================================================
     // CUSTOMER
-    // =================================================
 
     doc.font("Helvetica-Bold").fontSize(12).text("CLIENT");
 
@@ -298,9 +264,7 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     doc.moveDown(1.5);
 
-    // =================================================
     // PAYMENT
-    // =================================================
 
     doc.font("Helvetica-Bold").fontSize(12).text("DÉTAIL DU PAIEMENT");
 
@@ -328,9 +292,7 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     doc.moveDown(1.5);
 
-    // =================================================
     // AMOUNT
-    // =================================================
 
     doc
       .font("Helvetica-Bold")
@@ -346,9 +308,7 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     doc.moveDown(2);
 
-    // =================================================
     // NOTE
-    // =================================================
 
     if (payment.note) {
       doc.font("Helvetica-Bold").text("Note :");
@@ -358,9 +318,7 @@ exports.downloadReceiptPdf = async (req, res) => {
       doc.moveDown(2);
     }
 
-    // =================================================
     // FOOTER
-    // =================================================
 
     doc.moveDown(3);
 
@@ -374,16 +332,10 @@ exports.downloadReceiptPdf = async (req, res) => {
       align: "center",
     });
 
-    // Finish PDF
     doc.end();
-
-    // =================================================
-    // WAIT UNTIL PDF IS SAVED
-    // =================================================
 
     writeStream.on("finish", async () => {
       try {
-        // Store relative path in MongoDB
         const relativePath = path
           .relative(path.join(__dirname, ".."), filePath)
           .replace(/\\/g, "/");
@@ -391,10 +343,6 @@ exports.downloadReceiptPdf = async (req, res) => {
         receipt.pdfPath = "/" + relativePath;
 
         await receipt.save();
-
-        // =================================================
-        // RETURN PDF TO BROWSER
-        // =================================================
 
         res.setHeader("Content-Type", "application/pdf");
 
@@ -434,9 +382,7 @@ exports.downloadReceiptPdf = async (req, res) => {
   }
 };
 
-// =====================================================
 // HELPERS
-// =====================================================
 
 function getPaymentMethod(method) {
   const methods = {
@@ -449,9 +395,7 @@ function getPaymentMethod(method) {
   return methods[method] || method || "-";
 }
 
-// =====================================================
 // FORMAT MONEY
-// =====================================================
 
 function formatMoney(amount) {
   const number = Number(amount) || 0;
@@ -459,9 +403,7 @@ function formatMoney(amount) {
   return number.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DH";
 }
 
-// =====================================================
 // FORMAT DATE
-// =====================================================
 
 function formatDate(date) {
   if (!date) {

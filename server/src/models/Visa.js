@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const visaSchema = new mongoose.Schema(
@@ -15,9 +14,16 @@ const visaSchema = new mongoose.Schema(
       default: null,
     },
 
+    tripId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Trip",
+      required: true,
+    },
+
     number: {
       type: String,
       default: "",
+      trim: true,
     },
 
     expiryDate: {
@@ -32,7 +38,7 @@ const visaSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["pending", "approved", "not_required"],
+      enum: ["pending", "approved"],
       default: "pending",
     },
 
@@ -43,7 +49,7 @@ const visaSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 module.exports = mongoose.model("Visa", visaSchema);

@@ -1,10 +1,7 @@
-
 const Ticket = require("../models/Ticket");
 const Customer = require("../models/Customer");
 
-// =====================================================
 // GET ALL
-// =====================================================
 
 exports.getTickets = async (req, res) => {
   try {
@@ -15,10 +12,7 @@ exports.getTickets = async (req, res) => {
 
     res.json(tickets);
   } catch (error) {
-    console.error(
-      "GET TICKETS ERROR:",
-      error
-    );
+    console.error("GET TICKETS ERROR:", error);
 
     res.status(500).json({
       message: error.message,
@@ -26,15 +20,11 @@ exports.getTickets = async (req, res) => {
   }
 };
 
-// =====================================================
 // GET ONE
-// =====================================================
 
 exports.getTicket = async (req, res) => {
   try {
-    const ticket = await Ticket.findById(
-      req.params.id
-    )
+    const ticket = await Ticket.findById(req.params.id)
       .populate("customerId")
       .populate("tripId");
 
@@ -46,10 +36,7 @@ exports.getTicket = async (req, res) => {
 
     res.json(ticket);
   } catch (error) {
-    console.error(
-      "GET TICKET ERROR:",
-      error
-    );
+    console.error("GET TICKET ERROR:", error);
 
     res.status(500).json({
       message: error.message,
@@ -57,9 +44,7 @@ exports.getTicket = async (req, res) => {
   }
 };
 
-// =====================================================
 // CREATE
-// =====================================================
 
 exports.createTicket = async (req, res) => {
   try {
@@ -71,9 +56,7 @@ exports.createTicket = async (req, res) => {
       });
     }
 
-    const customer = await Customer.findById(
-      customerId
-    );
+    const customer = await Customer.findById(customerId);
 
     if (!customer) {
       return res.status(404).json({
@@ -101,10 +84,7 @@ exports.createTicket = async (req, res) => {
 
     res.status(201).json(ticket);
   } catch (error) {
-    console.error(
-      "CREATE TICKET ERROR:",
-      error
-    );
+    console.error("CREATE TICKET ERROR:", error);
 
     res.status(500).json({
       message: error.message,
@@ -112,21 +92,14 @@ exports.createTicket = async (req, res) => {
   }
 };
 
-// =====================================================
 // UPDATE
-// =====================================================
 
 exports.updateTicket = async (req, res) => {
   try {
-    const ticket =
-      await Ticket.findByIdAndUpdate(
-        req.params.id,
-        req.body,
-        {
-          new: true,
-          runValidators: true,
-        }
-      );
+    const ticket = await Ticket.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
 
     if (!ticket) {
       return res.status(404).json({
@@ -136,10 +109,7 @@ exports.updateTicket = async (req, res) => {
 
     res.json(ticket);
   } catch (error) {
-    console.error(
-      "UPDATE TICKET ERROR:",
-      error
-    );
+    console.error("UPDATE TICKET ERROR:", error);
 
     res.status(500).json({
       message: error.message,
@@ -147,16 +117,11 @@ exports.updateTicket = async (req, res) => {
   }
 };
 
-// =====================================================
 // DELETE
-// =====================================================
 
 exports.deleteTicket = async (req, res) => {
   try {
-    const ticket =
-      await Ticket.findByIdAndDelete(
-        req.params.id
-      );
+    const ticket = await Ticket.findByIdAndDelete(req.params.id);
 
     if (!ticket) {
       return res.status(404).json({
@@ -164,21 +129,15 @@ exports.deleteTicket = async (req, res) => {
       });
     }
 
-    await Customer.findByIdAndUpdate(
-      ticket.customerId,
-      {
-        ticketId: null,
-      }
-    );
+    await Customer.findByIdAndUpdate(ticket.customerId, {
+      ticketId: null,
+    });
 
     res.json({
       message: "Ticket deleted",
     });
   } catch (error) {
-    console.error(
-      "DELETE TICKET ERROR:",
-      error
-    );
+    console.error("DELETE TICKET ERROR:", error);
 
     res.status(500).json({
       message: error.message,

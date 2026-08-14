@@ -19,9 +19,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
 
   const [loading, setLoading] = useState(false);
 
-  // =====================================================
   // LOAD ALL TRIPS
-  // =====================================================
 
   const { data: trips = [] } = useQuery({
     queryKey: ["trips"],
@@ -33,9 +31,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     },
   });
 
-  // =====================================================
   // LOAD ALL CUSTOMERS
-  // =====================================================
 
   const { data: allCustomers = [] } = useQuery({
     queryKey: ["customers"],
@@ -47,9 +43,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     },
   });
 
-  // =====================================================
   // CUSTOMERS OF THIS ACCOUNT
-  // =====================================================
 
   const { data: accountCustomers = [] } = useQuery({
     queryKey: ["account-customers", account?._id],
@@ -67,9 +61,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     enabled: !!account?._id,
   });
 
-  // =====================================================
   // TOTALS
-  // =====================================================
 
   const programTotal = accountCustomers.reduce(
     (total, customer) => total + Number(customer.programPrice || 0),
@@ -81,9 +73,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     0,
   );
 
-  // =====================================================
   // CUSTOMER NAME
-  // =====================================================
 
   const getCustomerName = (customer) => {
     if (!customer) {
@@ -97,9 +87,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     return `${firstName} ${lastName}`.trim() || "بدون اسم";
   };
 
-  // =====================================================
   // TRIP NAME
-  // =====================================================
 
   const getTripName = (trip) => {
     if (!trip) {
@@ -109,9 +97,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     return trip.name || "رحلة بدون اسم";
   };
 
-  // =====================================================
   // SAVE
-  // =====================================================
 
   const save = async () => {
     if (!form.tripId) {
@@ -165,9 +151,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
         dir="rtl"
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
       >
-        {/* ================================================= */}
         {/* HEADER */}
-        {/* ================================================= */}
 
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">
@@ -182,9 +166,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           </button>
         </div>
 
-        {/* ================================================= */}
         {/* TRIP */}
-        {/* ================================================= */}
 
         <div className="mb-3">
           <label className="mb-1 block text-sm text-gray-600">الرحلة</label>
@@ -209,9 +191,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           </select>
         </div>
 
-        {/* ================================================= */}
         {/* RESPONSIBLE CUSTOMER */}
-        {/* ================================================= */}
 
         <div className="mb-3">
           <label className="mb-1 block text-sm text-gray-600">المسؤول</label>
@@ -240,9 +220,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           </p>
         </div>
 
-        {/* ================================================= */}
         {/* TYPE */}
-        {/* ================================================= */}
 
         <div className="mb-3">
           <label className="mb-1 block text-sm text-gray-600">نوع الحساب</label>
@@ -263,9 +241,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           </select>
         </div>
 
-        {/* ================================================= */}
         {/* PHONE */}
-        {/* ================================================= */}
 
         <div className="mb-3">
           <label className="mb-1 block text-sm text-gray-600">الهاتف</label>
@@ -283,9 +259,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           />
         </div>
 
-        {/* ================================================= */}
         {/* ACCOUNT CUSTOMERS / TOTALS */}
-        {/* ================================================= */}
 
         {account && (
           <div className="mb-4 rounded-lg bg-gray-50 p-3">
@@ -343,9 +317,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           </div>
         )}
 
-        {/* ================================================= */}
         {/* NOTE */}
-        {/* ================================================= */}
 
         <div className="mb-5">
           <label className="mb-1 block text-sm text-gray-600">ملاحظة</label>
@@ -364,9 +336,7 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           />
         </div>
 
-        {/* ================================================= */}
         {/* BUTTONS */}
-        {/* ================================================= */}
 
         <div className="flex gap-2">
           <button

@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const ticketSchema = new mongoose.Schema(
@@ -22,13 +21,13 @@ const ticketSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["pending", "approved", "not_required"],
+      enum: ["pending", "approved"],
       default: "pending",
     },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 module.exports = mongoose.model("Ticket", ticketSchema);

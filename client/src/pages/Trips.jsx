@@ -1,0 +1,524 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+
+import api from "../api";
+
+import YearCard from "../components/trips/YearCard";
+import MonthCard from "../components/trips/MonthCard";
+import TripCard from "../components/trips/TripCard";
+import TripModal from "../components/trips/TripModal";
+
+const months = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "ماي",
+  "يونيو",
+  "يوليوز",
+  "غشت",
+  "شتنبر",
+  "أكتوبر",
+  "نونبر",
+  "دجنبر",
+];
+
+const getTripLabel = (count) => {
+  if (count === 0) return "رحلات";
+  if (count === 1) return "رحلة";
+  if (count === 2) return "رحلتان";
+  if (count >= 3 && count <= 10) return "رحلات";
+  return "رحلة";
+};
+
+export default function Trips() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  // =====================================================
+  // UI STATE
+  // =====================================================
+
+  const [selectedYear, setSelectedYear] = useState(null);
+
+  const [selectedMonth, setSelectedMonth] = useState(null);
+
+  const [showTripModal, setShowTripModal] = useState(false);
+
+  const [editingTrip, setEditingTrip] = useState(null);
+
+  // =====================================================
+  // GET TRIPS
+  // =====================================================
+
+  const {
+    data: trips = [],
+    isLoading: tripsLoading,
+    isError: tripsError,
+    error: tripsErrorData,
+  } = useQuery({
+    queryKey: ["trips"],
+
+    queryFn: async () => {
+      const response = await api.get("/trips");
+
+      return response.data;
+    },
+  });
+
+  // =====================================================
+  // YEARS
+  // =====================================================
+
+  const years = useMemo(() => {
+    const yearMap = {};
+
+    trips.forEach((trip) => {
+      if (!trip.startDate) {
+        return;
+      }
+
+      const date = new Date(trip.startDate);
+
+      if (Number.isNaN(date.getTime())) {
+        return;
+      }
+
+      const year = date.getFullYear();
+
+      if (!yearMap[year]) {
+        yearMap[year] = 0;
+      }
+
+      yearMap[year]++;
+    });
+
+    return Object.entries(yearMap)
+      .map(([year, tripCount]) => ({
+        year: Number(year),
+        tripCount,
+      }))
+      .sort((a, b) => b.year - a.year);
+  }, [trips]);
+
+  // =====================================================
+  // MONTHS
+  // =====================================================
+
+  const monthData = useMemo(() => {
+    if (!selectedYear) {
+      return [];
+    }
+
+    return months.map((name, index) => {
+      const month = index + 1;
+
+      const tripCount = trips.filter((trip) => {
+        if (!trip.startDate) {
+          return false;
+        }
+
+        const date = new Date(trip.startDate);
+
+        if (Number.isNaN(date.getTime())) {
+          return false;
+        }
+
+        return (
+          date.getFullYear() === selectedYear && date.getMonth() + 1 === month
+        );
+      }).length;
+
+      return {
+        month,
+        name,
+        tripCount,
+      };
+    });
+  }, [trips, selectedYear]);
+
+  // =====================================================
+  // SELECTED TRIPS
+  // =====================================================
+
+  const selectedTrips = useMemo(() => {
+    if (!selectedYear || !selectedMonth) {
+      return [];
+    }
+
+    return trips.filter((trip) => {
+      if (!trip.startDate) {
+        return false;
+      }
+
+      const date = new Date(trip.startDate);
+
+      if (Number.isNaN(date.getTime())) {
+        return false;
+      }
+
+      return (
+        date.getFullYear() === selectedYear &&
+        date.getMonth() + 1 === selectedMonth
+      );
+    });
+  }, [trips, selectedYear, selectedMonth]);
+
+  // =====================================================
+  // CREATE
+  // =====================================================
+
+  const createTripMutation = useMutation({
+    mutationFn: async (data) => {
+      const response = await api.post("/trips", data);
+
+      return response.data;
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["trips"],
+      });
+
+      setShowTripModal(false);
+      setEditingTrip(null);
+    },
+  });
+
+  // =====================================================
+  // UPDATE
+  // =====================================================
+
+  const updateTripMutation = useMutation({
+    mutationFn: async ({ id, data }) => {
+      const response = await api.put(`/trips/${id}`, data);
+
+      return response.data;
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["trips"],
+      });
+
+      setShowTripModal(false);
+      setEditingTrip(null);
+    },
+  });
+
+  // =====================================================
+  // DELETE
+  // =====================================================
+
+  const deleteTripMutation = useMutation({
+    mutationFn: async (id) => {
+      const response = await api.delete(`/trips/${id}`);
+
+      return response.data;
+    },
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["trips"],
+      });
+    },
+  });
+
+  // =====================================================
+  // ADD
+  // =====================================================
+
+  const handleAddTrip = () => {
+    setEditingTrip(null);
+    setShowTripModal(true);
+  };
+
+  // =====================================================
+  // EDIT
+  // =====================================================
+
+  const handleEditTrip = (trip) => {
+    setEditingTrip(trip);
+    setShowTripModal(true);
+  };
+
+  // =====================================================
+  // SUBMIT
+  // =====================================================
+
+  const handleSubmitTrip = async (data) => {
+    if (editingTrip) {
+      updateTripMutation.mutate({
+        id: editingTrip._id,
+        data,
+      });
+
+      return;
+    }
+
+    createTripMutation.mutate(data);
+  };
+
+  // =====================================================
+  // DELETE
+  // =====================================================
+
+  const handleDeleteTrip = (trip) => {
+    const confirmed = window.confirm(
+      `هل أنت متأكد من حذف "${trip.name || "هذه الرحلة"}"؟`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    deleteTripMutation.mutate(trip._id);
+  };
+
+  // =====================================================
+  // VIEW
+  // =====================================================
+
+  const handleViewTrip = (trip) => {
+    navigate(`/customers?tripId=${trip._id}`);
+  };
+
+  // =====================================================
+  // SAVING
+  // =====================================================
+
+  const isSaving = createTripMutation.isPending || updateTripMutation.isPending;
+
+  // =====================================================
+  // LOADING
+  // =====================================================
+
+  if (tripsLoading) {
+    return (
+      <div dir="rtl" className="p-6">
+        <p className="text-gray-500">جاري تحميل الرحلات...</p>
+      </div>
+    );
+  }
+
+  // =====================================================
+  // ERROR
+  // =====================================================
+
+  if (tripsError) {
+    return (
+      <div dir="rtl" className="p-6">
+        <div className="rounded-xl bg-red-50 p-4 text-red-600">
+          {tripsErrorData?.response?.data?.message ||
+            tripsErrorData?.message ||
+            "فشل تحميل الرحلات"}
+        </div>
+      </div>
+    );
+  }
+
+  // =====================================================
+  // PAGE
+  // =====================================================
+
+  return (
+    <div dir="rtl" className="space-y-8 p-6">
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">الرحلات</h1>
+
+          <p className="mt-1 text-sm text-gray-500">
+            إدارة رحلاتك حسب السنة والشهر
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAddTrip}
+          className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+        >
+          + إضافة رحلة
+        </button>
+      </div>
+
+      {/* =====================================================
+          YEARS
+      ===================================================== */}
+
+      <section>
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-gray-800">السنوات</h2>
+
+          <p className="mt-1 text-sm text-gray-500">اختر سنة لعرض الأشهر</p>
+        </div>
+
+        {years.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
+            <p className="text-gray-500">لا توجد رحلات بعد</p>
+
+            <button
+              type="button"
+              onClick={handleAddTrip}
+              className="mt-3 text-sm font-medium text-[#D4A017]"
+            >
+              + أضف أول رحلة
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {years.map((item) => (
+              <YearCard
+                key={item.year}
+                year={item.year}
+                tripCount={item.tripCount}
+                selected={selectedYear === item.year}
+                onClick={() => {
+                  setSelectedYear(item.year);
+                  setSelectedMonth(null);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* =====================================================
+          MONTHS
+      ===================================================== */}
+
+      {selectedYear && (
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800">
+                {selectedYear}
+              </h2>
+
+              <p className="mt-1 text-sm text-gray-500">اختر شهرًا</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedYear(null);
+                setSelectedMonth(null);
+              }}
+              className="text-sm font-medium text-gray-500 transition hover:text-gray-800"
+            >
+              ← رجوع
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {monthData.map((item) => (
+              <MonthCard
+                key={item.month}
+                month={item.month}
+                tripCount={item.tripCount}
+                selected={selectedMonth === item.month}
+                onClick={() => {
+                  setSelectedMonth(item.month);
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================
+          TRIPS
+      ===================================================== */}
+
+      {selectedYear && selectedMonth && (
+        <section>
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800">
+                {months[selectedMonth - 1]} {selectedYear}
+              </h2>
+
+              <p className="mt-1 text-sm text-gray-500">
+                {selectedTrips.length} {getTripLabel(selectedTrips.length)}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddTrip}
+              className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+            >
+              + إضافة رحلة
+            </button>
+          </div>
+
+          {selectedTrips.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
+              <p className="text-gray-500">
+                لا توجد رحلات في {months[selectedMonth - 1]}.
+              </p>
+
+              <button
+                type="button"
+                onClick={handleAddTrip}
+                className="mt-3 text-sm font-medium text-[#D4A017]"
+              >
+                + إضافة رحلة
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+              {selectedTrips.map((trip) => (
+                <TripCard
+                  key={trip._id}
+                  trip={trip}
+                  onView={handleViewTrip}
+                  onEdit={handleEditTrip}
+                  onDelete={handleDeleteTrip}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* =====================================================
+          TRIP MODAL
+      ===================================================== */}
+
+      <TripModal
+        isOpen={showTripModal}
+        onClose={() => {
+          if (isSaving) {
+            return;
+          }
+
+          setShowTripModal(false);
+          setEditingTrip(null);
+        }}
+        onSubmit={handleSubmitTrip}
+        trip={editingTrip}
+        isSaving={isSaving}
+      />
+
+      {/* =====================================================
+          ERROR
+      ===================================================== */}
+
+      {(createTripMutation.isError ||
+        updateTripMutation.isError ||
+        deleteTripMutation.isError) && (
+        <div className="fixed bottom-5 left-5 z-[60] max-w-sm rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 shadow-lg">
+          {createTripMutation.error?.response?.data?.message ||
+            updateTripMutation.error?.response?.data?.message ||
+            deleteTripMutation.error?.response?.data?.message ||
+            "حدث خطأ ما"}
+        </div>
+      )}
+    </div>
+  );
+}
