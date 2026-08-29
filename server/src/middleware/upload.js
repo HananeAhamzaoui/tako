@@ -147,11 +147,87 @@ const getProgramTrip = async (programId, tripId) => {
 };
 
 // =====================================================
+// GET ALLOWED MIME TYPES
+// =====================================================
+
+const getAllowedMimeTypes = (type) => {
+  // ===================================================
+  // PASSPORT = IMAGE ONLY
+  // ===================================================
+
+  if (type === "passport") {
+    return ["image/jpeg", "image/png", "image/webp"];
+  }
+
+  // ===================================================
+  // PROGRAM = IMAGE ONLY
+  // ===================================================
+
+  if (type === "program") {
+    return ["image/jpeg", "image/png", "image/webp"];
+  }
+
+  // ===================================================
+  // VISA / TICKET = PDF ONLY
+  // ===================================================
+
+  if (type === "visa" || type === "ticket") {
+    return ["application/pdf"];
+  }
+
+  return [];
+};
+
+// =====================================================
+// GET FILE ERROR MESSAGE
+// =====================================================
+
+const getFileTypeErrorMessage = (type) => {
+  // ===================================================
+  // PASSPORT
+  // ===================================================
+
+  if (type === "passport") {
+    return "Only JPG, PNG and WEBP images are allowed for passports";
+  }
+
+  // ===================================================
+  // PROGRAM
+  // ===================================================
+
+  if (type === "program") {
+    return "Only JPG, PNG and WEBP images are allowed for programs";
+  }
+
+  // ===================================================
+  // VISA
+  // ===================================================
+
+  if (type === "visa") {
+    return "Only PDF files are allowed for visas";
+  }
+
+  // ===================================================
+  // TICKET
+  // ===================================================
+
+  if (type === "ticket") {
+    return "Only PDF files are allowed for tickets";
+  }
+
+  return "Invalid file type";
+};
+
+// =====================================================
 // CREATE UPLOAD
 // =====================================================
 
 const createUpload = (type) => {
   const storage = multer.diskStorage({
+    // ===================================================
+    // DESTINATION
+    // ===================================================
+
     destination: async (req, file, cb) => {
       try {
         let trip;
@@ -187,6 +263,10 @@ const createUpload = (type) => {
       }
     },
 
+    // ===================================================
+    // FILENAME
+    // ===================================================
+
     filename: (req, file, cb) => {
       const extension = path.extname(file.originalname);
 
@@ -198,18 +278,37 @@ const createUpload = (type) => {
     },
   });
 
+  // =====================================================
+  // MULTER
+  // =====================================================
+
   return multer({
     storage,
 
     limits: {
+      // 20 MB
       fileSize: 20 * 1024 * 1024,
     },
 
+    // ===================================================
+    // FILE FILTER
+    // ===================================================
+
     fileFilter: (req, file, cb) => {
-      const allowed = ["image/jpeg", "image/png", "image/webp"];
+      const allowed = getAllowedMimeTypes(type);
+
+      console.log(`UPLOAD TYPE: ${type}`);
+
+      console.log(`ORIGINAL FILE: ${file.originalname}`);
+
+      console.log(`MIME TYPE: ${file.mimetype}`);
+
+      // -------------------------------------------------
+      // CHECK MIME TYPE
+      // -------------------------------------------------
 
       if (!allowed.includes(file.mimetype)) {
-        return cb(new Error("Only JPG, PNG and WEBP images are allowed"));
+        return cb(new Error(getFileTypeErrorMessage(type)));
       }
 
       cb(null, true);
@@ -222,11 +321,31 @@ const createUpload = (type) => {
 // =====================================================
 
 module.exports = {
+  // ===================================================
+  // PASSPORT
+  // JPG / PNG / WEBP
+  // ===================================================
+
   passportUpload: createUpload("passport"),
+
+  // ===================================================
+  // VISA
+  // PDF ONLY
+  // ===================================================
 
   visaUpload: createUpload("visa"),
 
+  // ===================================================
+  // TICKET
+  // PDF ONLY
+  // ===================================================
+
   ticketUpload: createUpload("ticket"),
+
+  // ===================================================
+  // PROGRAM
+  // JPG / PNG / WEBP
+  // ===================================================
 
   programUpload: createUpload("program"),
 };

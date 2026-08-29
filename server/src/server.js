@@ -64,6 +64,11 @@ app.use("/api/receipts", require("./routes/receiptRoutes"));
 
 
 
+app.use("/api/audit-logs", require("./routes/auditLogRoutes"));
+
+
+
+
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const PORT = process.env.PORT || 5000;

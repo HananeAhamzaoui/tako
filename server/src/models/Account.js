@@ -5,15 +5,15 @@ const accountSchema = new mongoose.Schema(
     type: {
       type: String,
       enum: ["family", "solo"],
-      required: true,
+      default: "family",
     },
 
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Trip",
-      required: true,
+      default: null,
     },
-    
+
     responsibleCustomerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",
@@ -28,7 +28,8 @@ const accountSchema = new mongoose.Schema(
 
     phone: {
       type: String,
-      required: true,
+      default: "",
+      trim: true,
     },
 
     programPrice: {
@@ -46,6 +47,7 @@ const accountSchema = new mongoose.Schema(
     note: {
       type: String,
       default: "",
+      trim: true,
     },
   },
   {

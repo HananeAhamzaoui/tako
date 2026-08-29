@@ -2,7 +2,11 @@ const Payment = require("../models/Payment");
 const Receipt = require("../models/Receipt");
 const Account = require("../models/Account");
 
+const logAudit = require("../utils/auditLogger");
+
+// =====================================================
 // GENERATE RECEIPT NUMBER
+// =====================================================
 
 async function generateReceiptNumber() {
   const year = new Date().getFullYear();
@@ -14,7 +18,9 @@ async function generateReceiptNumber() {
   return `REC-${year}-${String(count + 1).padStart(5, "0")}`;
 }
 
+// =====================================================
 // GET ALL PAYMENTS
+// =====================================================
 
 exports.getPayments = async (req, res) => {
   try {
@@ -35,7 +41,9 @@ exports.getPayments = async (req, res) => {
   }
 };
 
+// =====================================================
 // GET ONE PAYMENT
+// =====================================================
 
 exports.getPayment = async (req, res) => {
   try {
@@ -61,7 +69,9 @@ exports.getPayment = async (req, res) => {
   }
 };
 
+// =====================================================
 // GET PAYMENTS FOR ACCOUNT
+// =====================================================
 
 exports.getAccountPayments = async (req, res) => {
   try {
@@ -109,7 +119,9 @@ exports.getAccountPayments = async (req, res) => {
   }
 };
 
+// =====================================================
 // CREATE PAYMENT + RECEIPT
+// =====================================================
 
 exports.createPayment = async (req, res) => {
   try {
@@ -126,7 +138,9 @@ exports.createPayment = async (req, res) => {
       note,
     } = req.body;
 
+    // =================================================
     // ACCOUNT
+    // =================================================
 
     const account = await Account.findById(accountId);
 
@@ -136,7 +150,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // RESPONSIBLE CUSTOMER
+    // =================================================
 
     if (!account.responsibleCustomerId) {
       return res.status(400).json({
@@ -144,7 +160,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // AMOUNT
+    // =================================================
 
     const numericAmount = Number(amount);
 
@@ -154,7 +172,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // AMOUNT IN WORDS
+    // =================================================
 
     if (!amountInWords || !amountInWords.trim()) {
       return res.status(400).json({
@@ -162,7 +182,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // METHOD
+    // =================================================
 
     const validMethods = ["espece", "cheque", "virement", "versement"];
 
@@ -172,7 +194,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // PAYMENT DATE
+    // =================================================
 
     if (!paymentDate) {
       return res.status(400).json({
@@ -188,7 +212,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // ISSUE DATE
+    // =================================================
 
     const finalIssueDate = issueDate ? new Date(issueDate) : new Date();
 
@@ -198,7 +224,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // BANK
+    // =================================================
 
     if (
       method === "cheque" ||
@@ -212,7 +240,9 @@ exports.createPayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // CHEQUE NUMBER
+    // =================================================
 
     if (method === "cheque") {
       if (!chequeNumber || !chequeNumber.trim()) {
@@ -222,7 +252,9 @@ exports.createPayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // REFERENCE
+    // =================================================
 
     if (method === "virement" || method === "versement") {
       if (!reference || !reference.trim()) {
@@ -232,7 +264,9 @@ exports.createPayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // CHECK REMAINING
+    // =================================================
 
     const existingPayments = await Payment.find({
       accountId: account._id,
@@ -253,7 +287,9 @@ exports.createPayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // CREATE PAYMENT
+    // =================================================
 
     const payment = await Payment.create({
       accountId: account._id,
@@ -285,7 +321,9 @@ exports.createPayment = async (req, res) => {
       createdBy: req.user.id,
     });
 
+    // =================================================
     // CREATE RECEIPT
+    // =================================================
 
     const receiptNumber = await generateReceiptNumber();
 
@@ -299,19 +337,50 @@ exports.createPayment = async (req, res) => {
       createdBy: req.user.id,
     });
 
+    // =================================================
     // CONNECT PAYMENT -> RECEIPT
+    // =================================================
 
     payment.receiptId = receipt._id;
 
     await payment.save();
 
-    // RETURN COMPLETE PAYMENT
+    // =================================================
+    // POPULATED PAYMENT
+    // =================================================
 
     const populatedPayment = await Payment.findById(payment._id)
       .populate("accountId")
       .populate("paidByCustomerId")
       .populate("createdBy")
       .populate("receiptId");
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await logAudit({
+      action: "CREATE",
+
+      entity: "Payment",
+
+      entityId: payment._id,
+
+      userId: req.user.id,
+
+      description: `Created payment of ${numericAmount} DH for account ${account._id}`,
+
+      oldData: null,
+
+      newData: {
+        payment: payment.toObject(),
+        receipt: receipt.toObject(),
+      },
+    });
+
+    // =================================================
+    // RESPONSE
+    // =================================================
 
     res.status(201).json(populatedPayment);
   } catch (error) {
@@ -323,7 +392,9 @@ exports.createPayment = async (req, res) => {
   }
 };
 
+// =====================================================
 // UPDATE PAYMENT
+// =====================================================
 
 exports.updatePayment = async (req, res) => {
   try {
@@ -334,6 +405,12 @@ exports.updatePayment = async (req, res) => {
         message: "Payment not found",
       });
     }
+
+    // =================================================
+    // SAVE OLD DATA FOR AUDIT
+    // =================================================
+
+    const oldData = payment.toObject();
 
     const account = await Account.findById(payment.accountId);
 
@@ -355,7 +432,9 @@ exports.updatePayment = async (req, res) => {
       note,
     } = req.body;
 
+    // =================================================
     // AMOUNT
+    // =================================================
 
     const numericAmount = Number(amount);
 
@@ -365,7 +444,9 @@ exports.updatePayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // AMOUNT IN WORDS
+    // =================================================
 
     if (!amountInWords || !amountInWords.trim()) {
       return res.status(400).json({
@@ -373,7 +454,9 @@ exports.updatePayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // METHOD
+    // =================================================
 
     const validMethods = ["espece", "cheque", "virement", "versement"];
 
@@ -383,7 +466,9 @@ exports.updatePayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // PAYMENT DATE
+    // =================================================
 
     if (!paymentDate) {
       return res.status(400).json({
@@ -399,7 +484,9 @@ exports.updatePayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // ISSUE DATE
+    // =================================================
 
     let finalIssueDate = payment.issueDate;
 
@@ -413,7 +500,9 @@ exports.updatePayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // BANK
+    // =================================================
 
     if (
       method === "cheque" ||
@@ -427,7 +516,9 @@ exports.updatePayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // CHEQUE
+    // =================================================
 
     if (method === "cheque") {
       if (!chequeNumber || !chequeNumber.trim()) {
@@ -437,7 +528,9 @@ exports.updatePayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // REFERENCE
+    // =================================================
 
     if (method === "virement" || method === "versement") {
       if (!reference || !reference.trim()) {
@@ -447,11 +540,15 @@ exports.updatePayment = async (req, res) => {
       }
     }
 
+    // =================================================
     // OTHER PAYMENTS
+    // =================================================
 
     const otherPayments = await Payment.find({
       accountId: account._id,
-      _id: { $ne: payment._id },
+      _id: {
+        $ne: payment._id,
+      },
     });
 
     const alreadyPaid = otherPayments.reduce(
@@ -469,7 +566,9 @@ exports.updatePayment = async (req, res) => {
       });
     }
 
+    // =================================================
     // UPDATE PAYMENT
+    // =================================================
 
     payment.amount = numericAmount;
 
@@ -495,7 +594,35 @@ exports.updatePayment = async (req, res) => {
 
     await payment.save();
 
+    // =================================================
+    // NEW DATA FOR AUDIT
+    // =================================================
+
+    const newData = payment.toObject();
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await logAudit({
+      action: "UPDATE",
+
+      entity: "Payment",
+
+      entityId: payment._id,
+
+      userId: req.user.id,
+
+      description: `Updated payment of ${numericAmount} DH for account ${account._id}`,
+
+      oldData,
+
+      newData,
+    });
+
+    // =================================================
     // RETURN
+    // =================================================
 
     const populatedPayment = await Payment.findById(payment._id)
       .populate("accountId")
@@ -513,7 +640,9 @@ exports.updatePayment = async (req, res) => {
   }
 };
 
+// =====================================================
 // DELETE PAYMENT
+// =====================================================
 
 exports.deletePayment = async (req, res) => {
   try {
@@ -525,15 +654,62 @@ exports.deletePayment = async (req, res) => {
       });
     }
 
+    // =================================================
+    // SAVE OLD DATA FOR AUDIT
+    // =================================================
+
+    const oldData = payment.toObject();
+
+    let deletedReceipt = null;
+
+    // =================================================
     // DELETE RECEIPT
+    // =================================================
 
     if (payment.receiptId) {
+      const receipt = await Receipt.findById(payment.receiptId);
+
+      if (receipt) {
+        deletedReceipt = receipt.toObject();
+      }
+
       await Receipt.findByIdAndDelete(payment.receiptId);
     }
 
+    // =================================================
     // DELETE PAYMENT
+    // =================================================
 
     await Payment.findByIdAndDelete(payment._id);
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await logAudit({
+      action: "DELETE",
+
+      entity: "Payment",
+
+      entityId: payment._id,
+
+      userId: req.user.id,
+
+      description: `Deleted payment of ${Number(
+        payment.amount || 0,
+      )} DH for account ${payment.accountId}`,
+
+      oldData: {
+        payment: oldData,
+        receipt: deletedReceipt,
+      },
+
+      newData: null,
+    });
+
+    // =================================================
+    // RESPONSE
+    // =================================================
 
     res.json({
       message: "Payment and receipt deleted",

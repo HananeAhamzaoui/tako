@@ -1,5 +1,11 @@
 const Visa = require("../models/Visa");
 
+// =====================================================
+// AUDIT LOG
+// =====================================================
+
+const AuditLog = require("../models/AuditLog");
+
 // GET ALL
 
 exports.getVisas = async (req, res) => {
@@ -75,6 +81,18 @@ exports.createVisa = async (req, res) => {
     customer.visaId = visa._id;
     await customer.save();
 
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await AuditLog.create({
+      userId: req.user?._id || null,
+      action: "create",
+      module: "Visas",
+      targetId: visa._id,
+      description: `Created visa ${visa._id}`,
+    });
+
     res.status(201).json(visa);
   } catch (error) {
     console.error("CREATE VISA ERROR:", error);
@@ -84,6 +102,7 @@ exports.createVisa = async (req, res) => {
     });
   }
 };
+
 // UPDATE
 
 exports.updateVisa = async (req, res) => {
@@ -98,6 +117,18 @@ exports.updateVisa = async (req, res) => {
         message: "Visa not found",
       });
     }
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await AuditLog.create({
+      userId: req.user?._id || null,
+      action: "update",
+      module: "Visas",
+      targetId: visa._id,
+      description: `Updated visa ${visa._id}`,
+    });
 
     res.json(visa);
   } catch (error) {
@@ -120,6 +151,18 @@ exports.deleteVisa = async (req, res) => {
         message: "Visa not found",
       });
     }
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await AuditLog.create({
+      userId: req.user?._id || null,
+      action: "delete",
+      module: "Visas",
+      targetId: visa._id,
+      description: `Deleted visa ${visa._id}`,
+    });
 
     res.json({
       message: "Visa deleted",

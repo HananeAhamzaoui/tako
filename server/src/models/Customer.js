@@ -9,7 +9,7 @@ const customerSchema = new mongoose.Schema(
     accountId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Account",
-      required: true,
+      default: null,
     },
 
     // =====================================================
@@ -19,21 +19,19 @@ const customerSchema = new mongoose.Schema(
     programId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Program",
-      required: true,
+      default: null,
     },
 
-    // Normal price from the selected program
     programPrice: {
       type: Number,
-      required: true,
       min: 0,
+      default: null,
     },
 
-    // Actual price agreed with this customer
     agreedPrice: {
       type: Number,
-      required: true,
       min: 0,
+      default: null,
     },
 
     // =====================================================
@@ -86,13 +84,13 @@ const customerSchema = new mongoose.Schema(
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Trip",
-      required: true,
+      default: null,
     },
 
     roomId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Room",
-      required: true,
+      default: null,
     },
 
     // =====================================================
@@ -101,12 +99,12 @@ const customerSchema = new mongoose.Schema(
 
     visaRequired: {
       type: Boolean,
-      default: true,
+      default: false,
     },
 
     ticketRequired: {
       type: Boolean,
-      default: true,
+      default: false,
     },
 
     // =====================================================

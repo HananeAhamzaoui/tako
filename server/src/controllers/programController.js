@@ -1,6 +1,8 @@
 const Program = require("../models/Program");
 const TripProgram = require("../models/TripProgram");
 
+const logAudit = require("../utils/auditLogger");
+
 // =====================================================
 // GET ALL PROGRAMS
 // =====================================================
@@ -39,6 +41,8 @@ exports.getPrograms = async (req, res) => {
 
     res.json(result);
   } catch (error) {
+    console.error("GET PROGRAMS ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -81,6 +85,8 @@ exports.getProgram = async (req, res) => {
       })),
     });
   } catch (error) {
+    console.error("GET PROGRAM ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -113,6 +119,8 @@ exports.getProgramsByTrip = async (req, res) => {
 
     res.json(programs);
   } catch (error) {
+    console.error("GET PROGRAMS BY TRIP ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -151,6 +159,33 @@ exports.createProgram = async (req, res) => {
       });
     }
 
+    // ===============================================
+    // AUDIT LOG
+    // ===============================================
+
+    await logAudit({
+      action: "CREATE",
+
+      entity: "Program",
+
+      entityId: program._id,
+
+      userId: req.user.id,
+
+      description: `Created program ${name || ""}`.trim(),
+
+      oldData: null,
+
+      newData: {
+        program: program.toObject(),
+        tripProgram: tripProgram ? tripProgram.toObject() : null,
+      },
+    });
+
+    // ===============================================
+    // RESPONSE
+    // ===============================================
+
     res.status(201).json({
       ...program.toObject(),
 
@@ -161,6 +196,8 @@ exports.createProgram = async (req, res) => {
       tripId: tripProgram?.trip ?? null,
     });
   } catch (error) {
+    console.error("CREATE PROGRAM ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -175,18 +212,7 @@ exports.updateProgram = async (req, res) => {
   try {
     const { name, type, image } = req.body;
 
-    const program = await Program.findByIdAndUpdate(
-      req.params.id,
-      {
-        name,
-        type,
-        image,
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+    const program = await Program.findById(req.params.id);
 
     if (!program) {
       return res.status(404).json({
@@ -194,8 +220,56 @@ exports.updateProgram = async (req, res) => {
       });
     }
 
+    // ===============================================
+    // OLD DATA
+    // ===============================================
+
+    const oldData = program.toObject();
+
+    // ===============================================
+    // UPDATE
+    // ===============================================
+
+    program.name = name;
+    program.type = type;
+    program.image = image;
+
+    await program.save();
+
+    // ===============================================
+    // NEW DATA
+    // ===============================================
+
+    const newData = program.toObject();
+
+    // ===============================================
+    // AUDIT LOG
+    // ===============================================
+
+    await logAudit({
+      action: "UPDATE",
+
+      entity: "Program",
+
+      entityId: program._id,
+
+      userId: req.user.id,
+
+      description: `Updated program ${program.name || ""}`.trim(),
+
+      oldData,
+
+      newData,
+    });
+
+    // ===============================================
+    // RESPONSE
+    // ===============================================
+
     res.json(program);
   } catch (error) {
+    console.error("UPDATE PROGRAM ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -210,19 +284,14 @@ exports.updateProgramNumber = async (req, res) => {
   try {
     const { tripId, number } = req.body;
 
-    const tripProgram = await TripProgram.findOneAndUpdate(
-      {
-        trip: tripId,
-        program: req.params.id,
-      },
-      {
-        number,
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+    // ===============================================
+    // FIND EXISTING RELATIONSHIP
+    // ===============================================
+
+    const tripProgram = await TripProgram.findOne({
+      trip: tripId,
+      program: req.params.id,
+    });
 
     if (!tripProgram) {
       return res.status(404).json({
@@ -230,8 +299,54 @@ exports.updateProgramNumber = async (req, res) => {
       });
     }
 
+    // ===============================================
+    // OLD DATA
+    // ===============================================
+
+    const oldData = tripProgram.toObject();
+
+    // ===============================================
+    // UPDATE NUMBER
+    // ===============================================
+
+    tripProgram.number = number;
+
+    await tripProgram.save();
+
+    // ===============================================
+    // NEW DATA
+    // ===============================================
+
+    const newData = tripProgram.toObject();
+
+    // ===============================================
+    // AUDIT LOG
+    // ===============================================
+
+    await logAudit({
+      action: "UPDATE",
+
+      entity: "TripProgram",
+
+      entityId: tripProgram._id,
+
+      userId: req.user.id,
+
+      description: `Updated program number to ${number} for trip ${tripId}`,
+
+      oldData,
+
+      newData,
+    });
+
+    // ===============================================
+    // RESPONSE
+    // ===============================================
+
     res.json(tripProgram);
   } catch (error) {
+    console.error("UPDATE PROGRAM NUMBER ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -253,6 +368,20 @@ exports.deleteProgram = async (req, res) => {
     }
 
     // ===============================================
+    // SAVE OLD DATA
+    // ===============================================
+
+    const oldData = program.toObject();
+
+    // ===============================================
+    // SAVE RELATIONSHIPS
+    // ===============================================
+
+    const tripPrograms = await TripProgram.find({
+      program: program._id,
+    });
+
+    // ===============================================
     // DELETE RELATIONSHIPS FIRST
     // ===============================================
 
@@ -266,10 +395,40 @@ exports.deleteProgram = async (req, res) => {
 
     await Program.findByIdAndDelete(program._id);
 
+    // ===============================================
+    // AUDIT LOG
+    // ===============================================
+
+    await logAudit({
+      action: "DELETE",
+
+      entity: "Program",
+
+      entityId: program._id,
+
+      userId: req.user.id,
+
+      description: `Deleted program ${program.name || ""}`.trim(),
+
+      oldData: {
+        program: oldData,
+
+        tripPrograms: tripPrograms.map((item) => item.toObject()),
+      },
+
+      newData: null,
+    });
+
+    // ===============================================
+    // RESPONSE
+    // ===============================================
+
     res.json({
       message: "Program deleted",
     });
   } catch (error) {
+    console.error("DELETE PROGRAM ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -292,6 +451,10 @@ exports.attachProgramToTrip = async (req, res) => {
       });
     }
 
+    // ===============================================
+    // CHECK EXISTING RELATIONSHIP
+    // ===============================================
+
     const existing = await TripProgram.findOne({
       trip: tripId,
       program: program._id,
@@ -303,11 +466,47 @@ exports.attachProgramToTrip = async (req, res) => {
       });
     }
 
+    // ===============================================
+    // CREATE RELATIONSHIP
+    // ===============================================
+
     const tripProgram = await TripProgram.create({
       trip: tripId,
       program: program._id,
       number,
     });
+
+    // ===============================================
+    // AUDIT LOG
+    // ===============================================
+
+    await logAudit({
+      action: "CREATE",
+
+      entity: "TripProgram",
+
+      entityId: tripProgram._id,
+
+      userId: req.user.id,
+
+      description:
+        `Attached program ${program.name || ""} to trip ${tripId}`.trim(),
+
+      oldData: null,
+
+      newData: {
+        tripProgram: tripProgram.toObject(),
+
+        program: {
+          _id: program._id,
+          name: program.name,
+        },
+      },
+    });
+
+    // ===============================================
+    // RESPONSE
+    // ===============================================
 
     res.status(201).json({
       ...program.toObject(),
@@ -319,6 +518,8 @@ exports.attachProgramToTrip = async (req, res) => {
       tripId: tripProgram.trip,
     });
   } catch (error) {
+    console.error("ATTACH PROGRAM TO TRIP ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });
@@ -333,7 +534,11 @@ exports.detachProgramFromTrip = async (req, res) => {
   try {
     const { tripId } = req.body;
 
-    const tripProgram = await TripProgram.findOneAndDelete({
+    // ===============================================
+    // FIND RELATIONSHIP
+    // ===============================================
+
+    const tripProgram = await TripProgram.findOne({
       trip: tripId,
       program: req.params.id,
     });
@@ -344,10 +549,48 @@ exports.detachProgramFromTrip = async (req, res) => {
       });
     }
 
+    // ===============================================
+    // SAVE OLD DATA
+    // ===============================================
+
+    const oldData = tripProgram.toObject();
+
+    // ===============================================
+    // DELETE RELATIONSHIP
+    // ===============================================
+
+    await TripProgram.findByIdAndDelete(tripProgram._id);
+
+    // ===============================================
+    // AUDIT LOG
+    // ===============================================
+
+    await logAudit({
+      action: "DELETE",
+
+      entity: "TripProgram",
+
+      entityId: tripProgram._id,
+
+      userId: req.user.id,
+
+      description: `Detached program ${req.params.id} from trip ${tripId}`,
+
+      oldData,
+
+      newData: null,
+    });
+
+    // ===============================================
+    // RESPONSE
+    // ===============================================
+
     res.json({
       message: "Program removed from trip",
     });
   } catch (error) {
+    console.error("DETACH PROGRAM FROM TRIP ERROR:", error);
+
     res.status(500).json({
       message: error.message,
     });

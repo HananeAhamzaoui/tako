@@ -4,19 +4,13 @@ const sourceSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["branch", "agency", "person"],
+      enum: ["agency", "person"],
       required: true,
     },
 
     name: {
       type: String,
       required: true,
-    },
-
-    branchId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Branch",
-      default: null,
     },
 
     agencyId: {

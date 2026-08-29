@@ -2,6 +2,8 @@ const Account = require("../models/Account");
 const Customer = require("../models/Customer");
 const Payment = require("../models/Payment");
 
+const logAudit = require("../utils/auditLogger");
+
 // =====================================================
 // GET ALL ACCOUNTS
 // =====================================================
@@ -287,6 +289,26 @@ exports.createAccount = async (req, res) => {
     });
 
     // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await logAudit({
+      action: "CREATE",
+
+      entity: "Account",
+
+      entityId: account._id,
+
+      userId: req.user.id,
+
+      description: `Created account ${account.phone || ""}`.trim(),
+
+      oldData: null,
+
+      newData: account.toObject(),
+    });
+
+    // =================================================
     // POPULATE
     // =================================================
 
@@ -294,6 +316,10 @@ exports.createAccount = async (req, res) => {
       .populate("responsibleCustomerId")
       .populate("sourceId")
       .populate("tripId");
+
+    // =================================================
+    // RESPONSE
+    // =================================================
 
     res.status(201).json({
       ...populatedAccount.toObject(),
@@ -329,6 +355,12 @@ exports.updateAccount = async (req, res) => {
     }
 
     // =================================================
+    // SAVE ORIGINAL DATA FOR AUDIT
+    // =================================================
+
+    const oldData = account.toObject();
+
+    // =================================================
     // UPDATE
     // =================================================
 
@@ -350,6 +382,7 @@ exports.updateAccount = async (req, res) => {
       // IMPORTANT:
       // No trip validation here.
       // Responsible customer can belong to ANY trip.
+
       account.responsibleCustomerId = responsibleCustomerId || null;
     }
 
@@ -371,7 +404,37 @@ exports.updateAccount = async (req, res) => {
       account.note = note;
     }
 
+    // =================================================
+    // SAVE
+    // =================================================
+
     await account.save();
+
+    // =================================================
+    // NEW DATA FOR AUDIT
+    // =================================================
+
+    const newData = account.toObject();
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await logAudit({
+      action: "UPDATE",
+
+      entity: "Account",
+
+      entityId: account._id,
+
+      userId: req.user.id,
+
+      description: `Updated account ${account.phone || ""}`.trim(),
+
+      oldData,
+
+      newData,
+    });
 
     // =================================================
     // POPULATE
@@ -467,10 +530,40 @@ exports.deleteAccount = async (req, res) => {
     }
 
     // =================================================
+    // SAVE ACCOUNT DATA BEFORE DELETE
+    // =================================================
+
+    const oldData = account.toObject();
+
+    // =================================================
     // DELETE
     // =================================================
 
     await Account.findByIdAndDelete(account._id);
+
+    // =================================================
+    // AUDIT LOG
+    // =================================================
+
+    await logAudit({
+      action: "DELETE",
+
+      entity: "Account",
+
+      entityId: account._id,
+
+      userId: req.user.id,
+
+      description: `Deleted account ${account.phone || ""}`.trim(),
+
+      oldData,
+
+      newData: null,
+    });
+
+    // =================================================
+    // RESPONSE
+    // =================================================
 
     res.json({
       message: "Account deleted",
