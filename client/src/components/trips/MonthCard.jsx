@@ -13,6 +13,15 @@ const months = [
   "دجنبر",
 ];
 
+const getTripLabel = (count) => {
+  if (count === 0) return "رحلات";
+  if (count === 1) return "رحلة";
+  if (count === 2) return "رحلتان";
+  if (count >= 3 && count <= 10) return "رحلات";
+
+  return "رحلة";
+};
+
 export default function MonthCard({ month, tripCount, selected, onClick }) {
   const monthName = months[month - 1];
 
@@ -32,7 +41,7 @@ export default function MonthCard({ month, tripCount, selected, onClick }) {
           <h3 className="text-lg font-semibold text-gray-800">{monthName}</h3>
 
           <p className="mt-1 text-sm text-gray-500">
-            {tripCount} {tripCount === 1 ? "رحلة" : "رحلات"}
+            {tripCount} {getTripLabel(tripCount)}
           </p>
         </div>
 

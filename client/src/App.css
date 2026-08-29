@@ -1,4 +1,4 @@
-.counter {
+/* .counter {
   font-size: 16px;
   padding: 5px 10px;
   border-radius: 5px;
@@ -181,4 +181,15 @@
     right: 0;
     border-right-color: var(--border);
   }
+} */
+
+
+@theme {
+  --font-sans: Tahoma, Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  font-family: Tahoma, Arial, sans-serif;
 }

@@ -1,3 +1,7 @@
+// =====================================================
+// HELPERS
+// =====================================================
+
 const formatDateTime = (date) => {
   if (!date) return "—";
 
@@ -16,109 +20,345 @@ const formatDateTime = (date) => {
   });
 };
 
-export default function TripCard({ trip, onView, onEdit, onDelete }) {
+// =====================================================
+// TRIP DURATION
+// =====================================================
+
+const getTripDuration = (startDate, endDate) => {
+  if (!startDate || !endDate) {
+    return {
+      days: 0,
+      nights: 0,
+    };
+  }
+
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+
+  if (
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime())
+  ) {
+    return {
+      days: 0,
+      nights: 0,
+    };
+  }
+
+  const difference = end.getTime() - start.getTime();
+
+  if (difference <= 0) {
+    return {
+      days: 0,
+      nights: 0,
+    };
+  }
+
+  const totalHours = difference / (1000 * 60 * 60);
+
+  const nights = Math.ceil(totalHours / 24);
+  const days = Math.max(1, nights + 1);
+
+  return {
+    days,
+    nights,
+  };
+};
+
+// =====================================================
+// LABELS
+// =====================================================
+
+const getProgramLabel = (count) => {
+  if (count === 0) return "برنامج";
+  if (count === 1) return "برنامج";
+  if (count === 2) return "برنامجان";
+  if (count >= 3 && count <= 10) return "برامج";
+
+  return "برنامج";
+};
+
+const getSeatLabel = (count) => {
+  if (count === 0) return "مقعد";
+  if (count === 1) return "مقعد";
+  if (count === 2) return "مقعدان";
+  if (count >= 3 && count <= 10) return "مقاعد";
+
+  return "مقعد";
+};
+
+const getDayLabel = (count) => {
+  if (count === 1) return "يوم";
+  if (count === 2) return "يومان";
+
+  return "أيام";
+};
+
+const getNightLabel = (count) => {
+  if (count === 1) return "ليلة";
+  if (count === 2) return "ليلتان";
+
+  return "ليالٍ";
+};
+
+// =====================================================
+// COMPONENT
+// =====================================================
+
+export default function TripCard({
+  trip,
+  onView,
+  onEdit,
+  onDelete,
+}) {
+  const programs = Array.isArray(trip?.programs)
+    ? trip.programs
+    : [];
+
+  const programCount = programs.length;
+
+  const bookedSeats = Number(trip?.bookedSeats || 0);
+
+  const duration = getTripDuration(
+    trip?.startDate,
+    trip?.endDate,
+  );
+
   return (
     <div
       dir="rtl"
-      className="rounded-2xl border border-gray-200 bg-white p-5 text-right shadow-sm transition hover:shadow-md"
+      className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
     >
-      {/* HEADER */}
+      {/* =================================================
+          HEADER
+      ================================================= */}
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="truncate text-lg font-semibold text-gray-800">
-            {trip.name || "رحلة بدون اسم"}
-          </h3>
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h3 className="truncate text-lg font-bold text-gray-800">
+              {trip?.name || "رحلة بدون اسم"}
+            </h3>
 
-          <p className="mt-1 text-sm text-gray-500">
-            {formatDateTime(trip.startDate)}
-          </p>
+            <p className="mt-1 text-sm text-gray-500">
+              {formatDateTime(trip?.startDate)}
+            </p>
 
-          <p className="text-sm text-gray-500">
-            ← {formatDateTime(trip.endDate)}
-          </p>
+            <p className="text-sm text-gray-500">
+              ← {formatDateTime(trip?.endDate)}
+            </p>
+          </div>
+
+          <span className="shrink-0 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600">
+            {trip?.airline || "بدون شركة طيران"}
+          </span>
         </div>
 
-        <span className="shrink-0 rounded-lg bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-          {trip.airline || "بدون شركة طيران"}
-        </span>
-      </div>
+        {/* =================================================
+            QUICK INFO
+        ================================================= */}
 
-      {/* FLIGHT */}
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          {/* PROGRAMS */}
 
-      <div className="mt-5 grid grid-cols-2 gap-4">
-        <div className="rounded-xl bg-gray-50 p-3">
-          <p className="text-xs text-gray-400">مطار الوصول</p>
+          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+            <p className="text-[11px] text-gray-400">
+              البرامج
+            </p>
 
-          <p dir="ltr" className="mt-1 font-semibold text-gray-700">
-            {trip.arrivalAirport || "—"}
-          </p>
-        </div>
+            <div className="mt-1 flex items-baseline gap-1">
+              <p className="text-xl font-bold text-gray-800">
+                {programCount}
+              </p>
 
-        <div className="rounded-xl bg-gray-50 p-3">
-          <p className="text-xs text-gray-400">مطار المغادرة</p>
-
-          <p dir="ltr" className="mt-1 font-semibold text-gray-700">
-            {trip.departureAirport || "—"}
-          </p>
-        </div>
-      </div>
-
-      {/* SEATS */}
-
-      <div className="mt-4 rounded-xl bg-gray-50 p-3">
-        <p className="text-xs text-gray-400">المقاعد المحجوزة</p>
-
-        <p className="mt-1 text-lg font-semibold text-gray-700">
-          {trip.bookedSeats ?? 0}
-        </p>
-      </div>
-
-      {/* PROGRAMS */}
-
-      {trip.programs?.length > 0 && (
-        <div className="mt-4">
-          <p className="text-xs text-gray-400">البرامج</p>
-
-          <div className="mt-2 flex flex-wrap gap-2">
-            {trip.programs.map((program) => (
-              <span
-                key={program._id}
-                className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs text-gray-700"
-              >
-                {program.number ? `${program.number} - ` : ""}
-                {program.name || "برنامج بدون اسم"}
+              <span className="text-[10px] text-gray-400">
+                {getProgramLabel(programCount)}
               </span>
-            ))}
+            </div>
+          </div>
+
+          {/* SEATS */}
+
+          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+            <p className="text-[11px] text-gray-400">
+              المقاعد
+            </p>
+
+            <div className="mt-1 flex items-baseline gap-1">
+              <p className="text-xl font-bold text-gray-800">
+                {bookedSeats}
+              </p>
+
+              <span className="text-[10px] text-gray-400">
+                {getSeatLabel(bookedSeats)}
+              </span>
+            </div>
           </div>
         </div>
-      )}
 
-      {/* NOTES */}
+        {/* =================================================
+            DURATION
+        ================================================= */}
 
-      {trip.notes && (
-        <div className="mt-4 rounded-xl bg-[#D4A017]/5 p-3">
-          <p className="text-xs font-medium text-gray-400">ملاحظة</p>
+        {duration.days > 0 && (
+          <div className="mt-3 rounded-xl bg-[#D4A017]/5 px-4 py-3">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-[11px] text-gray-400">
+                  مدة الرحلة
+                </p>
 
-          <p className="mt-1 text-sm text-gray-600">{trip.notes}</p>
+                <p className="mt-1 text-sm font-semibold text-gray-700">
+                  {duration.days}{" "}
+                  {getDayLabel(duration.days)}
+                  {" / "}
+                  {duration.nights}{" "}
+                  {getNightLabel(duration.nights)}
+                </p>
+              </div>
+
+              <div className="text-left">
+                <p className="text-[11px] text-gray-400">
+                  الطيران
+                </p>
+
+                <p className="mt-1 text-sm font-semibold text-gray-700">
+                  {trip?.airline || "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =================================================
+            FLIGHT ROUTE
+        ================================================= */}
+
+        <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-4">
+          <div className="flex items-center justify-between gap-3">
+            {/* DEPARTURE */}
+
+            <div className="min-w-0">
+              <p className="text-[11px] text-gray-400">
+                المغادرة
+              </p>
+
+              <p
+                dir="ltr"
+                className="mt-1 text-base font-bold text-gray-800"
+              >
+                {trip?.departureAirport || "—"}
+              </p>
+            </div>
+
+            {/* ARROW */}
+
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-400 shadow-sm">
+              ←
+            </div>
+
+            {/* ARRIVAL */}
+
+            <div className="min-w-0 text-left">
+              <p className="text-[11px] text-gray-400">
+                الوصول
+              </p>
+
+              <p
+                dir="ltr"
+                className="mt-1 text-base font-bold text-gray-800"
+              >
+                {trip?.arrivalAirport || "—"}
+              </p>
+            </div>
+          </div>
         </div>
-      )}
 
-      {/* ACTIONS */}
+        {/* =================================================
+            PROGRAM SUMMARY
+        ================================================= */}
 
-      <div className="mt-6 flex gap-2 border-t border-gray-100 pt-4">
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-gray-500">
+              البرامج المرتبطة
+            </p>
+
+            <span className="rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-semibold text-gray-500">
+              {programCount} {getProgramLabel(programCount)}
+            </span>
+          </div>
+
+          {programCount > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {programs
+                .slice()
+                .sort(
+                  (a, b) =>
+                    Number(a?.number || 0) -
+                    Number(b?.number || 0),
+                )
+                .map((program, index) => (
+                  <span
+                    key={
+                      program?.tripProgramId ||
+                      program?._id ||
+                      index
+                    }
+                    className="rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-medium text-gray-700"
+                  >
+                    {program?.number
+                      ? `${program.number} - `
+                      : ""}
+
+                    {program?.name ||
+                      "برنامج بدون اسم"}
+                  </span>
+                ))}
+            </div>
+          ) : (
+            <div className="mt-2 rounded-xl border border-dashed border-gray-200 px-4 py-3 text-center">
+              <p className="text-xs text-gray-400">
+                لا توجد برامج مرتبطة بهذه الرحلة
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* =================================================
+            NOTES
+        ================================================= */}
+
+        {trip?.notes && (
+          <div className="mt-4 rounded-xl bg-[#D4A017]/5 p-3">
+            <p className="text-xs font-medium text-gray-400">
+              ملاحظة
+            </p>
+
+            <p className="mt-1 text-sm leading-6 text-gray-600">
+              {trip.notes}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* =================================================
+          ACTIONS
+      ================================================= */}
+
+      <div className="flex gap-2 border-t border-gray-100 bg-gray-50/50 p-4">
         <button
           type="button"
           onClick={() => onView?.(trip)}
-          className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          className="flex-1 rounded-xl bg-gray-800 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-gray-700"
         >
-          عرض
+          التفاصيل
         </button>
 
         <button
           type="button"
           onClick={() => onEdit?.(trip)}
-          className="flex-1 rounded-xl bg-[#D4A017] px-3 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          className="flex-1 rounded-xl bg-[#D4A017] px-3 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
         >
           تعديل
         </button>
@@ -126,7 +366,7 @@ export default function TripCard({ trip, onView, onEdit, onDelete }) {
         <button
           type="button"
           onClick={() => onDelete?.(trip)}
-          className="rounded-xl border border-red-200 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+          className="rounded-xl border border-red-200 bg-white px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
         >
           حذف
         </button>

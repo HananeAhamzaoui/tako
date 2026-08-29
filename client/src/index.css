@@ -1,4 +1,19 @@
+@import url("https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200;300;400;500;600;700&display=swap");
+
 @import "tailwindcss";
+
+html,
+body,
+#root {
+  font-family: "Readex Pro", sans-serif !important;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
 
 .input {
   @apply border border-gray-300 rounded px-3 py-2 w-full outline-none;

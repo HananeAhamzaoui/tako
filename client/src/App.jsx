@@ -13,11 +13,26 @@ import Customers from "./pages/Customers";
 import Trips from "./pages/Trips";
 import Programs from "./pages/Programs";
 
+import Passports from "./pages/documents/Passports";
+import Visas from "./pages/documents/Visas";
+import Tickets from "./pages/documents/Tickets";
+
+import TripDetails from "./components/trips/TripDetails";
+import AuditLogs from "./pages/AuditLogs";
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" />} />
+        {/* =================================================
+            DEFAULT
+        ================================================= */}
+
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+        {/* =================================================
+            LOGIN
+        ================================================= */}
 
         <Route
           path="/login"
@@ -28,6 +43,10 @@ function App() {
           }
         />
 
+        {/* =================================================
+            PROTECTED APP
+        ================================================= */}
+
         <Route
           element={
             <RequireAuth>
@@ -35,59 +54,49 @@ function App() {
             </RequireAuth>
           }
         >
-          <Route
-            path="/dashboard"
-            element={
-              <RequireAuth>
-                <Dashboard />
-              </RequireAuth>
-            }
-          />
+          {/* DASHBOARD */}
 
-          <Route
-            path="/users"
-            element={
-              <RequireAuth>
-                <Users />
-              </RequireAuth>
-            }
-          />
+          <Route path="/dashboard" element={<Dashboard />} />
 
-          <Route
-            path="/accounts"
-            element={
-              <RequireAuth>
-                <Accounts />
-              </RequireAuth>
-            }
-          />
+          {/* USERS */}
 
-          <Route
-            path="/customers"
-            element={
-              <RequireAuth>
-                <Customers />
-              </RequireAuth>
-            }
-          />
+          <Route path="/users" element={<Users />} />
 
-          <Route
-            path="/trips"
-            element={
-              <RequireAuth>
-                <Trips />
-              </RequireAuth>
-            }
-          />
+          {/* ACCOUNTS */}
 
-          <Route
-            path="/programs"
-            element={
-              <RequireAuth>
-                <Programs />
-              </RequireAuth>
-            }
-          />
+          <Route path="/accounts" element={<Accounts />} />
+
+          {/* CUSTOMERS */}
+
+          <Route path="/customers" element={<Customers />} />
+
+          <Route path="/customers/:tripId" element={<Customers />} />
+
+          {/* =================================================
+              TRIPS
+          ================================================= */}
+
+          <Route path="/trips" element={<Trips />} />
+
+          {/* =================================================
+              TRIP DETAILS
+          ================================================= */}
+
+          <Route path="/trips/:id" element={<TripDetails />} />
+
+          {/* PROGRAMS */}
+
+          <Route path="/programs" element={<Programs />} />
+
+          <Route path="/auditlogs" element={<AuditLogs />} />
+
+          {/* DOCUMENTS */}
+
+          <Route path="/documents/passports" element={<Passports />} />
+
+          <Route path="/documents/visas" element={<Visas />} />
+
+          <Route path="/documents/tickets" element={<Tickets />} />
         </Route>
       </Routes>
     </BrowserRouter>

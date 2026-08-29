@@ -1,747 +1,248 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
+import {
+  UserRound,
+  Check,
+  CircleAlert,
+  StickyNote,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Eye,
+  BedDouble,
+  Trash2,
+} from "lucide-react";
+
+import Swal from "sweetalert2";
+
 import api from "../../api";
 
+import DocumentStatus from "./DocumentStatus";
+import PassportModal from "./PassportModal";
+import DocumentPreview from "./DocumentPreview";
+import CustomerModal from "./CustomerModal";
+import CustomerInfoModal from "./CustomerInfoModal";
+import CustomerTripRoomModal from "./CustomerTripRoomModal";
+
+import useCustomerDocuments from "./hooks/useCustomerDocuments";
+
+import { getStatusClass } from "./utils/documentUtils";
+
 export default function CustomerCard({ customer }) {
-  // =====================================================
-  // SAVING / UI STATES
-  // =====================================================
-
-  const [savingType, setSavingType] = useState(null);
-  const [savingConfirmed, setSavingConfirmed] = useState(false);
-  const [preview, setPreview] = useState(null);
+  const queryClient = useQueryClient();
 
   // =====================================================
-  // PASSPORT FORM
+  // MODALS
   // =====================================================
 
-  const [showPassportForm, setShowPassportForm] = useState(false);
-  const [passportNumberInput, setPassportNumberInput] = useState("");
-  const [passportFile, setPassportFile] = useState(null);
-  const [passportFormError, setPassportFormError] = useState("");
+  const [showActions, setShowActions] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
+  const [showTripRoomModal, setShowTripRoomModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // =====================================================
-  // FILE INPUTS
+  // CUSTOMER DOCUMENTS
   // =====================================================
 
-  const passportInputRef = useRef(null);
-  const visaInputRef = useRef(null);
-  const ticketInputRef = useRef(null);
+  const {
+    passport,
+    visa,
+    ticket,
+
+    passportStatus,
+    visaStatus,
+    ticketStatus,
+
+    savingType,
+    savingConfirmed,
+
+    showPassportForm,
+    passportNumberInput,
+    passportExpiryDateInput,
+    passportFile,
+    passportFormError,
+
+    setPassportNumberInput,
+    setPassportExpiryDateInput,
+    setPassportFile,
+    setPassportFormError,
+
+    passportInputRef,
+    visaInputRef,
+    ticketInputRef,
+
+    toggleConfirmed,
+    handleFileSelected,
+    addDocument,
+
+    closePassportForm,
+    submitPassportForm,
+
+    preview,
+    openPreview,
+    closePreview,
+  } = useCustomerDocuments({
+    customer,
+  });
 
   // =====================================================
-  // DOCUMENTS
+  // CUSTOMER NAME
   // =====================================================
 
-  const passport = customer?.passportId;
-  const visa = customer?.visaId;
-  const ticket = customer?.ticketId;
+  const fullArabicName =
+    `${customer?.arFirstName || ""} ${customer?.arLastName || ""}`.trim();
+
+  const fullFrenchName =
+    `${customer?.frFirstName || ""} ${customer?.frLastName || ""}`.trim();
 
   // =====================================================
-  // HELPERS
+  // CUSTOMER SOURCE
   // =====================================================
 
-  const getId = (value) => {
-    if (!value) return null;
+  const account =
+    customer?.accountId && typeof customer.accountId === "object"
+      ? customer.accountId
+      : null;
 
-    if (typeof value === "object") {
-      return value._id || null;
-    }
+  const source =
+    account?.sourceId && typeof account.sourceId === "object"
+      ? account.sourceId
+      : null;
 
-    return value;
-  };
-
-  const getFileUrl = (image) => {
-    if (!image) return "";
-
-    if (image.startsWith("http://") || image.startsWith("https://")) {
-      return image;
-    }
-
-    const baseURL =
-      api.defaults.baseURL?.replace("/api", "") || "http://localhost:5000";
-
-    return `${baseURL}${image.startsWith("/") ? image : `/${image}`}`;
-  };
+  const sourceName = String(source?.name || "").trim();
+  const sourceType = String(source?.type || "").trim();
 
   // =====================================================
-  // VISA STATUS
+  // STATUS
   // =====================================================
 
-  const getVisaStatus = () => {
-    if (!visa) {
-      return {
-        text: "غير مطلوبة",
-        color: "yellow",
-        required: false,
-      };
-    }
+  const isConfirmed = Boolean(customer?.confirmed);
 
-    if (visa.status === "approved") {
-      if (!visa.image) {
-        return {
-          text: "صادرة",
-          color: "yellow",
-          required: true,
-        };
-      }
-
-      return {
-        text: "مكتملة",
-        color: "green",
-        required: true,
-      };
-    }
-
-    return {
-      text: "في الانتظار",
-      color: "red",
-      required: true,
-    };
-  };
+  const isDocumentSaving = savingType !== null;
 
   // =====================================================
-  // TICKET STATUS
+  // CUSTOMER LOCATION
   // =====================================================
 
-  const getTicketStatus = () => {
-    if (!ticket) {
-      return {
-        text: "غير مطلوبة",
-        color: "yellow",
-        required: false,
-      };
-    }
+  const tripId = customer?.tripId?._id || customer?.tripId || "";
 
-    if (ticket.status === "approved") {
-      if (!ticket.image) {
-        return {
-          text: "صادرة",
-          color: "yellow",
-          required: true,
-        };
-      }
+  const room =
+    customer?.roomId && typeof customer.roomId === "object"
+      ? customer.roomId
+      : null;
 
-      return {
-        text: "مكتملة",
-        color: "green",
-        required: true,
-      };
-    }
+  // =====================================================
+  // EDIT
+  // =====================================================
 
-    return {
-      text: "في الانتظار",
-      color: "red",
-      required: true,
-    };
+  const openEdit = () => {
+    setShowActions(false);
+    setShowEditModal(true);
   };
 
   // =====================================================
-  // PASSPORT STATUS
+  // INFO
   // =====================================================
 
-  const getPassportStatus = () => {
-    // No passport OR passport exists but number is empty
-    if (!passport || !passport.number?.trim()) {
-      return {
-        text: "في الانتظار",
-        color: "red",
-        required: true,
-      };
-    }
-
-    // Passport number exists but file does not
-    if (!passport.image) {
-      return {
-        text: passport.number,
-        color: "yellow",
-        required: true,
-      };
-    }
-
-    // Passport complete
-    return {
-      text: passport.number,
-      color: "green",
-      required: true,
-    };
-  };
-
-  const visaStatus = getVisaStatus();
-  const ticketStatus = getTicketStatus();
-  const passportStatus = getPassportStatus();
-
-  // =====================================================
-  // STATUS STYLE
-  // =====================================================
-
-  const getStatusClass = (color) => {
-    switch (color) {
-      case "red":
-        return "bg-red-50 text-red-600 border-red-100";
-
-      case "yellow":
-        return "bg-amber-50 text-amber-600 border-amber-100";
-
-      case "green":
-        return "bg-emerald-50 text-emerald-600 border-emerald-100";
-
-      default:
-        return "bg-gray-50 text-gray-500 border-gray-100";
-    }
+  const openInfo = () => {
+    setShowActions(false);
+    setShowInfoModal(true);
   };
 
   // =====================================================
-  // CONFIRMED
+  // CHANGE TRIP / ROOM
   // =====================================================
 
-  const toggleConfirmed = async () => {
-    if (savingConfirmed) return;
+  const openTripRoom = () => {
+    setShowActions(false);
+    setShowTripRoomModal(true);
+  };
+
+  // =====================================================
+  // DELETE
+  // =====================================================
+
+  const deleteCustomer = async () => {
+    if (deleting) {
+      return;
+    }
+
+    setShowActions(false);
+
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "حذف المعتمر؟",
+      text: "سيتم حذف هذا المعتمر نهائياً. هذا الإجراء لا يمكن التراجع عنه.",
+      showCancelButton: true,
+      confirmButtonText: "نعم، حذف",
+      cancelButtonText: "إلغاء",
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#64748b",
+      reverseButtons: true,
+      customClass: {
+        popup: "rounded-3xl",
+        confirmButton: "rounded-xl px-6 py-2.5",
+        cancelButton: "rounded-xl px-6 py-2.5",
+      },
+    });
+
+    if (!result.isConfirmed) {
+      return;
+    }
 
     try {
-      setSavingConfirmed(true);
+      setDeleting(true);
 
-      await api.put(`/customers/${customer._id}`, {
-        confirmed: !customer.confirmed,
+      await api.delete(`/customers/${customer._id}`);
+
+      await queryClient.invalidateQueries({
+        queryKey: ["customers"],
       });
 
-      window.location.reload();
+      await queryClient.invalidateQueries({
+        queryKey: ["accounts"],
+      });
+
+      await queryClient.invalidateQueries({
+        queryKey: ["rooms"],
+      });
+
+      await Swal.fire({
+        icon: "success",
+        title: "تم حذف المعتمر",
+        text: "تم حذف المعتمر بنجاح.",
+        confirmButtonText: "حسناً",
+        confirmButtonColor: "#2563eb",
+        customClass: {
+          popup: "rounded-3xl",
+          confirmButton: "rounded-xl px-6 py-2.5",
+        },
+      });
     } catch (error) {
-      console.error(
-        "UPDATE CONFIRMED ERROR:",
-        error.response?.data || error.message,
-      );
+      console.error("DELETE CUSTOMER ERROR:", error);
 
-      alert(
-        error.response?.data?.message || "حدث خطأ أثناء تحديث حالة التأكيد",
-      );
-    } finally {
-      setSavingConfirmed(false);
-    }
-  };
+      const data = error.response?.data;
 
-  // =====================================================
-  // UPLOAD DOCUMENT FILE
-  // =====================================================
-
-  const uploadDocumentFile = async (type, documentId, file) => {
-    if (!documentId) {
-      throw new Error("معرّف الوثيقة غير موجود");
-    }
-
-    if (!file) {
-      throw new Error("لم يتم اختيار ملف");
-    }
-
-    const formData = new FormData();
-
-    formData.append("file", file);
-
-    let endpoint;
-
-    switch (type) {
-      case "passport":
-        endpoint = `/documents/passport/${documentId}/file`;
-        break;
-
-      case "visa":
-        endpoint = `/documents/visa/${documentId}/file`;
-        break;
-
-      case "ticket":
-        endpoint = `/documents/ticket/${documentId}/file`;
-        break;
-
-      default:
-        throw new Error("نوع الوثيقة غير صحيح");
-    }
-
-    const response = await api.post(endpoint, formData);
-
-    return response.data;
-  };
-
-  // =====================================================
-  // OPEN PASSPORT FORM
-  // =====================================================
-
-  const openPassportForm = () => {
-    if (savingType !== null) return;
-
-    setPassportFormError("");
-
-    // If passport already has a number,
-    // don't need the form.
-    // User can directly replace the file.
-    if (passport && passport.number && passport.number.trim()) {
-      passportInputRef.current?.click();
-      return;
-    }
-
-    // If passport exists but number is empty,
-    // pre-fill nothing and show form.
-    setPassportNumberInput(passport?.number || "");
-
-    setPassportFile(null);
-
-    // Reset hidden file input
-    if (passportInputRef.current) {
-      passportInputRef.current.value = "";
-    }
-
-    setShowPassportForm(true);
-  };
-
-  // =====================================================
-  // CLOSE PASSPORT FORM
-  // =====================================================
-
-  const closePassportForm = () => {
-    if (savingType === "passport") return;
-
-    setShowPassportForm(false);
-    setPassportNumberInput("");
-    setPassportFile(null);
-    setPassportFormError("");
-
-    if (passportInputRef.current) {
-      passportInputRef.current.value = "";
-    }
-  };
-
-  // =====================================================
-  // PASSPORT FILE SELECTED FROM FORM
-  // =====================================================
-
-  const handlePassportFileForForm = (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    setPassportFile(file);
-    setPassportFormError("");
-  };
-
-  // =====================================================
-  // SAVE PASSPORT
-  // =====================================================
-
-  const savePassport = async (file, passportNumber = "") => {
-    try {
-      setSavingType("passport");
-
-      const cleanNumber = passportNumber.trim();
-
-      // -------------------------------------------------
-      // NUMBER REQUIRED
-      // -------------------------------------------------
-
-      if (!cleanNumber) {
-        throw new Error("رقم الجواز مطلوب");
-      }
-
-      // -------------------------------------------------
-      // FILE REQUIRED
-      // -------------------------------------------------
-
-      if (!file) {
-        throw new Error("يرجى اختيار ملف الجواز");
-      }
-
-      let passportId = getId(passport);
-
-      // -------------------------------------------------
-      // CREATE PASSPORT IF IT DOES NOT EXIST
-      // -------------------------------------------------
-
-      if (!passportId) {
-        const response = await api.post("/passports", {
-          customerId: customer._id,
-
-          number: cleanNumber,
-
-          expiryDate: "",
-
-          image: "",
-
-          note: "",
-        });
-
-        passportId = response.data?._id;
-
-        if (!passportId) {
-          throw new Error("تم إنشاء الجواز لكن لم يتم إرجاع معرّف الجواز");
-        }
-
-        // Link passport to customer
-        await api.put(`/customers/${customer._id}`, {
-          passportId,
-        });
-      } else {
-        // -------------------------------------------------
-        // PASSPORT ALREADY EXISTS BUT NUMBER WAS EMPTY
-        // -------------------------------------------------
-
-        if (!passport?.number || passport.number.trim() !== cleanNumber) {
-          await api.put(`/passports/${passportId}`, {
-            number: cleanNumber,
-          });
-        }
-      }
-
-      // -------------------------------------------------
-      // UPLOAD PASSPORT FILE
-      // -------------------------------------------------
-
-      await uploadDocumentFile("passport", passportId, file);
-
-      // -------------------------------------------------
-      // CLOSE FORM
-      // -------------------------------------------------
-
-      setShowPassportForm(false);
-      setPassportNumberInput("");
-      setPassportFile(null);
-      setPassportFormError("");
-
-      // -------------------------------------------------
-      // REFRESH
-      // -------------------------------------------------
-
-      window.location.reload();
-    } catch (error) {
-      console.error(
-        "SAVE PASSPORT ERROR:",
-        error.response?.data || error.message,
-      );
-
-      setPassportFormError(
-        error.response?.data?.message ||
+      await Swal.fire({
+        icon: "error",
+        title: "تعذر حذف المعتمر",
+        text:
+          data?.message ||
+          data?.error ||
           error.message ||
-          "حدث خطأ أثناء حفظ الجواز",
-      );
-
-      alert(
-        error.response?.data?.message ||
-          error.message ||
-          "حدث خطأ أثناء حفظ الجواز",
-      );
+          "حدث خطأ أثناء حذف المعتمر.",
+        confirmButtonText: "حسناً",
+        confirmButtonColor: "#ef4444",
+        customClass: {
+          popup: "rounded-3xl",
+          confirmButton: "rounded-xl px-6 py-2.5",
+        },
+      });
     } finally {
-      setSavingType(null);
+      setDeleting(false);
     }
-  };
-
-  // =====================================================
-  // SUBMIT PASSPORT FORM
-  // =====================================================
-
-  const submitPassportForm = async (event) => {
-    event.preventDefault();
-
-    if (savingType !== null) return;
-
-    setPassportFormError("");
-
-    const cleanNumber = passportNumberInput.trim();
-
-    // -------------------------------------------------
-    // VALIDATE NUMBER
-    // -------------------------------------------------
-
-    if (!cleanNumber) {
-      setPassportFormError("يرجى إدخال رقم الجواز");
-      return;
-    }
-
-    // -------------------------------------------------
-    // VALIDATE FILE
-    // -------------------------------------------------
-
-    if (!passportFile) {
-      setPassportFormError("يرجى اختيار ملف الجواز");
-      return;
-    }
-
-    await savePassport(passportFile, cleanNumber);
-  };
-
-  // =====================================================
-  // VISA
-  // =====================================================
-
-  const saveVisa = async (file) => {
-    try {
-      setSavingType("visa");
-
-      let visaId = getId(visa);
-
-      if (!visaId) {
-        const response = await api.post("/visas", {
-          customerId: customer._id,
-
-          passportId: getId(passport),
-
-          number: "",
-
-          expiryDate: "",
-
-          image: "",
-
-          status: "approved",
-
-          note: "",
-        });
-
-        visaId = response.data?._id;
-
-        if (!visaId) {
-          throw new Error("تم إنشاء التأشيرة لكن لم يتم إرجاع معرّف التأشيرة");
-        }
-
-        await api.put(`/customers/${customer._id}`, {
-          visaId,
-        });
-      } else {
-        await api.put(`/visas/${visaId}`, {
-          status: "approved",
-        });
-      }
-
-      await uploadDocumentFile("visa", visaId, file);
-
-      window.location.reload();
-    } catch (error) {
-      console.error("SAVE VISA ERROR:", error.response?.data || error.message);
-
-      alert(
-        error.response?.data?.message ||
-          error.message ||
-          "حدث خطأ أثناء رفع التأشيرة",
-      );
-    } finally {
-      setSavingType(null);
-    }
-  };
-
-  // =====================================================
-  // TICKET
-  // =====================================================
-
-  const saveTicket = async (file) => {
-    try {
-      setSavingType("ticket");
-
-      const tripId = getId(customer?.tripId);
-
-      if (!tripId) {
-        throw new Error("لا يمكن إضافة التذكرة لأن العميل لا يملك رحلة");
-      }
-
-      let ticketId = getId(ticket);
-
-      if (!ticketId) {
-        const response = await api.post("/tickets", {
-          customerId: customer._id,
-
-          status: "approved",
-
-          image: "",
-        });
-
-        ticketId = response.data?._id;
-
-        if (!ticketId) {
-          throw new Error("تم إنشاء التذكرة لكن لم يتم إرجاع معرّف التذكرة");
-        }
-
-        await api.put(`/customers/${customer._id}`, {
-          ticketId,
-        });
-      } else {
-        await api.put(`/tickets/${ticketId}`, {
-          status: "approved",
-        });
-      }
-
-      await uploadDocumentFile("ticket", ticketId, file);
-
-      window.location.reload();
-    } catch (error) {
-      console.error(
-        "SAVE TICKET ERROR:",
-        error.response?.data || error.message,
-      );
-
-      alert(
-        error.response?.data?.message ||
-          error.message ||
-          "حدث خطأ أثناء رفع التذكرة",
-      );
-    } finally {
-      setSavingType(null);
-    }
-  };
-
-  // =====================================================
-  // FILE SELECTED
-  // =====================================================
-
-  const handleFileSelected = async (type, event) => {
-    const file = event.target.files?.[0];
-
-    // Allow selecting the same file again
-    event.target.value = "";
-
-    if (!file) return;
-
-    // =================================================
-    // PASSPORT
-    // =================================================
-
-    if (type === "passport") {
-      // If passport form is currently open,
-      // DON'T save yet.
-      // Just put the selected file into the form.
-      if (showPassportForm) {
-        setPassportFile(file);
-        setPassportFormError("");
-        return;
-      }
-
-      // Passport already exists → replace its file directly
-      await savePassport(file, passport?.number || "");
-
-      return;
-    }
-
-    // =================================================
-    // VISA
-    // =================================================
-
-    if (type === "visa") {
-      await saveVisa(file);
-      return;
-    }
-
-    // =================================================
-    // TICKET
-    // =================================================
-
-    if (type === "ticket") {
-      await saveTicket(file);
-    }
-  };
-
-  // =====================================================
-  // ADD DOCUMENT
-  // =====================================================
-
-  const addDocument = (type) => {
-    if (savingType !== null) {
-      return;
-    }
-
-    // =================================================
-    // PASSPORT
-    // =================================================
-
-    if (type === "passport") {
-      openPassportForm();
-      return;
-    }
-
-    // =================================================
-    // VISA
-    // =================================================
-
-    if (type === "visa") {
-      if (!visa) return;
-
-      visaInputRef.current?.click();
-      return;
-    }
-
-    // =================================================
-    // TICKET
-    // =================================================
-
-    if (type === "ticket") {
-      if (!ticket) return;
-
-      ticketInputRef.current?.click();
-    }
-  };
-
-  // =====================================================
-  // PREVIEW
-  // =====================================================
-
-  const openPreview = (type, image) => {
-    if (!image) return;
-
-    setPreview({
-      type,
-      url: getFileUrl(image),
-    });
-  };
-
-  const closePreview = () => {
-    setPreview(null);
-  };
-
-  // =====================================================
-  // DOCUMENT ITEM
-  // =====================================================
-
-  const DocumentStatus = ({ type, label, status, image }) => {
-    const isSaving = savingType === type;
-
-    const hasFile = !!image;
-
-    const isNotRequired = !status.required;
-
-    return (
-      <div className="flex min-w-0 flex-1 items-center gap-1">
-        {/* =================================================
-            DOCUMENT STATUS
-        ================================================= */}
-
-        <button
-          type="button"
-          disabled={isSaving || !hasFile}
-          onClick={() => {
-            if (hasFile) {
-              openPreview(type, image);
-            }
-          }}
-          className={`min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-right transition ${getStatusClass(
-            status.color,
-          )} ${hasFile ? "cursor-pointer hover:opacity-80" : "cursor-default"}`}
-        >
-          <div className="flex items-center gap-1.5">
-            <span className="shrink-0 text-[9px] opacity-60">{label}</span>
-
-            <span className="truncate text-[9px] font-semibold">
-              {status.text}
-            </span>
-          </div>
-        </button>
-
-        {/* =================================================
-            ADD / CHANGE BUTTON
-        ================================================= */}
-
-        {!isNotRequired && (
-          <button
-            type="button"
-            onClick={() => addDocument(type)}
-            disabled={savingType !== null}
-            title={hasFile ? "تغيير الملف" : "إضافة"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gray-900 text-[11px] font-bold text-white transition hover:bg-gray-700 disabled:opacity-50"
-          >
-            {isSaving ? "..." : hasFile ? "↻" : "+"}
-          </button>
-        )}
-      </div>
-    );
   };
 
   // =====================================================
@@ -750,337 +251,697 @@ export default function CustomerCard({ customer }) {
 
   return (
     <>
-      {/* =================================================
-          HIDDEN PASSPORT INPUT
-      ================================================= */}
+      {/* =====================================================
+          HIDDEN FILE INPUTS
+      ===================================================== */}
 
       <input
         ref={passportInputRef}
         type="file"
-        accept="image/*,.pdf"
+        accept="image/jpeg,image/jpg,image/png,image/webp"
         className="hidden"
-        onChange={(e) => handleFileSelected("passport", e)}
+        onChange={(event) => handleFileSelected("passport", event)}
       />
-
-      {/* =================================================
-          HIDDEN VISA INPUT
-      ================================================= */}
 
       <input
         ref={visaInputRef}
         type="file"
-        accept="image/*,.pdf"
+        accept="application/pdf"
         className="hidden"
-        onChange={(e) => handleFileSelected("visa", e)}
+        onChange={(event) => handleFileSelected("visa", event)}
       />
-
-      {/* =================================================
-          HIDDEN TICKET INPUT
-      ================================================= */}
 
       <input
         ref={ticketInputRef}
         type="file"
-        accept="image/*,.pdf"
+        accept="application/pdf"
         className="hidden"
-        onChange={(e) => handleFileSelected("ticket", e)}
+        onChange={(event) => handleFileSelected("ticket", event)}
       />
 
-      {/* =================================================
+      {/* =====================================================
           CUSTOMER CARD
-      ================================================= */}
+      ===================================================== */}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-3 transition hover:border-gray-300 hover:shadow-sm">
-        {/* =================================================
-            TOP
-        ================================================= */}
+      <div
+        dir="rtl"
+        className="
+          group
+          relative
+          overflow-visible
+          rounded-2xl
+          border
+          border-slate-200
+          bg-gradient-to-br
+          from-white
+          via-white
+          to-slate-50
+          shadow-[0_3px_12px_rgba(15,23,42,0.04)]
+          transition-all
+          duration-200
+          hover:-translate-y-[1px]
+          hover:border-blue-200
+          hover:shadow-[0_8px_22px_rgba(15,23,42,0.07)]
+        "
+      >
+        {/* ===================================================
+            TOP ACCENT
+        =================================================== */}
 
-        <div className="flex items-start gap-2.5">
-          {/* AVATAR */}
-
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm">
-            👤
-          </div>
-
-          {/* CUSTOMER INFO */}
-
-          <div className="min-w-0 flex-1">
-            {/* NAME + TOGGLE */}
-
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <h4 className="text-xs font-bold text-gray-800">
-                  {customer.arFirstName} {customer.arLastName}
-                </h4>
-
-                <span className="text-[9px] text-gray-300">•</span>
-
-                <p className="text-[10px] text-gray-500">
-                  {customer.frFirstName} {customer.frLastName}
-                </p>
-              </div>
-
-              {/* CONFIRMED TOGGLE */}
-
-              <button
-                type="button"
-                onClick={toggleConfirmed}
-                disabled={savingConfirmed}
-                title={customer.confirmed ? "المعتمر مؤكد" : "المعتمر غير مؤكد"}
-                className={`relative flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-                  customer.confirmed ? "bg-emerald-500" : "bg-gray-300"
-                } disabled:opacity-50`}
-              >
-                <span
-                  className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                    customer.confirmed ? "translate-x-5" : "translate-x-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* CONFIRMED LABEL */}
-
-            <div className="mt-1">
-              <span
-                className={`inline-flex rounded-md px-1.5 py-0.5 text-[8px] font-medium ${
-                  customer.confirmed
-                    ? "bg-emerald-50 text-emerald-600"
-                    : "bg-amber-50 text-amber-600"
-                }`}
-              >
-                {customer.confirmed ? "مؤكد" : "غير مؤكد"}
-              </span>
-            </div>
-
-            {/* NOTE */}
-
-            {customer.note && (
-              <div className="mt-1.5 rounded-md bg-yellow-50 px-2 py-1 text-[9px] text-yellow-700">
-                📝 {customer.note}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* =================================================
-            DOCUMENTS
-        ================================================= */}
-
-        <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-          <DocumentStatus
-            type="passport"
-            label="الجواز"
-            status={passportStatus}
-            image={passport?.image}
-          />
-
-          <DocumentStatus
-            type="visa"
-            label="التأشيرة"
-            status={visaStatus}
-            image={visa?.image}
-          />
-
-          <DocumentStatus
-            type="ticket"
-            label="التذكرة"
-            status={ticketStatus}
-            image={ticket?.image}
-          />
-        </div>
-      </div>
-
-      {/* =================================================
-          PASSPORT FORM MODAL
-      ================================================= */}
-
-      {showPassportForm && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4"
-          onClick={() => {
-            if (savingType !== "passport") {
-              closePassportForm();
+          className={`
+            absolute
+            right-0
+            top-0
+            h-full
+            w-1
+            rounded-r-2xl
+            ${
+              isConfirmed
+                ? "bg-gradient-to-b from-emerald-400 to-emerald-600"
+                : "bg-gradient-to-b from-amber-300 to-orange-400"
             }
-          }}
+          `}
+        />
+
+        {/* ===================================================
+            CUSTOMER HEADER
+        =================================================== */}
+
+        <div
+          className="
+            border-b
+            border-slate-100
+            bg-white/70
+            px-3
+            py-2.5
+          "
         >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
-            dir="rtl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* HEADER */}
+          <div className="flex items-center gap-2">
+            {/* AVATAR */}
 
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-gray-800">
-                  إضافة الجواز
-                </h3>
+            <div
+              className={`
+                relative
+                flex
+                h-9
+                w-9
+                shrink-0
+                items-center
+                justify-center
+                rounded-xl
+                shadow-sm
+                ${
+                  isConfirmed
+                    ? "bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-600"
+                    : "bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500"
+                }
+              `}
+            >
+              <UserRound size={15} strokeWidth={1.8} />
 
-                <p className="mt-1 text-xs text-gray-500">
-                  أدخل رقم الجواز واختر ملف الجواز
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={savingType === "passport"}
-                onClick={closePassportForm}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-lg text-gray-500 hover:bg-gray-200 disabled:opacity-50"
-              >
-                ×
-              </button>
+              <span
+                className={`
+                  absolute
+                  -bottom-0.5
+                  -left-0.5
+                  h-2.5
+                  w-2.5
+                  rounded-full
+                  border-2
+                  border-white
+                  ${isConfirmed ? "bg-emerald-500" : "bg-amber-400"}
+                `}
+              />
             </div>
 
-            {/* FORM */}
+            {/* CUSTOMER INFO */}
 
-            <form onSubmit={submitPassportForm}>
-              {/* PASSPORT NUMBER */}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  {/* ARABIC NAME */}
 
-              <div className="mb-4">
-                <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                  رقم الجواز
-                </label>
+                  <h4
+                    className="
+                      truncate
+                      text-[11px]
+                      font-extrabold
+                      leading-4
+                      text-slate-900
+                    "
+                  >
+                    {fullArabicName || "معتمر بدون اسم"}
+                  </h4>
 
-                <input
-                  type="text"
-                  value={passportNumberInput}
-                  onChange={(e) => {
-                    setPassportNumberInput(e.target.value);
-                    setPassportFormError("");
-                  }}
-                  placeholder="مثال: MA123456"
-                  autoFocus
-                  disabled={savingType === "passport"}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-gray-400 focus:bg-white"
-                />
-              </div>
+                  {/* FRENCH NAME */}
 
-              {/* FILE */}
+                  {fullFrenchName && (
+                    <p
+                      className="
+                        truncate
+                        text-[8px]
+                        font-medium
+                        leading-3
+                        text-slate-400
+                      "
+                    >
+                      {fullFrenchName}
+                    </p>
+                  )}
 
-              <div className="mb-4">
-                <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                  ملف الجواز
-                </label>
+                  {/* SOURCE */}
 
-                <button
-                  type="button"
-                  disabled={savingType === "passport"}
-                  onClick={() => passportInputRef.current?.click()}
-                  className="flex w-full items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-5 text-center transition hover:border-gray-400 hover:bg-gray-100 disabled:opacity-50"
-                >
-                  {passportFile ? (
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-emerald-600">
-                        ✓ تم اختيار الملف
-                      </div>
+                  {sourceName && (
+                    <div className="mt-1 flex min-w-0 items-center gap-1">
+                      <span className="shrink-0 text-[7px] text-slate-400">
+                        المصدر:
+                      </span>
 
-                      <div className="mt-1 max-w-full truncate text-xs text-gray-500">
-                        {passportFile.name}
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="text-2xl">📄</div>
+                      <span
+                        className="
+                          truncate
+                          text-[8px]
+                          font-extrabold
+                          text-blue-600
+                        "
+                      >
+                        {sourceName}
+                      </span>
 
-                      <div className="mt-1 text-xs font-semibold text-gray-700">
-                        اختر ملف الجواز
-                      </div>
-
-                      <div className="mt-1 text-[10px] text-gray-400">
-                        صورة أو PDF
-                      </div>
+                      <span
+                        className="
+                          shrink-0
+                          rounded-full
+                          bg-blue-50
+                          px-1.5
+                          py-0.5
+                          text-[6px]
+                          font-extrabold
+                          text-blue-500
+                        "
+                      >
+                        {sourceType === "agency" ? "وكالة" : "شخص"}
+                      </span>
                     </div>
                   )}
-                </button>
-              </div>
-
-              {/* ERROR */}
-
-              {passportFormError && (
-                <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-600">
-                  {passportFormError}
                 </div>
-              )}
 
-              {/* BUTTONS */}
+                {/* ACTIONS */}
 
-              <div className="flex gap-2">
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowActions((prev) => !prev)}
+                    disabled={isDocumentSaving || savingConfirmed || deleting}
+                    title="إجراءات"
+                    className="
+                      flex
+                      h-7
+                      w-7
+                      items-center
+                      justify-center
+                      rounded-lg
+                      border
+                      border-slate-200
+                      bg-slate-50
+                      text-slate-500
+                      transition
+                      hover:border-blue-200
+                      hover:bg-blue-50
+                      hover:text-blue-600
+                      disabled:cursor-not-allowed
+                      disabled:opacity-50
+                    "
+                  >
+                    {deleting ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <MoreVertical size={14} />
+                    )}
+                  </button>
+
+                  {/* ACTIONS DROPDOWN */}
+
+                  {showActions && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="close actions"
+                        onClick={() => setShowActions(false)}
+                        className="
+                          fixed
+                          inset-0
+                          z-40
+                          cursor-default
+                        "
+                      />
+
+                      <div
+                        className="
+                          absolute
+                          left-0
+                          top-9
+                          z-50
+                          w-48
+                          overflow-hidden
+                          rounded-2xl
+                          border
+                          border-slate-200
+                          bg-white
+                          p-1.5
+                          shadow-[0_15px_45px_rgba(15,23,42,0.18)]
+                        "
+                      >
+                        {/* EDIT */}
+
+                        <button
+                          type="button"
+                          onClick={openEdit}
+                          className="
+                            flex
+                            w-full
+                            items-center
+                            gap-3
+                            rounded-xl
+                            px-3
+                            py-2.5
+                            text-right
+                            text-xs
+                            font-bold
+                            text-slate-700
+                            transition
+                            hover:bg-blue-50
+                            hover:text-blue-700
+                          "
+                        >
+                          <span
+                            className="
+                              flex
+                              h-7
+                              w-7
+                              items-center
+                              justify-center
+                              rounded-lg
+                              bg-blue-50
+                              text-blue-600
+                            "
+                          >
+                            <Pencil size={13} />
+                          </span>
+
+                          <span>تعديل البيانات</span>
+                        </button>
+
+                        {/* INFO */}
+
+                        <button
+                          type="button"
+                          onClick={openInfo}
+                          className="
+                            flex
+                            w-full
+                            items-center
+                            gap-3
+                            rounded-xl
+                            px-3
+                            py-2.5
+                            text-right
+                            text-xs
+                            font-bold
+                            text-slate-700
+                            transition
+                            hover:bg-slate-50
+                            hover:text-slate-900
+                          "
+                        >
+                          <span
+                            className="
+                              flex
+                              h-7
+                              w-7
+                              items-center
+                              justify-center
+                              rounded-lg
+                              bg-slate-100
+                              text-slate-600
+                            "
+                          >
+                            <Eye size={13} />
+                          </span>
+
+                          <span>عرض المعلومات</span>
+                        </button>
+
+                        {/* CHANGE TRIP / ROOM */}
+
+                        <button
+                          type="button"
+                          onClick={openTripRoom}
+                          className="
+                            flex
+                            w-full
+                            items-center
+                            gap-3
+                            rounded-xl
+                            px-3
+                            py-2.5
+                            text-right
+                            text-xs
+                            font-bold
+                            text-slate-700
+                            transition
+                            hover:bg-orange-50
+                            hover:text-orange-700
+                          "
+                        >
+                          <span
+                            className="
+                              flex
+                              h-7
+                              w-7
+                              items-center
+                              justify-center
+                              rounded-lg
+                              bg-orange-50
+                              text-orange-600
+                            "
+                          >
+                            <BedDouble size={13} />
+                          </span>
+
+                          <span>تغيير الرحلة / الغرفة</span>
+                        </button>
+
+                        <div className="my-1 border-t border-slate-100" />
+
+                        {/* DELETE */}
+
+                        <button
+                          type="button"
+                          onClick={deleteCustomer}
+                          disabled={deleting}
+                          className="
+                            flex
+                            w-full
+                            items-center
+                            gap-3
+                            rounded-xl
+                            px-3
+                            py-2.5
+                            text-right
+                            text-xs
+                            font-bold
+                            text-red-600
+                            transition
+                            hover:bg-red-50
+                            disabled:opacity-50
+                          "
+                        >
+                          <span
+                            className="
+                              flex
+                              h-7
+                              w-7
+                              items-center
+                              justify-center
+                              rounded-lg
+                              bg-red-50
+                              text-red-500
+                            "
+                          >
+                            <Trash2 size={13} />
+                          </span>
+
+                          <span>حذف المعتمر</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* CONFIRMED TOGGLE */}
+
                 <button
                   type="button"
-                  disabled={savingType === "passport"}
-                  onClick={closePassportForm}
-                  className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                  onClick={toggleConfirmed}
+                  disabled={savingConfirmed}
+                  title={isConfirmed ? "إلغاء تأكيد المعتمر" : "تأكيد المعتمر"}
+                  className={`
+                    relative
+                    flex
+                    h-5
+                    w-9
+                    shrink-0
+                    items-center
+                    rounded-full
+                    p-0.5
+                    transition-all
+                    duration-200
+                    ${isConfirmed ? "bg-emerald-500" : "bg-slate-200"}
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
+                  `}
                 >
-                  إلغاء
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={savingType !== null}
-                  className="flex-1 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {savingType === "passport" ? "جاري الحفظ..." : "حفظ الجواز"}
+                  <span
+                    className={`
+                      flex
+                      h-4
+                      w-4
+                      items-center
+                      justify-center
+                      rounded-full
+                      bg-white
+                      shadow-sm
+                      transition-transform
+                      duration-200
+                      ${isConfirmed ? "-translate-x-4" : "translate-x-0"}
+                    `}
+                  >
+                    {savingConfirmed ? (
+                      <Loader2
+                        size={8}
+                        className="animate-spin text-slate-400"
+                      />
+                    ) : isConfirmed ? (
+                      <Check
+                        size={8}
+                        strokeWidth={3}
+                        className="text-emerald-500"
+                      />
+                    ) : null}
+                  </span>
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {/* =================================================
-          PREVIEW
-      ================================================= */}
+              {/* STATUS */}
 
-      {preview && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
-          onClick={closePreview}
-        >
-          <div
-            className="relative flex max-h-[90vh] max-w-5xl flex-col overflow-auto rounded-2xl bg-white p-3 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* CLOSE */}
+              <div className="mt-1">
+                <span
+                  className={`
+                    inline-flex
+                    items-center
+                    gap-1
+                    rounded-full
+                    px-1.5
+                    py-0.5
+                    text-[7px]
+                    font-extrabold
+                    ${
+                      isConfirmed
+                        ? "bg-emerald-50 text-emerald-600"
+                        : "bg-amber-50 text-amber-600"
+                    }
+                  `}
+                >
+                  {isConfirmed ? (
+                    <Check size={7} strokeWidth={3} />
+                  ) : (
+                    <CircleAlert size={7} strokeWidth={2.5} />
+                  )}
 
-            <button
-              type="button"
-              onClick={closePreview}
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-xl text-white hover:bg-black"
-            >
-              ×
-            </button>
-
-            {/* FILE */}
-
-            {preview.url.toLowerCase().includes(".pdf") ? (
-              <iframe
-                src={preview.url}
-                title={preview.type}
-                className="h-[80vh] w-[80vw] rounded-lg"
-              />
-            ) : (
-              <img
-                src={preview.url}
-                alt={preview.type}
-                className="max-h-[85vh] max-w-full rounded-lg object-contain"
-              />
-            )}
-
-            {/* OPEN FILE */}
-
-            <div className="mt-3 flex justify-center">
-              <button
-                type="button"
-                onClick={() => window.open(preview.url, "_blank")}
-                className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-medium text-white hover:bg-gray-800"
-              >
-                فتح الملف
-              </button>
+                  {isConfirmed ? "مؤكد" : "بانتظار التأكيد"}
+                </span>
+              </div>
             </div>
           </div>
+
+          {/* =================================================
+              CUSTOMER NOTE
+          ================================================= */}
+
+          {customer?.note && (
+            <div
+              className="
+                mt-2
+                flex
+                items-center
+                gap-1.5
+                rounded-xl
+                border
+                border-amber-100
+                bg-gradient-to-l
+                from-amber-50
+                to-orange-50/50
+                px-2.5
+                py-1.5
+              "
+            >
+              <StickyNote
+                size={10}
+                strokeWidth={1.8}
+                className="shrink-0 text-amber-500"
+              />
+
+              <p
+                className="
+                  truncate
+                  text-[8px]
+                  font-medium
+                  leading-3.5
+                  text-amber-800
+                "
+              >
+                {customer.note}
+              </p>
+            </div>
+          )}
         </div>
+
+        {/* =====================================================
+            DOCUMENT SECTION
+        ===================================================== */}
+
+        <div
+          className="
+            border-t
+            border-slate-200
+            bg-gradient-to-br
+            from-slate-50
+            via-slate-50/80
+            to-blue-50/30
+            px-2.5
+            py-2.5
+          "
+        >
+          <div className="grid grid-cols-3 gap-1.5">
+            <DocumentStatus
+              type="passport"
+              label="الجواز"
+              status={passportStatus}
+              image={passport?.image}
+              number={passport?.number}
+              isSaving={savingType === "passport"}
+              onAdd={() => addDocument("passport")}
+              onPreview={openPreview}
+            />
+
+            <DocumentStatus
+              type="visa"
+              label="التأشيرة"
+              status={visaStatus}
+              image={visa?.image}
+              isSaving={savingType === "visa"}
+              getStatusClass={getStatusClass}
+              onAdd={() => addDocument("visa")}
+              onPreview={openPreview}
+            />
+
+            <DocumentStatus
+              type="ticket"
+              label="التذكرة"
+              status={ticketStatus}
+              image={ticket?.image}
+              isSaving={savingType === "ticket"}
+              getStatusClass={getStatusClass}
+              onAdd={() => addDocument("ticket")}
+              onPreview={openPreview}
+            />
+          </div>
+        </div>
+
+        {/* =====================================================
+            SAVING OVERLAY
+        ===================================================== */}
+
+        {isDocumentSaving && (
+          <div
+            className="
+              pointer-events-none
+              absolute
+              inset-0
+              z-10
+              rounded-2xl
+              bg-white/30
+              backdrop-blur-[1px]
+            "
+          />
+        )}
+      </div>
+
+      {/* =====================================================
+          CUSTOMER EDIT MODAL
+      ===================================================== */}
+
+      {showEditModal && (
+        <CustomerModal
+          tripId={tripId}
+          room={room}
+          customer={customer}
+          close={() => setShowEditModal(false)}
+        />
       )}
+
+      {/* =====================================================
+          CUSTOMER INFO
+      ===================================================== */}
+
+      {showInfoModal && (
+        <CustomerInfoModal
+          customer={customer}
+          close={() => setShowInfoModal(false)}
+        />
+      )}
+
+      {/* =====================================================
+          CHANGE TRIP / ROOM
+      ===================================================== */}
+
+      {showTripRoomModal && (
+        <CustomerTripRoomModal
+          customer={customer}
+          close={() => setShowTripRoomModal(false)}
+        />
+      )}
+
+      {/* =====================================================
+          PASSPORT MODAL
+      ===================================================== */}
+
+      {showPassportForm && (
+        <PassportModal
+          number={passportNumberInput}
+          expiryDate={passportExpiryDateInput}
+          file={passportFile}
+          existingImage={passport?.image}
+          error={passportFormError}
+          saving={savingType === "passport"}
+          setNumber={setPassportNumberInput}
+          setExpiryDate={setPassportExpiryDateInput}
+          setFile={setPassportFile}
+          setError={setPassportFormError}
+          onClose={closePassportForm}
+          onSubmit={submitPassportForm}
+          inputRef={passportInputRef}
+          isEditing={Boolean(passport)}
+        />
+      )}
+
+      {/* =====================================================
+          DOCUMENT PREVIEW
+      ===================================================== */}
+
+      <DocumentPreview preview={preview} onClose={closePreview} />
     </>
   );
 }

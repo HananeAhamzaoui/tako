@@ -3,6 +3,7 @@ const getTripLabel = (count) => {
   if (count === 1) return "رحلة";
   if (count === 2) return "رحلتان";
   if (count >= 3 && count <= 10) return "رحلات";
+
   return "رحلة";
 };
 
@@ -11,6 +12,7 @@ export default function YearCard({ year, tripCount, selected, onClick }) {
     <button
       type="button"
       onClick={onClick}
+      dir="rtl"
       className={`w-full rounded-2xl border p-5 text-right transition ${
         selected
           ? "border-[#D4A017] bg-[#D4A017]/10 shadow-sm"

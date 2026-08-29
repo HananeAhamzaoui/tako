@@ -44,6 +44,39 @@ function Navbar() {
         </Link>
       )}
 
+      {hasPermission("tickets.read") && (
+        <Link
+          to="/documents/tickets"
+          className="text-gray-700 hover:text-blue-600"
+        >
+          التذاكر
+        </Link>
+      )}
+
+      {hasPermission("visas.read") && (
+        <Link
+          to="/documents/visas"
+          className="text-gray-700 hover:text-blue-600"
+        >
+          التأشيرات
+        </Link>
+      )}
+
+      {hasPermission("passports.read") && (
+        <Link
+          to="/documents/passports"
+          className="text-gray-700 hover:text-blue-600"
+        >
+          الجوازات
+        </Link>
+      )}
+
+      {hasPermission("auditLogs.read") && (
+        <Link to="/auditlogs" className="text-gray-700 hover:text-blue-600">
+          سجل النشاط
+        </Link>
+      )}
+
       <div className="ml-auto flex items-center gap-4">
         <span className="font-semibold text-gray-700">{user?.username}</span>
 

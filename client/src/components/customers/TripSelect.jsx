@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+
 import api from "../../api";
 
 const months = [
@@ -16,14 +17,12 @@ const months = [
   "دجنبر",
 ];
 
-export default function TripSelect({ setTripId }) {
+export default function TripSelect({ tripId, setTripId }) {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-
-  const [selectedTrip, setSelectedTrip] = useState(null);
 
   const containerRef = useRef(null);
 
@@ -45,11 +44,6 @@ export default function TripSelect({ setTripId }) {
         }
 
         const responseTrips = Array.isArray(res.data) ? res.data : [];
-
-        // =====================================================
-        // SORT BY START DATE
-        // NEWEST FIRST
-        // =====================================================
 
         const sortedTrips = [...responseTrips].sort((a, b) => {
           const dateA = a?.startDate ? new Date(a.startDate).getTime() : 0;
@@ -105,6 +99,18 @@ export default function TripSelect({ setTripId }) {
   }, []);
 
   // =====================================================
+  // SELECTED TRIP
+  // =====================================================
+
+  const selectedTrip = useMemo(() => {
+    if (!tripId) {
+      return null;
+    }
+
+    return trips.find((trip) => String(trip?._id) === String(tripId)) || null;
+  }, [trips, tripId]);
+
+  // =====================================================
   // SEARCH
   // =====================================================
 
@@ -120,18 +126,23 @@ export default function TripSelect({ setTripId }) {
 
       const date = trip?.startDate ? new Date(trip.startDate) : null;
 
-      const monthName =
-        date && !Number.isNaN(date.getTime())
-          ? months[date.getMonth()].toLowerCase()
-          : "";
+      const validDate = date && !Number.isNaN(date.getTime());
 
-      const year =
-        date && !Number.isNaN(date.getTime()) ? String(date.getFullYear()) : "";
+      const monthName = validDate ? months[date.getMonth()].toLowerCase() : "";
+
+      const year = validDate ? String(date.getFullYear()) : "";
+
+      const formattedDate = validDate
+        ? `${String(date.getDate()).padStart(2, "0")}/${String(
+            date.getMonth() + 1,
+          ).padStart(2, "0")}/${date.getFullYear()}`
+        : "";
 
       return (
         name.includes(query) ||
         monthName.includes(query) ||
-        year.includes(query)
+        year.includes(query) ||
+        formattedDate.includes(query)
       );
     });
   }, [trips, search]);
@@ -168,19 +179,13 @@ export default function TripSelect({ setTripId }) {
       const year = date.getFullYear();
       const month = date.getMonth();
 
-      // =====================================================
-      // CURRENT MONTH
-      // =====================================================
-
+      // Current month
       if (year === currentYear && month === currentMonth) {
         currentMonthTrips.push(trip);
         return;
       }
 
-      // =====================================================
-      // FUTURE
-      // =====================================================
-
+      // Future month
       const isFuture =
         year > currentYear || (year === currentYear && month > currentMonth);
 
@@ -200,10 +205,7 @@ export default function TripSelect({ setTripId }) {
         return;
       }
 
-      // =====================================================
-      // PAST
-      // =====================================================
-
+      // Past
       pastTrips.push(trip);
     });
 
@@ -213,6 +215,27 @@ export default function TripSelect({ setTripId }) {
       }
 
       return a.month - b.month;
+    });
+
+    // Keep trips inside each group sorted by date
+    currentMonthTrips.sort((a, b) => {
+      return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
+    });
+
+    sortedFutureGroups.forEach((group) => {
+      group.trips.sort((a, b) => {
+        return (
+          new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+        );
+      });
+    });
+
+    pastTrips.sort((a, b) => {
+      const dateA = a?.startDate ? new Date(a.startDate).getTime() : 0;
+
+      const dateB = b?.startDate ? new Date(b.startDate).getTime() : 0;
+
+      return dateB - dateA;
     });
 
     return {
@@ -227,9 +250,9 @@ export default function TripSelect({ setTripId }) {
   // =====================================================
 
   const handleSelectTrip = (trip) => {
-    setSelectedTrip(trip);
+    const id = trip?._id || null;
 
-    setTripId(trip?._id || null);
+    setTripId(id);
 
     setOpen(false);
     setSearch("");
@@ -260,38 +283,62 @@ export default function TripSelect({ setTripId }) {
   // =====================================================
 
   const TripItem = ({ trip }) => {
-    const selected = String(selectedTrip?._id) === String(trip?._id);
+    const selected = String(tripId) === String(trip?._id);
 
     return (
       <button
         type="button"
         onClick={() => handleSelectTrip(trip)}
-        className={`w-full rounded-xl px-3 py-2.5 text-right transition ${
-          selected ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-50"
+        className={`group w-full rounded-xl px-3 py-2.5 text-right transition-all duration-150 ${
+          selected
+            ? "bg-gray-900 text-white shadow-sm"
+            : "text-gray-700 hover:bg-gray-50"
         }`}
       >
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p
-              className={`truncate text-xs font-semibold ${
-                selected ? "text-white" : "text-gray-800"
+          <div className="flex min-w-0 items-center gap-2.5">
+            {/* ICON */}
+
+            <div
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs transition ${
+                selected
+                  ? "bg-white/10 text-white"
+                  : "bg-gray-100 text-gray-500 group-hover:bg-white"
               }`}
             >
-              {trip?.name || "رحلة بدون اسم"}
-            </p>
+              📅
+            </div>
 
-            {trip?.startDate && (
+            {/* INFO */}
+
+            <div className="min-w-0">
               <p
-                className={`mt-0.5 text-[10px] ${
-                  selected ? "text-gray-300" : "text-gray-400"
+                className={`truncate text-xs font-semibold ${
+                  selected ? "text-white" : "text-gray-800"
                 }`}
               >
-                {formatTripDate(trip.startDate)}
+                {trip?.name || "رحلة بدون اسم"}
               </p>
-            )}
+
+              {trip?.startDate && (
+                <p
+                  className={`mt-0.5 text-[10px] ${
+                    selected ? "text-gray-300" : "text-gray-400"
+                  }`}
+                >
+                  {formatTripDate(trip.startDate)}
+                </p>
+              )}
+            </div>
           </div>
 
-          {selected && <span className="shrink-0 text-sm">✓</span>}
+          {/* SELECTED */}
+
+          {selected && (
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] text-white">
+              ✓
+            </span>
+          )}
         </div>
       </button>
     );
@@ -308,10 +355,10 @@ export default function TripSelect({ setTripId }) {
   // =====================================================
 
   return (
-    <div ref={containerRef} className="relative w-full sm:w-auto">
+    <div ref={containerRef} className="relative w-full sm:w-auto" dir="rtl">
       {/* =====================================================
           SELECTED TRIP BUTTON
-          ===================================================== */}
+      ===================================================== */}
 
       <button
         type="button"
@@ -321,21 +368,39 @@ export default function TripSelect({ setTripId }) {
           }
         }}
         disabled={loading}
-        className="flex min-w-[210px] items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-right shadow-sm outline-none transition hover:border-gray-300 focus:border-gray-400 disabled:bg-gray-50"
+        className={`flex min-w-[220px] items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-right outline-none transition-all duration-150 ${
+          open
+            ? "border-gray-300 bg-white shadow-sm"
+            : "border-gray-200 bg-white shadow-sm hover:border-gray-300"
+        } ${loading ? "cursor-not-allowed bg-gray-50" : ""}`}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xs">
+          {/* ICON */}
+
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs transition ${
+              selectedTrip
+                ? "bg-gray-900 text-white"
+                : "bg-gray-100 text-gray-500"
+            }`}
+          >
             📅
           </div>
 
+          {/* TEXT */}
+
           <div className="min-w-0">
             {loading ? (
-              <p className="text-xs font-medium text-gray-400">
-                جاري تحميل الرحلات...
-              </p>
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 animate-spin rounded-full border-2 border-gray-200 border-t-gray-700" />
+
+                <p className="text-xs font-medium text-gray-400">
+                  جاري تحميل الرحلات...
+                </p>
+              </div>
             ) : selectedTrip ? (
               <>
-                <p className="max-w-[145px] truncate text-xs font-semibold text-gray-800">
+                <p className="max-w-[150px] truncate text-xs font-semibold text-gray-800">
                   {selectedTrip.name || "رحلة بدون اسم"}
                 </p>
 
@@ -346,31 +411,65 @@ export default function TripSelect({ setTripId }) {
                 )}
               </>
             ) : (
-              <p className="text-xs font-medium text-gray-600">اختر الرحلة</p>
+              <>
+                <p className="text-xs font-semibold text-gray-700">
+                  اختر الرحلة
+                </p>
+
+                <p className="mt-0.5 text-[10px] text-gray-400">
+                  تحديد رحلة لإظهار المعتمرين
+                </p>
+              </>
             )}
           </div>
         </div>
 
-        <span
-          className={`shrink-0 text-[10px] text-gray-400 transition ${
-            open ? "rotate-180" : ""
-          }`}
-        >
-          ▼
-        </span>
+        {/* ARROW */}
+
+        {!loading && (
+          <div
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[9px] text-gray-400 transition ${
+              open ? "bg-gray-100 text-gray-700" : ""
+            }`}
+          >
+            <span
+              className={`transition-transform duration-200 ${
+                open ? "rotate-180" : ""
+              }`}
+            >
+              ▼
+            </span>
+          </div>
+        )}
       </button>
 
       {/* =====================================================
           DROPDOWN
-          ===================================================== */}
+      ===================================================== */}
 
       {open && !loading && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[320px] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-          {/* =================================================
-              SEARCH
-              ================================================= */}
+        <div className="absolute right-0 top-full z-50 mt-2 w-[330px] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+          {/* HEADER */}
 
-          <div className="border-b border-gray-100 p-3">
+          <div className="border-b border-gray-100 bg-white p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-gray-800">اختر الرحلة</p>
+
+                <p className="mt-0.5 text-[10px] text-gray-400">
+                  {trips.length} رحلة
+                </p>
+              </div>
+
+              {selectedTrip && (
+                <span className="rounded-full bg-green-50 px-2 py-1 text-[9px] font-medium text-green-600">
+                  محددة
+                </span>
+              )}
+            </div>
+
+            {/* SEARCH */}
+
             <div className="relative">
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
                 🔎
@@ -379,24 +478,24 @@ export default function TripSelect({ setTripId }) {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(event) => setSearch(event.target.value)}
                 autoFocus
-                placeholder="ابحث عن رحلة..."
+                placeholder="ابحث عن رحلة أو سنة..."
                 className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pr-9 pl-3 text-xs text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-gray-300 focus:bg-white"
               />
             </div>
           </div>
 
-          {/* =================================================
-              LIST
-              ================================================= */}
+          {/* LIST */}
 
           <div className="max-h-[420px] overflow-y-auto p-2">
             {noResults ? (
               <div className="px-4 py-10 text-center">
-                <div className="text-2xl">🔎</div>
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-gray-50 text-lg">
+                  🔎
+                </div>
 
-                <p className="mt-2 text-xs font-medium text-gray-600">
+                <p className="mt-3 text-xs font-semibold text-gray-600">
                   لا توجد رحلات
                 </p>
 
@@ -406,21 +505,25 @@ export default function TripSelect({ setTripId }) {
               </div>
             ) : (
               <>
-                {/* =========================================
-                    CURRENT MONTH
-                    ========================================= */}
+                {/* CURRENT MONTH */}
 
                 {groups.currentMonthTrips.length > 0 && (
                   <div className="mb-3">
-                    <div className="px-2 pb-1.5 pt-1">
-                      <p className="text-[10px] font-bold text-[#D4A017]">
-                        هذا الشهر
-                      </p>
+                    <div className="mb-1 flex items-center justify-between px-2 py-1">
+                      <div>
+                        <p className="text-[10px] font-bold text-[#D4A017]">
+                          هذا الشهر
+                        </p>
 
-                      <p className="mt-0.5 text-[10px] text-gray-400">
-                        {months[new Date().getMonth()]}{" "}
-                        {new Date().getFullYear()}
-                      </p>
+                        <p className="mt-0.5 text-[9px] text-gray-400">
+                          {months[new Date().getMonth()]}{" "}
+                          {new Date().getFullYear()}
+                        </p>
+                      </div>
+
+                      <span className="rounded-full bg-yellow-50 px-2 py-0.5 text-[9px] font-medium text-yellow-600">
+                        {groups.currentMonthTrips.length}
+                      </span>
                     </div>
 
                     <div className="space-y-0.5">
@@ -431,16 +534,18 @@ export default function TripSelect({ setTripId }) {
                   </div>
                 )}
 
-                {/* =========================================
-                    FUTURE
-                    ========================================= */}
+                {/* FUTURE */}
 
                 {groups.futureGroups.map((group) => (
                   <div key={`${group.year}-${group.month}`} className="mb-3">
-                    <div className="px-2 pb-1.5 pt-1">
+                    <div className="mb-1 flex items-center justify-between px-2 py-1">
                       <p className="text-[10px] font-bold text-gray-500">
                         {months[group.month]} {group.year}
                       </p>
+
+                      <span className="text-[9px] text-gray-300">
+                        {group.trips.length}
+                      </span>
                     </div>
 
                     <div className="space-y-0.5">
@@ -451,14 +556,16 @@ export default function TripSelect({ setTripId }) {
                   </div>
                 ))}
 
-                {/* =========================================
-                    PAST
-                    ========================================= */}
+                {/* PAST */}
 
                 {groups.pastTrips.length > 0 && (
                   <details className="mt-2 border-t border-gray-100 pt-2">
-                    <summary className="cursor-pointer rounded-xl px-3 py-2 text-[10px] font-bold text-gray-400 transition hover:bg-gray-50 hover:text-gray-600">
-                      الرحلات السابقة ({groups.pastTrips.length})
+                    <summary className="cursor-pointer rounded-xl px-3 py-2.5 text-[10px] font-bold text-gray-400 transition hover:bg-gray-50 hover:text-gray-600">
+                      <span>الرحلات السابقة</span>
+
+                      <span className="mr-1 text-gray-300">
+                        ({groups.pastTrips.length})
+                      </span>
                     </summary>
 
                     <div className="mt-1 space-y-0.5">

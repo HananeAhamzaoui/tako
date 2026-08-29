@@ -1,13 +1,18 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import api from "../api";
 
 import YearCard from "../components/trips/YearCard";
 import MonthCard from "../components/trips/MonthCard";
 import TripCard from "../components/trips/TripCard";
+import TripDetails from "../components/trips/TripDetails";
 import TripModal from "../components/trips/TripModal";
+
+// =====================================================
+// MONTHS
+// =====================================================
 
 const months = [
   "يناير",
@@ -24,17 +29,47 @@ const months = [
   "دجنبر",
 ];
 
+// =====================================================
+// TRIP LABEL
+// =====================================================
+
 const getTripLabel = (count) => {
   if (count === 0) return "رحلات";
   if (count === 1) return "رحلة";
   if (count === 2) return "رحلتان";
   if (count >= 3 && count <= 10) return "رحلات";
+
   return "رحلة";
 };
+
+// =====================================================
+// PROGRAM LABEL
+// =====================================================
+
+const getProgramLabel = (count) => {
+  if (count === 0) return "برنامج";
+  if (count === 1) return "برنامج";
+  if (count === 2) return "برنامجان";
+  if (count >= 3 && count <= 10) return "برامج";
+
+  return "برنامج";
+};
+
+// =====================================================
+// COMPONENT
+// =====================================================
 
 export default function Trips() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  // =====================================================
+  // IMPORTANT:
+  // App.jsx uses /trips/:id
+  // Therefore we MUST use "id" here.
+  // =====================================================
+
+  const { id: tripId } = useParams();
 
   // =====================================================
   // UI STATE
@@ -63,9 +98,62 @@ export default function Trips() {
     queryFn: async () => {
       const response = await api.get("/trips");
 
-      return response.data;
+      return Array.isArray(response.data) ? response.data : [];
     },
   });
+
+  // =====================================================
+  // CURRENT TRIP
+  // =====================================================
+
+  const currentTrip = useMemo(() => {
+    if (!tripId) {
+      return null;
+    }
+
+    return trips.find(
+      (trip) => String(trip?._id) === String(tripId),
+    );
+  }, [trips, tripId]);
+
+  // =====================================================
+  // GLOBAL STATISTICS
+  // =====================================================
+
+  const statistics = useMemo(() => {
+    const totalTrips = trips.length;
+
+    let tripsWithoutPrograms = 0;
+    let tripsWithPrograms = 0;
+    let totalPrograms = 0;
+    let totalBookedSeats = 0;
+
+    trips.forEach((trip) => {
+      const programs = Array.isArray(trip?.programs)
+        ? trip.programs
+        : [];
+
+      const programCount = programs.length;
+
+      totalPrograms += programCount;
+
+      if (programCount === 0) {
+        tripsWithoutPrograms++;
+      } else {
+        tripsWithPrograms++;
+      }
+
+      totalBookedSeats += Number(trip?.bookedSeats || 0);
+    });
+
+    return {
+      totalTrips,
+      tripsWithoutPrograms,
+      tripsWithPrograms,
+      totalPrograms,
+      totalBookedSeats,
+    };
+  }, [trips]);
 
   // =====================================================
   // YEARS
@@ -75,7 +163,7 @@ export default function Trips() {
     const yearMap = {};
 
     trips.forEach((trip) => {
-      if (!trip.startDate) {
+      if (!trip?.startDate) {
         return;
       }
 
@@ -115,7 +203,7 @@ export default function Trips() {
       const month = index + 1;
 
       const tripCount = trips.filter((trip) => {
-        if (!trip.startDate) {
+        if (!trip?.startDate) {
           return false;
         }
 
@@ -126,7 +214,8 @@ export default function Trips() {
         }
 
         return (
-          date.getFullYear() === selectedYear && date.getMonth() + 1 === month
+          date.getFullYear() === selectedYear &&
+          date.getMonth() + 1 === month
         );
       }).length;
 
@@ -148,7 +237,7 @@ export default function Trips() {
     }
 
     return trips.filter((trip) => {
-      if (!trip.startDate) {
+      if (!trip?.startDate) {
         return false;
       }
 
@@ -222,6 +311,12 @@ export default function Trips() {
       queryClient.invalidateQueries({
         queryKey: ["trips"],
       });
+
+      // If we deleted a trip while viewing its details,
+      // return to the trips list.
+      if (tripId) {
+        navigate("/trips");
+      }
     },
   });
 
@@ -239,6 +334,10 @@ export default function Trips() {
   // =====================================================
 
   const handleEditTrip = (trip) => {
+    if (!trip) {
+      return;
+    }
+
     setEditingTrip(trip);
     setShowTripModal(true);
   };
@@ -248,7 +347,7 @@ export default function Trips() {
   // =====================================================
 
   const handleSubmitTrip = async (data) => {
-    if (editingTrip) {
+    if (editingTrip?._id) {
       updateTripMutation.mutate({
         id: editingTrip._id,
         data,
@@ -265,6 +364,10 @@ export default function Trips() {
   // =====================================================
 
   const handleDeleteTrip = (trip) => {
+    if (!trip?._id) {
+      return;
+    }
+
     const confirmed = window.confirm(
       `هل أنت متأكد من حذف "${trip.name || "هذه الرحلة"}"؟`,
     );
@@ -277,18 +380,32 @@ export default function Trips() {
   };
 
   // =====================================================
-  // VIEW
+  // VIEW DETAILS
   // =====================================================
 
   const handleViewTrip = (trip) => {
-    navigate(`/customers?tripId=${trip._id}`);
+    if (!trip?._id) {
+      return;
+    }
+
+    navigate(`/trips/${trip._id}`);
+  };
+
+  // =====================================================
+  // BACK
+  // =====================================================
+
+  const handleBackToTrips = () => {
+    navigate("/trips");
   };
 
   // =====================================================
   // SAVING
   // =====================================================
 
-  const isSaving = createTripMutation.isPending || updateTripMutation.isPending;
+  const isSaving =
+    createTripMutation.isPending ||
+    updateTripMutation.isPending;
 
   // =====================================================
   // LOADING
@@ -297,7 +414,9 @@ export default function Trips() {
   if (tripsLoading) {
     return (
       <div dir="rtl" className="p-6">
-        <p className="text-gray-500">جاري تحميل الرحلات...</p>
+        <p className="text-gray-500">
+          جاري تحميل الرحلات...
+        </p>
       </div>
     );
   }
@@ -319,18 +438,70 @@ export default function Trips() {
   }
 
   // =====================================================
-  // PAGE
+  // TRIP DETAILS PAGE
+  // =====================================================
+
+  if (tripId) {
+    return (
+      <>
+        <TripDetails
+          trip={currentTrip}
+          onBack={handleBackToTrips}
+          onEdit={handleEditTrip}
+        />
+
+        {/* =================================================
+            EDIT MODAL
+        ================================================= */}
+
+        <TripModal
+          isOpen={showTripModal}
+          onClose={() => {
+            if (isSaving) {
+              return;
+            }
+
+            setShowTripModal(false);
+            setEditingTrip(null);
+          }}
+          onSubmit={handleSubmitTrip}
+          trip={editingTrip}
+          isSaving={isSaving}
+        />
+
+        {/* =================================================
+            ERROR
+        ================================================= */}
+
+        {(createTripMutation.isError ||
+          updateTripMutation.isError ||
+          deleteTripMutation.isError) && (
+          <div className="fixed bottom-5 left-5 z-[60] max-w-sm rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 shadow-lg">
+            {createTripMutation.error?.response?.data?.message ||
+              updateTripMutation.error?.response?.data?.message ||
+              deleteTripMutation.error?.response?.data?.message ||
+              "حدث خطأ ما"}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // =====================================================
+  // TRIPS PAGE
   // =====================================================
 
   return (
     <div dir="rtl" className="space-y-8 p-6">
-      {/* =====================================================
+      {/* =================================================
           HEADER
-      ===================================================== */}
+      ================================================= */}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">الرحلات</h1>
+          <h1 className="text-2xl font-bold text-gray-800">
+            الرحلات
+          </h1>
 
           <p className="mt-1 text-sm text-gray-500">
             إدارة رحلاتك حسب السنة والشهر
@@ -346,20 +517,107 @@ export default function Trips() {
         </button>
       </div>
 
-      {/* =====================================================
+      {/* =================================================
+          GLOBAL STATISTICS
+      ================================================= */}
+
+      <section>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+
+          {/* TOTAL TRIPS */}
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-400">
+              مجموع الرحلات
+            </p>
+
+            <div className="mt-2 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-800">
+                {statistics.totalTrips}
+              </p>
+
+              <span className="text-xs text-gray-400">
+                {getTripLabel(statistics.totalTrips)}
+              </span>
+            </div>
+          </div>
+
+          {/* WITHOUT PROGRAMS */}
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-400">
+              رحلات بدون برامج
+            </p>
+
+            <div className="mt-2 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-800">
+                {statistics.tripsWithoutPrograms}
+              </p>
+
+              <span className="text-xs text-gray-400">
+                {getTripLabel(statistics.tripsWithoutPrograms)}
+              </span>
+            </div>
+          </div>
+
+          {/* WITH PROGRAMS */}
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-400">
+              رحلات ببرامج
+            </p>
+
+            <div className="mt-2 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-800">
+                {statistics.tripsWithPrograms}
+              </p>
+
+              <span className="text-xs text-gray-400">
+                {getTripLabel(statistics.tripsWithPrograms)}
+              </span>
+            </div>
+          </div>
+
+          {/* TOTAL PROGRAMS */}
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs text-gray-400">
+              مجموع البرامج
+            </p>
+
+            <div className="mt-2 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-800">
+                {statistics.totalPrograms}
+              </p>
+
+              <span className="text-xs text-gray-400">
+                {getProgramLabel(statistics.totalPrograms)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =================================================
           YEARS
-      ===================================================== */}
+      ================================================= */}
 
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-semibold text-gray-800">السنوات</h2>
+          <h2 className="text-lg font-semibold text-gray-800">
+            السنوات
+          </h2>
 
-          <p className="mt-1 text-sm text-gray-500">اختر سنة لعرض الأشهر</p>
+          <p className="mt-1 text-sm text-gray-500">
+            اختر سنة لعرض الأشهر
+          </p>
         </div>
 
         {years.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
-            <p className="text-gray-500">لا توجد رحلات بعد</p>
+            <p className="text-gray-500">
+              لا توجد رحلات بعد
+            </p>
 
             <button
               type="button"
@@ -387,9 +645,9 @@ export default function Trips() {
         )}
       </section>
 
-      {/* =====================================================
+      {/* =================================================
           MONTHS
-      ===================================================== */}
+      ================================================= */}
 
       {selectedYear && (
         <section>
@@ -399,7 +657,9 @@ export default function Trips() {
                 {selectedYear}
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">اختر شهرًا</p>
+              <p className="mt-1 text-sm text-gray-500">
+                اختر شهرًا
+              </p>
             </div>
 
             <button
@@ -430,9 +690,9 @@ export default function Trips() {
         </section>
       )}
 
-      {/* =====================================================
+      {/* =================================================
           TRIPS
-      ===================================================== */}
+      ================================================= */}
 
       {selectedYear && selectedMonth && (
         <section>
@@ -443,7 +703,8 @@ export default function Trips() {
               </h2>
 
               <p className="mt-1 text-sm text-gray-500">
-                {selectedTrips.length} {getTripLabel(selectedTrips.length)}
+                {selectedTrips.length}{" "}
+                {getTripLabel(selectedTrips.length)}
               </p>
             </div>
 
@@ -459,7 +720,8 @@ export default function Trips() {
           {selectedTrips.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
               <p className="text-gray-500">
-                لا توجد رحلات في {months[selectedMonth - 1]}.
+                لا توجد رحلات في{" "}
+                {months[selectedMonth - 1]}.
               </p>
 
               <button
@@ -486,9 +748,9 @@ export default function Trips() {
         </section>
       )}
 
-      {/* =====================================================
+      {/* =================================================
           TRIP MODAL
-      ===================================================== */}
+      ================================================= */}
 
       <TripModal
         isOpen={showTripModal}
@@ -505,9 +767,9 @@ export default function Trips() {
         isSaving={isSaving}
       />
 
-      {/* =====================================================
+      {/* =================================================
           ERROR
-      ===================================================== */}
+      ================================================= */}
 
       {(createTripMutation.isError ||
         updateTripMutation.isError ||
