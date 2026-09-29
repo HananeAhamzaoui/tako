@@ -1,8 +1,43 @@
 const Payment = require("../models/Payment");
 const Receipt = require("../models/Receipt");
 const Account = require("../models/Account");
+const Customer = require("../models/Customer");
 
 const logAudit = require("../utils/auditLogger");
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const getCustomerName = (customer) => {
+  if (!customer) {
+    return "غير محدد";
+  }
+
+  const frName = [customer.frFirstName, customer.frLastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  if (frName) {
+    return frName;
+  }
+
+  const arName = [customer.arFirstName, customer.arLastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  if (arName) {
+    return arName;
+  }
+
+  return "غير محدد";
+};
+
+const getAccountTypeName = (type) => {
+  return type === "solo" ? "الفردي" : "العائلي";
+};
 
 // =====================================================
 // GENERATE RECEIPT NUMBER
@@ -26,7 +61,6 @@ exports.getPayments = async (req, res) => {
   try {
     const payments = await Payment.find()
       .populate("accountId")
-      .populate("paidByCustomerId")
       .populate("createdBy")
       .populate("receiptId")
       .sort({ paymentDate: -1 });
@@ -49,7 +83,6 @@ exports.getPayment = async (req, res) => {
   try {
     const payment = await Payment.findById(req.params.id)
       .populate("accountId")
-      .populate("paidByCustomerId")
       .populate("createdBy")
       .populate("receiptId");
 
@@ -86,7 +119,6 @@ exports.getAccountPayments = async (req, res) => {
     const payments = await Payment.find({
       accountId: account._id,
     })
-      .populate("paidByCustomerId")
       .populate("createdBy")
       .populate("receiptId")
       .sort({ paymentDate: -1 });
@@ -98,7 +130,10 @@ exports.getAccountPayments = async (req, res) => {
 
     const agreedPrice = Number(account.agreedPrice || 0);
 
-    const remaining = Math.max(agreedPrice - totalPaid, 0);
+    const remaining = agreedPrice - totalPaid;
+
+    const status =
+      remaining < 0 ? "credit" : remaining === 0 ? "paid" : "remaining";
 
     res.json({
       account,
@@ -107,6 +142,7 @@ exports.getAccountPayments = async (req, res) => {
         agreedPrice,
         totalPaid,
         remaining,
+        status,
         isFullyPaid: remaining === 0,
       },
     });
@@ -127,6 +163,8 @@ exports.createPayment = async (req, res) => {
   try {
     const {
       accountId,
+      paidBy,
+      receivedBy,
       amount,
       amountInWords,
       method,
@@ -151,12 +189,23 @@ exports.createPayment = async (req, res) => {
     }
 
     // =================================================
-    // RESPONSIBLE CUSTOMER
+    // PAID BY
     // =================================================
 
-    if (!account.responsibleCustomerId) {
+    if (!paidBy || !paidBy.trim()) {
       return res.status(400).json({
-        message: "Cet compte n'a pas de responsable.",
+        message: "Le nom du payeur est obligatoire.",
+      });
+    }
+
+    // =================================================
+    // RECEIVED BY
+    // =================================================
+
+    if (!receivedBy || !receivedBy.trim()) {
+      return res.status(400).json({
+        message:
+          "Le nom de la personne qui a reçu le paiement est obligatoire.",
       });
     }
 
@@ -265,36 +314,15 @@ exports.createPayment = async (req, res) => {
     }
 
     // =================================================
-    // CHECK REMAINING
-    // =================================================
-
-    const existingPayments = await Payment.find({
-      accountId: account._id,
-    });
-
-    const alreadyPaid = existingPayments.reduce(
-      (total, payment) => total + Number(payment.amount || 0),
-      0,
-    );
-
-    const agreedPrice = Number(account.agreedPrice || 0);
-
-    const remaining = Math.max(agreedPrice - alreadyPaid, 0);
-
-    if (numericAmount > remaining) {
-      return res.status(400).json({
-        message: `Le montant dépasse le reste à payer (${remaining} DH).`,
-      });
-    }
-
-    // =================================================
     // CREATE PAYMENT
     // =================================================
 
     const payment = await Payment.create({
       accountId: account._id,
 
-      paidByCustomerId: account.responsibleCustomerId,
+      paidBy: paidBy.trim(),
+
+      receivedBy: receivedBy.trim(),
 
       amount: numericAmount,
 
@@ -351,13 +379,20 @@ exports.createPayment = async (req, res) => {
 
     const populatedPayment = await Payment.findById(payment._id)
       .populate("accountId")
-      .populate("paidByCustomerId")
       .populate("createdBy")
       .populate("receiptId");
 
     // =================================================
     // AUDIT LOG
     // =================================================
+
+    const responsibleCustomer = await Customer.findById(
+      account.responsibleCustomerId,
+    );
+
+    const customerName = getCustomerName(responsibleCustomer);
+
+    const accountTypeName = getAccountTypeName(account.type);
 
     await logAudit({
       action: "CREATE",
@@ -368,7 +403,7 @@ exports.createPayment = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Created payment of ${numericAmount} DH for account ${account._id}`,
+      description: `تم إضافة دفعة بقيمة ${numericAmount} درهم للحساب ${accountTypeName}، المسؤول عنه ${customerName}.`,
 
       oldData: null,
 
@@ -407,10 +442,14 @@ exports.updatePayment = async (req, res) => {
     }
 
     // =================================================
-    // SAVE OLD DATA FOR AUDIT
+    // OLD DATA
     // =================================================
 
     const oldData = payment.toObject();
+
+    // =================================================
+    // ACCOUNT
+    // =================================================
 
     const account = await Account.findById(payment.accountId);
 
@@ -421,6 +460,8 @@ exports.updatePayment = async (req, res) => {
     }
 
     const {
+      paidBy,
+      receivedBy,
       amount,
       amountInWords,
       method,
@@ -431,6 +472,27 @@ exports.updatePayment = async (req, res) => {
       chequeNumber,
       note,
     } = req.body;
+
+    // =================================================
+    // PAID BY
+    // =================================================
+
+    if (!paidBy || !paidBy.trim()) {
+      return res.status(400).json({
+        message: "Le nom du payeur est obligatoire.",
+      });
+    }
+
+    // =================================================
+    // RECEIVED BY
+    // =================================================
+
+    if (!receivedBy || !receivedBy.trim()) {
+      return res.status(400).json({
+        message:
+          "Le nom de la personne qui a reçu le paiement est obligatoire.",
+      });
+    }
 
     // =================================================
     // AMOUNT
@@ -541,34 +603,12 @@ exports.updatePayment = async (req, res) => {
     }
 
     // =================================================
-    // OTHER PAYMENTS
-    // =================================================
-
-    const otherPayments = await Payment.find({
-      accountId: account._id,
-      _id: {
-        $ne: payment._id,
-      },
-    });
-
-    const alreadyPaid = otherPayments.reduce(
-      (total, p) => total + Number(p.amount || 0),
-      0,
-    );
-
-    const agreedPrice = Number(account.agreedPrice || 0);
-
-    const remaining = Math.max(agreedPrice - alreadyPaid, 0);
-
-    if (numericAmount > remaining) {
-      return res.status(400).json({
-        message: `Le montant dépasse le reste à payer (${remaining} DH).`,
-      });
-    }
-
-    // =================================================
     // UPDATE PAYMENT
     // =================================================
+
+    payment.paidBy = paidBy.trim();
+
+    payment.receivedBy = receivedBy.trim();
 
     payment.amount = numericAmount;
 
@@ -595,7 +635,7 @@ exports.updatePayment = async (req, res) => {
     await payment.save();
 
     // =================================================
-    // NEW DATA FOR AUDIT
+    // NEW DATA
     // =================================================
 
     const newData = payment.toObject();
@@ -603,6 +643,14 @@ exports.updatePayment = async (req, res) => {
     // =================================================
     // AUDIT LOG
     // =================================================
+
+    const responsibleCustomer = await Customer.findById(
+      account.responsibleCustomerId,
+    );
+
+    const customerName = getCustomerName(responsibleCustomer);
+
+    const accountTypeName = getAccountTypeName(account.type);
 
     await logAudit({
       action: "UPDATE",
@@ -613,7 +661,7 @@ exports.updatePayment = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Updated payment of ${numericAmount} DH for account ${account._id}`,
+      description: `تم تحديث دفعة بقيمة ${numericAmount} درهم للحساب ${accountTypeName}، المسؤول عنه ${customerName}.`,
 
       oldData,
 
@@ -626,7 +674,6 @@ exports.updatePayment = async (req, res) => {
 
     const populatedPayment = await Payment.findById(payment._id)
       .populate("accountId")
-      .populate("paidByCustomerId")
       .populate("createdBy")
       .populate("receiptId");
 
@@ -655,29 +702,29 @@ exports.deletePayment = async (req, res) => {
     }
 
     // =================================================
-    // SAVE OLD DATA FOR AUDIT
+    // OLD DATA
     // =================================================
 
     const oldData = payment.toObject();
 
-    let deletedReceipt = null;
-
     // =================================================
-    // DELETE RECEIPT
+    // ACCOUNT + RESPONSIBLE CUSTOMER
     // =================================================
 
-    if (payment.receiptId) {
-      const receipt = await Receipt.findById(payment.receiptId);
+    const account = await Account.findById(payment.accountId);
 
-      if (receipt) {
-        deletedReceipt = receipt.toObject();
-      }
+    const responsibleCustomer = account
+      ? await Customer.findById(account.responsibleCustomerId)
+      : null;
 
-      await Receipt.findByIdAndDelete(payment.receiptId);
-    }
+    const customerName = getCustomerName(responsibleCustomer);
+
+    const accountTypeName = account
+      ? getAccountTypeName(account.type)
+      : "غير محدد";
 
     // =================================================
-    // DELETE PAYMENT
+    // DELETE PAYMENT ONLY
     // =================================================
 
     await Payment.findByIdAndDelete(payment._id);
@@ -695,14 +742,11 @@ exports.deletePayment = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Deleted payment of ${Number(
+      description: `تم حذف دفعة بقيمة ${Number(
         payment.amount || 0,
-      )} DH for account ${payment.accountId}`,
+      )} درهم من الحساب ${accountTypeName}، المسؤول عنه ${customerName}.`,
 
-      oldData: {
-        payment: oldData,
-        receipt: deletedReceipt,
-      },
+      oldData,
 
       newData: null,
     });
@@ -712,7 +756,7 @@ exports.deletePayment = async (req, res) => {
     // =================================================
 
     res.json({
-      message: "Payment and receipt deleted",
+      message: "Payment deleted. Receipt kept.",
     });
   } catch (error) {
     console.error("DELETE PAYMENT ERROR:", error);

@@ -48,7 +48,7 @@ const hotelSchema = new mongoose.Schema(
 );
 
 // =====================================================
-// OPTIONAL INDEX
+// INDEX
 // =====================================================
 
 hotelSchema.index({

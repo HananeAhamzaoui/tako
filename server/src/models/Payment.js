@@ -8,10 +8,16 @@ const paymentSchema = new mongoose.Schema(
       required: true,
     },
 
-    paidByCustomerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Customer",
+    paidBy: {
+      type: String,
       required: true,
+      trim: true,
+    },
+
+    receivedBy: {
+      type: String,
+      default: "",
+      trim: true,
     },
 
     amount: {

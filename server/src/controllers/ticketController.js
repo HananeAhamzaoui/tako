@@ -87,15 +87,39 @@ exports.createTicket = async (req, res) => {
     }
 
     // ===================================================
-    // CREATE TICKET
+    // IMAGE
     // ===================================================
+
+    /*
+      If a file/image exists:
+        approved
+
+      If there is no file:
+        pending
+    */
+
+    const image = req.file
+      ? `/uploads/tickets/${req.file.filename}`
+      : req.body.image || "";
+
+    // ===================================================
+    // STATUS
+    // =====================================================
+
+    const status = image ? "approved" : "pending";
+
+    // ===================================================
+    // CREATE TICKET
+    // =====================================================
 
     const ticket = await Ticket.create({
       customerId: customer._id,
+
       tripId: customer.tripId,
 
-      image: "",
-      status: req.body.status || "pending",
+      image,
+
+      status,
     });
 
     // ===================================================
@@ -128,8 +152,8 @@ exports.createTicket = async (req, res) => {
       userId: req.user.id,
 
       description: customerName
-        ? `Created ticket for ${customerName}`
-        : "Created ticket",
+        ? `تم إنشاء تذكرة للمعتمر ${customerName}.`
+        : "تم إنشاء تذكرة للمعتمر.",
 
       oldData: null,
 
@@ -156,6 +180,12 @@ exports.createTicket = async (req, res) => {
 
 exports.updateTicket = async (req, res) => {
   try {
+    console.log("========================================");
+    console.log("UPDATE TICKET");
+    console.log("REQ.FILE:", req.file);
+    console.log("REQ.BODY:", req.body);
+    console.log("========================================");
+
     // ===================================================
     // GET OLD TICKET
     // ===================================================
@@ -175,11 +205,77 @@ exports.updateTicket = async (req, res) => {
     const oldData = oldTicket.toObject();
 
     // ===================================================
-    // UPDATE TICKET
+    // PREPARE UPDATE
     // ===================================================
 
-    const ticket = await Ticket.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+    const updateData = {};
+
+    // ===================================================
+    // CUSTOMER
+    // ===================================================
+
+    if (req.body.customerId !== undefined) {
+      updateData.customerId = req.body.customerId;
+    }
+
+    // ===================================================
+    // IMAGE
+    // ===================================================
+
+    /*
+      IMPORTANT:
+
+      The actual file upload normally happens through:
+
+        POST /documents/ticket/:id/file
+
+      So req.file may be undefined here.
+
+      If req.body.image is explicitly sent,
+      we handle it here too.
+    */
+
+    if (req.file) {
+      // New file uploaded directly to this endpoint
+
+      updateData.image = `/uploads/tickets/${req.file.filename}`;
+
+      updateData.status = "approved";
+    } else if (req.body.image !== undefined) {
+      // Image explicitly changed
+
+      updateData.image = req.body.image;
+
+      // Empty image = pending
+      if (!req.body.image) {
+        updateData.status = "pending";
+      }
+
+      // Existing/new image = approved
+      else {
+        updateData.status = "approved";
+      }
+    }
+
+    // ===================================================
+    // STATUS
+    // ===================================================
+
+    /*
+      We intentionally do NOT trust req.body.status.
+
+      Status is determined by image presence:
+
+        image exists -> approved
+        image empty  -> pending
+    */
+
+    // ===================================================
+    // UPDATE DATABASE
+    // ===================================================
+
+    const ticket = await Ticket.findByIdAndUpdate(req.params.id, updateData, {
+      returnDocument: "after",
       runValidators: true,
     });
 
@@ -202,7 +298,7 @@ exports.updateTicket = async (req, res) => {
 
     // ===================================================
     // AUDIT LOG
-    // ===================================================
+    // =====================================================
 
     await logAudit({
       action: "UPDATE",
@@ -214,8 +310,8 @@ exports.updateTicket = async (req, res) => {
       userId: req.user.id,
 
       description: customerName
-        ? `Updated ticket for ${customerName}`
-        : "Updated ticket",
+        ? `تم تحديث تذكرة المعتمر ${customerName}.`
+        : "تم تحديث تذكرة المعتمر.",
 
       oldData,
 
@@ -243,7 +339,7 @@ exports.updateTicket = async (req, res) => {
 exports.deleteTicket = async (req, res) => {
   try {
     // ===================================================
-    // GET TICKET FIRST
+    // FIND TICKET
     // ===================================================
 
     const ticket = await Ticket.findById(req.params.id);
@@ -272,7 +368,7 @@ exports.deleteTicket = async (req, res) => {
       : "";
 
     // ===================================================
-    // DELETE TICKET
+    // REAL DATABASE DELETE
     // ===================================================
 
     await Ticket.findByIdAndDelete(req.params.id);
@@ -299,8 +395,8 @@ exports.deleteTicket = async (req, res) => {
       userId: req.user.id,
 
       description: customerName
-        ? `Deleted ticket for ${customerName}`
-        : "Deleted ticket",
+        ? `تم حذف تذكرة المعتمر ${customerName}.`
+        : "تم حذف تذكرة المعتمر.",
 
       oldData,
 

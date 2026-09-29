@@ -23,9 +23,10 @@ const passportSchema = new mongoose.Schema(
       default: "",
     },
 
-    note: {
+    status: {
       type: String,
-      default: "",
+      enum: ["pending", "approved"],
+      default: "pending",
     },
   },
   {

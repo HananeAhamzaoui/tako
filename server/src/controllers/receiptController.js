@@ -198,10 +198,22 @@ exports.downloadReceiptPdf = async (req, res) => {
           customer.arLastName || ""
         }`.trim();
       }
+
+      if (!customerName) {
+        customerName = "Non renseigné";
+      }
     }
 
     // =================================================
-    // GET TRIP
+    // PAYMENT PEOPLE
+    // =================================================
+
+    const paidBy = payment.paidBy?.trim() || "Non renseigné";
+
+    const receivedBy = payment.receivedBy?.trim() || "Non renseigné";
+
+    // =================================================
+    // TRIP
     // =================================================
 
     let trip = null;
@@ -248,7 +260,13 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     const doc = new PDFDocument({
       size: "A4",
-      margin: 50,
+
+      margins: {
+        top: 45,
+        bottom: 45,
+        left: 50,
+        right: 50,
+      },
     });
 
     const writeStream = fs.createWriteStream(filePath);
@@ -256,83 +274,253 @@ exports.downloadReceiptPdf = async (req, res) => {
     doc.pipe(writeStream);
 
     // =================================================
+    // COLORS
+    // =================================================
+
+    const BLUE = "#0066CC";
+    const ORANGE = "#F7941D";
+    const DARK = "#222222";
+    const GRAY = "#666666";
+    const LIGHT_GRAY = "#F5F7FA";
+    const BORDER = "#D9DEE5";
+    const WHITE = "#FFFFFF";
+
+    // =================================================
     // HEADER
     // =================================================
 
-    doc.fontSize(22).font("Helvetica-Bold").text("TAKO TOURS", {
-      align: "center",
-    });
+    const headerTop = 45;
 
-    doc.moveDown(0.5);
-
-    doc.fontSize(18).font("Helvetica-Bold").text("REÇU DE PAIEMENT", {
-      align: "center",
-    });
-
-    doc.moveDown();
+    doc.save().rect(0, 0, doc.page.width, 7).fill(BLUE).restore();
 
     // =================================================
-    // RECEIPT INFORMATION
+    // LOGO
     // =================================================
 
     doc
-      .fontSize(10)
+      .font("Helvetica-Bold")
+      .fontSize(27)
+      .fillColor(BLUE)
+      .text("TAKO", 50, headerTop);
+
+    doc.font("Helvetica-Bold").fontSize(27).fillColor(ORANGE).text(" TOURS");
+
+    doc
       .font("Helvetica")
-      .text(`N° du reçu : ${receipt.receiptNumber}`, {
+      .fontSize(9)
+      .fillColor(GRAY)
+      .text("Agence de voyages")
+      .text("Rabat, Maroc");
+
+    if (account.phone) {
+      doc.text(`Tél : ${account.phone}`);
+    }
+
+    // =================================================
+    // RECEIPT TITLE
+    // =================================================
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(23)
+      .fillColor(DARK)
+      .text("REÇU DE PAIEMENT", 300, headerTop + 5, {
+        width: 245,
         align: "right",
       });
 
-    doc.text(`Date d'émission : ${formatDate(payment.issueDate)}`, {
-      align: "right",
-    });
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(GRAY)
+      .text(`N° ${receipt.receiptNumber}`, 300, headerTop + 38, {
+        width: 245,
+        align: "right",
+      });
 
-    doc.moveDown(2);
+    const paymentDate =
+      payment.paymentDate || payment.issueDate || receipt.createdAt;
+
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(GRAY)
+      .text(`Date : ${formatDate(paymentDate)}`, 300, headerTop + 54, {
+        width: 245,
+        align: "right",
+      });
 
     // =================================================
-    // CUSTOMER
+    // HEADER SEPARATOR
     // =================================================
 
-    doc.font("Helvetica-Bold").fontSize(12).text("CLIENT");
-
-    doc.moveDown(0.5);
-
-    doc.font("Helvetica").fontSize(11);
-
-    doc.text(`Nom : ${customerName}`);
-
-    doc.text(`Téléphone : ${account.phone || "-"}`);
-
-    doc.moveDown(1.5);
+    doc
+      .moveTo(50, 145)
+      .lineTo(doc.page.width - 50, 145)
+      .lineWidth(1)
+      .strokeColor(BORDER)
+      .stroke();
 
     // =================================================
-    // PAYMENT
+    // CLIENT SECTION
     // =================================================
 
-    doc.font("Helvetica-Bold").fontSize(12).text("DÉTAIL DU PAIEMENT");
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .fillColor(BLUE)
+      .text("INFORMATIONS CLIENT", 50, 175);
 
-    doc.moveDown(0.5);
+    doc
+      .roundedRect(50, 195, doc.page.width - 100, 115, 8)
+      .fillAndStroke(LIGHT_GRAY, BORDER);
 
-    doc.font("Helvetica").fontSize(11);
+    // =================================================
+    // CLIENT NAME
+    // =================================================
 
-    doc.text(`Mode de paiement : ${getPaymentMethod(payment.method)}`);
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text("Client", 70, 215);
+
+    doc
+      .font("Helvetica")
+      .fontSize(11)
+      .fillColor(DARK)
+      .text(customerName, 150, 214);
+
+    // =================================================
+    // PHONE
+    // =================================================
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text("Téléphone", 70, 238);
+
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text(account.phone || "-", 150, 237);
+
+    // =================================================
+    // PAID BY
+    // =================================================
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text("Payé par", 70, 261);
+
+    doc.font("Helvetica").fontSize(10).fillColor(DARK).text(paidBy, 150, 260);
+
+    // =================================================
+    // RECEIVED BY
+    // =================================================
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text("Reçu par", 330, 261);
+
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text(receivedBy, 400, 260);
+
+    // =================================================
+    // PAYMENT INFORMATION
+    // =================================================
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .fillColor(BLUE)
+      .text("DÉTAIL DU PAIEMENT", 50, 340);
+
+    // =================================================
+    // PAYMENT METHOD
+    // =================================================
+
+    doc
+      .roundedRect(50, 362, doc.page.width - 100, 48, 7)
+      .fillAndStroke(WHITE, BORDER);
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .fillColor(GRAY)
+      .text("Mode de paiement", 70, 381);
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .fillColor(DARK)
+      .text(getPaymentMethod(payment.method), 230, 380);
+
+    // =================================================
+    // OPTIONAL PAYMENT DETAILS
+    // =================================================
+
+    let detailY = 430;
 
     if (payment.bank) {
-      doc.text(`Banque : ${payment.bank}`);
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor(GRAY)
+        .text(`Banque : ${payment.bank}`, 60, detailY);
+
+      detailY += 18;
     }
 
     if (payment.chequeNumber) {
-      doc.text(`N° du chèque : ${payment.chequeNumber}`);
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor(GRAY)
+        .text(`N° du chèque : ${payment.chequeNumber}`, 60, detailY);
+
+      detailY += 18;
     }
 
     if (payment.reference) {
-      doc.text(`Référence : ${payment.reference}`);
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor(GRAY)
+        .text(`Référence : ${payment.reference}`, 60, detailY);
+
+      detailY += 18;
     }
 
-    if (payment.paymentDate) {
-      doc.text(`Date du paiement : ${formatDate(payment.paymentDate)}`);
-    }
+    // =================================================
+    // AMOUNT BOX
+    // =================================================
 
-    doc.moveDown(1.5);
+    const amountBoxY = Math.max(detailY + 25, 470);
+
+    doc.roundedRect(50, amountBoxY, doc.page.width - 100, 125, 10).fill(ORANGE);
+
+    // =================================================
+    // AMOUNT LABEL
+    // =================================================
+
+    doc
+      .font("Helvetica")
+      .fontSize(13)
+      .fillColor(WHITE)
+      .text("MONTANT REÇU", 50, amountBoxY + 22, {
+        width: doc.page.width - 100,
+        align: "center",
+      });
 
     // =================================================
     // AMOUNT
@@ -340,45 +528,133 @@ exports.downloadReceiptPdf = async (req, res) => {
 
     doc
       .font("Helvetica-Bold")
-      .fontSize(14)
-      .text(`Montant : ${formatMoney(payment.amount)}`);
+      .fontSize(31)
+      .fillColor(WHITE)
+      .text(formatMoney(payment.amount), 50, amountBoxY + 48, {
+        width: doc.page.width - 100,
+        align: "center",
+      });
 
-    doc.moveDown(0.5);
+    // =================================================
+    // AMOUNT IN WORDS
+    // =================================================
 
-    doc
-      .font("Helvetica")
-      .fontSize(11)
-      .text(`Montant en lettres : ${payment.amountInWords || "-"}`);
-
-    doc.moveDown(2);
+    if (payment.amountInWords) {
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor(GRAY)
+        .text(
+          `Montant en lettres : ${payment.amountInWords}`,
+          60,
+          amountBoxY + 145,
+          {
+            width: doc.page.width - 120,
+            align: "center",
+          },
+        );
+    }
 
     // =================================================
     // NOTE
     // =================================================
 
+    let footerStart = amountBoxY + 180;
+
     if (payment.note) {
-      doc.font("Helvetica-Bold").text("Note :");
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(10)
+        .fillColor(DARK)
+        .text("Note", 50, footerStart);
 
-      doc.font("Helvetica").text(payment.note);
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor(GRAY)
+        .text(payment.note, 50, footerStart + 18, {
+          width: doc.page.width - 100,
+        });
 
-      doc.moveDown(2);
+      footerStart += 55;
     }
+
+    // =================================================
+    // SIGNATURES
+    // =================================================
+
+    const signatureY = Math.min(footerStart + 35, 680);
+
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text("Signature client", 70, signatureY, {
+        width: 170,
+        align: "center",
+      });
+
+    doc
+      .moveTo(70, signatureY + 45)
+      .lineTo(240, signatureY + 45)
+      .lineWidth(1)
+      .strokeColor(GRAY)
+      .stroke();
+
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor(DARK)
+      .text("Signature agence", 365, signatureY, {
+        width: 170,
+        align: "center",
+      });
+
+    doc
+      .moveTo(365, signatureY + 45)
+      .lineTo(535, signatureY + 45)
+      .lineWidth(1)
+      .strokeColor(GRAY)
+      .stroke();
 
     // =================================================
     // FOOTER
     // =================================================
 
-    doc.moveDown(3);
+    doc
+      .moveTo(50, 755)
+      .lineTo(doc.page.width - 50, 755)
+      .lineWidth(1)
+      .strokeColor(BORDER)
+      .stroke();
 
-    doc.fontSize(10).font("Helvetica").text("Merci pour votre confiance.", {
-      align: "center",
-    });
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .fillColor(BLUE)
+      .text("TAKO TOURS", 50, 770);
 
-    doc.moveDown();
+    doc
+      .font("Helvetica")
+      .fontSize(8)
+      .fillColor(GRAY)
+      .text("Merci pour votre confiance.", 200, 770, {
+        width: 195,
+        align: "center",
+      });
 
-    doc.fontSize(9).text("Ce reçu est généré automatiquement.", {
-      align: "center",
-    });
+    doc
+      .font("Helvetica")
+      .fontSize(8)
+      .fillColor(GRAY)
+      .text("Document généré électroniquement", 400, 770, {
+        width: 145,
+        align: "right",
+      });
+
+    // =================================================
+    // FINISH PDF
+    // =================================================
 
     doc.end();
 
@@ -416,8 +692,8 @@ exports.downloadReceiptPdf = async (req, res) => {
           userId: req.user.id,
 
           description: customerName
-            ? `Generated receipt PDF ${receipt.receiptNumber} for ${customerName}`
-            : `Generated receipt PDF ${receipt.receiptNumber}`,
+            ? `تم إنشاء ملف PDF للإيصال رقم ${receipt.receiptNumber} للعميل ${customerName}.`
+            : `تم إنشاء ملف PDF للإيصال رقم ${receipt.receiptNumber}.`,
 
           oldData: {
             pdfPath: oldPdfPath,
@@ -518,8 +794,11 @@ exports.deleteReceipt = async (req, res) => {
 
     const oldData = {
       receiptNumber: receipt.receiptNumber,
+
       paymentId: receipt.paymentId,
+
       accountId: receipt.accountId,
+
       pdfPath: receipt.pdfPath || "",
     };
 
@@ -559,9 +838,8 @@ exports.deleteReceipt = async (req, res) => {
       userId: req.user.id,
 
       description: customerName
-        ? `Deleted receipt ${receipt.receiptNumber} for ${customerName}`
-        : `Deleted receipt ${receipt.receiptNumber}`,
-
+        ? `تم حذف الإيصال رقم ${receipt.receiptNumber} للعميل ${customerName}.`
+        : `تم حذف الإيصال رقم ${receipt.receiptNumber}.`,
       oldData,
 
       newData: null,
@@ -584,7 +862,7 @@ exports.deleteReceipt = async (req, res) => {
 };
 
 // =====================================================
-// HELPERS
+// PAYMENT METHOD
 // =====================================================
 
 function getPaymentMethod(method) {

@@ -2,6 +2,7 @@ const Hotel = require("../models/Hotel");
 const Trip = require("../models/Trip");
 const TripHotel = require("../models/TripHotel");
 const Room = require("../models/Room");
+const Customer = require("../models/Customer");
 
 const logAudit = require("../utils/auditLogger");
 
@@ -68,21 +69,12 @@ exports.getHotelsByTrip = async (req, res) => {
         // =================================================
         // SAFETY CHECK
         // =================================================
-        //
-        // If the master Hotel was deleted but the
-        // TripHotel relationship somehow remains,
-        // don't crash the whole request.
-        //
-        // =================================================
 
         if (!hotel) {
           return {
             _id: tripHotel._id,
-
             tripHotelId: tripHotel._id,
-
             hotel: null,
-
             rooms: [],
           };
         }
@@ -93,7 +85,6 @@ exports.getHotelsByTrip = async (req, res) => {
 
         const rooms = await Room.find({
           tripId,
-
           hotelId: hotel._id,
         }).sort({
           number: 1,
@@ -101,11 +92,8 @@ exports.getHotelsByTrip = async (req, res) => {
 
         return {
           _id: tripHotel._id,
-
           tripHotelId: tripHotel._id,
-
           hotel,
-
           rooms,
         };
       }),
@@ -175,11 +163,8 @@ exports.createHotel = async (req, res) => {
 
     const hotel = await Hotel.create({
       name: name.trim(),
-
       city: city.trim(),
-
       type: type || "اقتصادي",
-
       note: note?.trim() || "",
     });
 
@@ -187,19 +172,14 @@ exports.createHotel = async (req, res) => {
     // AUDIT
     // =================================================
 
+    // CREATE HOTEL
     await logAudit({
       action: "CREATE",
-
       entity: "Hotel",
-
       entityId: hotel._id,
-
       userId: req.user.id,
-
-      description: `Created hotel ${hotel.name}`,
-
+      description: `تم إضافة الفندق ${hotel.name}.`,
       oldData: null,
-
       newData: hotel.toObject(),
     });
 
@@ -280,16 +260,13 @@ exports.attachHotelToTrip = async (req, res) => {
 
     const existing = await TripHotel.findOne({
       tripId,
-
       hotelId,
     });
 
     if (existing) {
       return res.status(409).json({
         message: "Hotel is already connected to this trip",
-
         tripHotelId: existing._id,
-
         hotel,
       });
     }
@@ -300,7 +277,6 @@ exports.attachHotelToTrip = async (req, res) => {
 
     const tripHotel = await TripHotel.create({
       tripId,
-
       hotelId,
     });
 
@@ -308,19 +284,16 @@ exports.attachHotelToTrip = async (req, res) => {
     // AUDIT
     // =================================================
 
+    // ATTACH HOTEL TO TRIP
     await logAudit({
       action: "CREATE",
-
-      entity: "TripHotel",
-
+      entity: "Trip",
       entityId: tripHotel._id,
-
       userId: req.user.id,
-
-      description: `Added hotel ${hotel.name} to trip ${trip.name || trip._id}`,
-
+      description: `تم إضافة الفندق ${hotel.name} إلى الرحلة ${
+        trip.name || "غير محددة"
+      }.`,
       oldData: null,
-
       newData: tripHotel.toObject(),
     });
 
@@ -330,19 +303,12 @@ exports.attachHotelToTrip = async (req, res) => {
 
     res.status(201).json({
       message: "Hotel added to trip",
-
       tripHotel,
-
       hotel,
-
       tripId: trip._id,
     });
   } catch (error) {
     console.error("ATTACH HOTEL TO TRIP ERROR:", error);
-
-    // =================================================
-    // DUPLICATE RELATIONSHIP
-    // =================================================
 
     if (error.code === 11000) {
       return res.status(409).json({
@@ -404,11 +370,8 @@ exports.createHotelForTrip = async (req, res) => {
 
     const hotel = await Hotel.create({
       name: name.trim(),
-
       city: city.trim(),
-
       type: type || "اقتصادي",
-
       note: note?.trim() || "",
     });
 
@@ -418,7 +381,6 @@ exports.createHotelForTrip = async (req, res) => {
 
     const tripHotel = await TripHotel.create({
       tripId,
-
       hotelId: hotel._id,
     });
 
@@ -426,24 +388,18 @@ exports.createHotelForTrip = async (req, res) => {
     // AUDIT
     // =================================================
 
+    // CREATE HOTEL + ATTACH TO TRIP
     await logAudit({
       action: "CREATE",
-
-      entity: "TripHotel",
-
+      entity: "Trip",
       entityId: tripHotel._id,
-
       userId: req.user.id,
-
-      description: `Created hotel ${hotel.name} and connected it to trip ${
-        trip.name || trip._id
-      }`,
-
+      description: `تم إضافة الفندق ${hotel.name} وربطه بالرحلة ${
+        trip.name || "غير محددة"
+      }.`,
       oldData: null,
-
       newData: {
         hotel: hotel.toObject(),
-
         tripHotel: tripHotel.toObject(),
       },
     });
@@ -454,11 +410,8 @@ exports.createHotelForTrip = async (req, res) => {
 
     res.status(201).json({
       message: "Hotel created and added to trip",
-
       hotel,
-
       tripHotel,
-
       tripId: trip._id,
     });
   } catch (error) {
@@ -469,10 +422,6 @@ exports.createHotelForTrip = async (req, res) => {
         message: "Validation failed",
       });
     }
-
-    // =================================================
-    // DUPLICATE RELATIONSHIP
-    // =================================================
 
     if (error.code === 11000) {
       return res.status(409).json({
@@ -487,7 +436,22 @@ exports.createHotelForTrip = async (req, res) => {
 };
 
 // =====================================================
-// REMOVE HOTEL FROM TRIP
+// REMOVE HOTEL FROM ONE TRIP
+// =====================================================
+//
+// RULE:
+//
+// "Can I remove this hotel's rooms from THIS trip?"
+//
+// Customers in those rooms -> ❌ NO
+// No customers          -> ✅ YES
+//
+// IMPORTANT:
+// This does NOT delete the hotel from the system.
+// It only removes:
+//   1. Rooms belonging to this hotel in this trip
+//   2. The TripHotel relationship
+//
 // =====================================================
 
 exports.removeHotelFromTrip = async (req, res) => {
@@ -500,7 +464,6 @@ exports.removeHotelFromTrip = async (req, res) => {
 
     const tripHotel = await TripHotel.findOne({
       tripId,
-
       hotelId,
     });
 
@@ -516,24 +479,79 @@ exports.removeHotelFromTrip = async (req, res) => {
 
     const trip = await Trip.findById(tripId);
 
+    if (!trip) {
+      return res.status(404).json({
+        message: "Trip not found",
+      });
+    }
+
     // =================================================
     // CHECK HOTEL
     // =================================================
 
     const hotel = await Hotel.findById(hotelId);
 
+    if (!hotel) {
+      return res.status(404).json({
+        message: "Hotel not found",
+      });
+    }
+
+    // =================================================
+    // FIND ROOMS OF THIS HOTEL + THIS TRIP
+    // =================================================
+
+    const rooms = await Room.find({
+      tripId,
+      hotelId,
+    }).select("_id");
+
+    const roomIds = rooms.map((room) => room._id);
+
+    // =================================================
+    // CHECK CUSTOMERS
+    // =================================================
+    //
+    // We ONLY check customers assigned to rooms
+    // belonging to THIS hotel in THIS trip.
+    //
+    // Customers in other hotels or other trips
+    // do NOT block this operation.
+    //
+    // =================================================
+
+    const customersCount =
+      roomIds.length > 0
+        ? await Customer.countDocuments({
+            roomId: {
+              $in: roomIds,
+            },
+          })
+        : 0;
+
+    // =================================================
+    // BLOCK IF CUSTOMERS EXIST
+    // =================================================
+
+    if (customersCount > 0) {
+      return res.status(400).json({
+        message:
+          "Cannot remove this hotel from this trip because customers are assigned to its rooms.",
+        customersCount,
+      });
+    }
+
     // =================================================
     // DELETE ROOMS
     // =================================================
 
-    await Room.deleteMany({
+    const deletedRooms = await Room.deleteMany({
       tripId,
-
       hotelId,
     });
 
     // =================================================
-    // DELETE RELATIONSHIP
+    // DELETE TRIP HOTEL RELATIONSHIP
     // =================================================
 
     await TripHotel.findByIdAndDelete(tripHotel._id);
@@ -542,26 +560,29 @@ exports.removeHotelFromTrip = async (req, res) => {
     // AUDIT
     // =================================================
 
+    // REMOVE HOTEL FROM TRIP
     await logAudit({
       action: "DELETE",
-
-      entity: "TripHotel",
-
+      entity: "Trip",
       entityId: tripHotel._id,
-
       userId: req.user.id,
-
-      description: `Removed hotel ${hotel?.name || hotelId} from trip ${
-        trip?.name || tripId
-      }`,
-
-      oldData: tripHotel.toObject(),
-
+      description: `تم حذف الفندق ${hotel.name} من الرحلة ${
+        trip.name || "غير محددة"
+      }.`,
+      oldData: {
+        tripHotel: tripHotel.toObject(),
+        deletedRooms: deletedRooms.deletedCount,
+      },
       newData: null,
     });
 
+    // =================================================
+    // RESPONSE
+    // =================================================
+
     res.json({
       message: "Hotel removed from trip",
+      deletedRooms: deletedRooms.deletedCount,
     });
   } catch (error) {
     console.error("REMOVE HOTEL FROM TRIP ERROR:", error);
@@ -647,19 +668,14 @@ exports.updateHotel = async (req, res) => {
     // AUDIT
     // =================================================
 
+    // UPDATE HOTEL
     await logAudit({
       action: "UPDATE",
-
       entity: "Hotel",
-
       entityId: hotel._id,
-
       userId: req.user.id,
-
-      description: `Updated hotel ${hotel.name}`,
-
+      description: `تم تحديث الفندق ${hotel.name}.`,
       oldData,
-
       newData,
     });
 
@@ -682,10 +698,34 @@ exports.updateHotel = async (req, res) => {
 // =====================================================
 // DELETE HOTEL COMPLETELY
 // =====================================================
+//
+// RULE:
+//
+// "Can I remove this hotel and ALL its rooms
+//  from the whole system?"
+//
+// Customers in ANY of its rooms -> ❌ NO
+// No customers anywhere          -> ✅ YES
+//
+// If blocked:
+//   NOTHING is deleted.
+//
+// If allowed:
+//   1. Delete all TripHotel relationships
+//   2. Delete all Rooms of this hotel
+//   3. Delete the Hotel
+//
+// =====================================================
 
 exports.deleteHotel = async (req, res) => {
   try {
-    const hotel = await Hotel.findById(req.params.id);
+    const { id } = req.params;
+
+    // =================================================
+    // FIND HOTEL
+    // =================================================
+
+    const hotel = await Hotel.findById(id);
 
     if (!hotel) {
       return res.status(404).json({
@@ -693,21 +733,72 @@ exports.deleteHotel = async (req, res) => {
       });
     }
 
-    const oldData = hotel.toObject();
+    // =================================================
+    // FIND ALL ROOMS BELONGING TO THIS HOTEL
+    // =================================================
+    //
+    // IMPORTANT:
+    // We intentionally do NOT filter by tripId.
+    //
+    // This checks every room of this hotel
+    // across the entire system.
+    //
+    // =================================================
+
+    const rooms = await Room.find({
+      hotelId: hotel._id,
+    }).select("_id");
+
+    const roomIds = rooms.map((room) => room._id);
 
     // =================================================
-    // DELETE TRIP RELATIONSHIPS
+    // CHECK CUSTOMERS IN ANY OF THESE ROOMS
     // =================================================
 
-    await TripHotel.deleteMany({
+    const customersCount =
+      roomIds.length > 0
+        ? await Customer.countDocuments({
+            roomId: {
+              $in: roomIds,
+            },
+          })
+        : 0;
+
+    // =================================================
+    // BLOCK DELETE
+    // =================================================
+
+    if (customersCount > 0) {
+      return res.status(400).json({
+        message:
+          "Cannot delete this hotel because customers are assigned to its rooms.",
+        customersCount,
+      });
+    }
+
+    // =================================================
+    // SAVE OLD DATA FOR AUDIT
+    // =================================================
+
+    const oldData = {
+      hotel: hotel.toObject(),
+      roomsCount: rooms.length,
+      roomIds,
+    };
+
+    // =================================================
+    // DELETE ALL TRIP RELATIONSHIPS
+    // =================================================
+
+    const deletedTripHotels = await TripHotel.deleteMany({
       hotelId: hotel._id,
     });
 
     // =================================================
-    // DELETE ROOMS
+    // DELETE ALL ROOMS
     // =================================================
 
-    await Room.deleteMany({
+    const deletedRooms = await Room.deleteMany({
       hotelId: hotel._id,
     });
 
@@ -721,24 +812,29 @@ exports.deleteHotel = async (req, res) => {
     // AUDIT
     // =================================================
 
+    // DELETE HOTEL COMPLETELY
     await logAudit({
       action: "DELETE",
-
       entity: "Hotel",
-
       entityId: hotel._id,
-
       userId: req.user.id,
-
-      description: `Deleted hotel ${hotel.name}`,
-
-      oldData,
-
+      description: `تم حذف الفندق ${hotel.name} بالكامل.`,
+      oldData: {
+        ...oldData,
+        deletedTripHotels: deletedTripHotels.deletedCount,
+        deletedRooms: deletedRooms.deletedCount,
+      },
       newData: null,
     });
 
+    // =================================================
+    // RESPONSE
+    // =================================================
+
     res.json({
-      message: "Hotel deleted",
+      message: "Hotel deleted completely",
+      deletedRooms: deletedRooms.deletedCount,
+      deletedTripHotels: deletedTripHotels.deletedCount,
     });
   } catch (error) {
     console.error("DELETE HOTEL ERROR:", error);

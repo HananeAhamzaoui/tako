@@ -30,7 +30,7 @@ const tripHotelSchema = new mongoose.Schema(
 );
 
 // =====================================================
-// PREVENT ADDING SAME HOTEL TWICE TO SAME TRIP
+// PREVENT DUPLICATE HOTEL IN SAME TRIP
 // =====================================================
 
 tripHotelSchema.index(

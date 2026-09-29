@@ -12,6 +12,10 @@ const logAudit = require("../utils/auditLogger");
 // =====================================================
 
 const getUploadPath = (file) => {
+  if (!file || !file.path) {
+    throw new Error("Uploaded file path is missing");
+  }
+
   const uploadsIndex = file.path.lastIndexOf("uploads");
 
   if (uploadsIndex === -1) {
@@ -29,6 +33,10 @@ const getUploadPath = (file) => {
 
 exports.uploadPassportFile = async (req, res) => {
   try {
+    // ===================================================
+    // FIND PASSPORT
+    // ===================================================
+
     const passport = await Passport.findById(req.params.id);
 
     if (!passport) {
@@ -37,15 +45,19 @@ exports.uploadPassportFile = async (req, res) => {
       });
     }
 
+    // ===================================================
+    // CHECK FILE
+    // ===================================================
+
     if (!req.file) {
       return res.status(400).json({
         message: "File is required",
       });
     }
 
-    // =================================================
+    // ===================================================
     // CUSTOMER
-    // =================================================
+    // ===================================================
 
     const customer = await Customer.findById(passport.customerId);
 
@@ -53,49 +65,56 @@ exports.uploadPassportFile = async (req, res) => {
       ? `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim()
       : "";
 
-    // =================================================
+    // ===================================================
     // OLD IMAGE
-    // =================================================
+    // ===================================================
 
     const oldImage = passport.image || "";
+    const oldStatus = passport.status;
 
-    // =================================================
-    // UPLOAD
-    // =================================================
+    // ===================================================
+    // NEW IMAGE
+    // ===================================================
 
-    passport.image = getUploadPath(req.file);
+    const newImage = getUploadPath(req.file);
+
+    // ===================================================
+    // UPDATE PASSPORT
+    // ===================================================
+
+    passport.image = newImage;
+
+    // Uploaded Passport file = approved
+    passport.status = "approved";
 
     await passport.save();
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    // ===================================================
+    // AUDIT
+    // ===================================================
 
+    // Passport
     await logAudit({
       action: "UPLOAD",
-
       entity: "Passport",
-
       entityId: passport._id,
-
       userId: req.user.id,
-
       description: customerName
-        ? `Uploaded passport file for ${customerName}`
-        : "Uploaded passport file",
-
+        ? `تم إضافة جواز سفر المعتمر ${customerName}.`
+        : "تم إضافة جواز سفر المعتمر.",
       oldData: {
         image: oldImage,
+        status: oldStatus,
       },
-
       newData: {
         image: passport.image,
+        status: passport.status,
       },
     });
 
-    // =================================================
+    // ===================================================
     // RESPONSE
-    // =================================================
+    // ===================================================
 
     res.json(passport);
   } catch (error) {
@@ -113,6 +132,10 @@ exports.uploadPassportFile = async (req, res) => {
 
 exports.uploadVisaFile = async (req, res) => {
   try {
+    // ===================================================
+    // FIND VISA
+    // ===================================================
+
     const visa = await Visa.findById(req.params.id);
 
     if (!visa) {
@@ -121,15 +144,19 @@ exports.uploadVisaFile = async (req, res) => {
       });
     }
 
+    // ===================================================
+    // CHECK FILE
+    // ===================================================
+
     if (!req.file) {
       return res.status(400).json({
         message: "File is required",
       });
     }
 
-    // =================================================
+    // ===================================================
     // CUSTOMER
-    // =================================================
+    // ===================================================
 
     const customer = await Customer.findById(visa.customerId);
 
@@ -137,49 +164,56 @@ exports.uploadVisaFile = async (req, res) => {
       ? `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim()
       : "";
 
-    // =================================================
+    // ===================================================
     // OLD IMAGE
-    // =================================================
+    // ===================================================
 
     const oldImage = visa.image || "";
+    const oldStatus = visa.status;
 
-    // =================================================
-    // UPLOAD
-    // =================================================
+    // ===================================================
+    // NEW IMAGE
+    // ===================================================
 
-    visa.image = getUploadPath(req.file);
+    const newImage = getUploadPath(req.file);
+
+    // ===================================================
+    // UPDATE VISA
+    // ===================================================
+
+    visa.image = newImage;
+
+    // Uploaded Visa file = approved
+    visa.status = "approved";
 
     await visa.save();
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    // ===================================================
+    // AUDIT
+    // ===================================================
 
+    // Visa
     await logAudit({
       action: "UPLOAD",
-
       entity: "Visa",
-
       entityId: visa._id,
-
       userId: req.user.id,
-
       description: customerName
-        ? `Uploaded visa file for ${customerName}`
-        : "Uploaded visa file",
-
+        ? `تم إضافة تأشيرة المعتمر ${customerName}.`
+        : "تم إضافة تأشيرة المعتمر.",
       oldData: {
         image: oldImage,
+        status: oldStatus,
       },
-
       newData: {
         image: visa.image,
+        status: visa.status,
       },
     });
 
-    // =================================================
+    // ===================================================
     // RESPONSE
-    // =================================================
+    // ===================================================
 
     res.json(visa);
   } catch (error) {
@@ -197,6 +231,10 @@ exports.uploadVisaFile = async (req, res) => {
 
 exports.uploadTicketFile = async (req, res) => {
   try {
+    // ===================================================
+    // FIND TICKET
+    // ===================================================
+
     const ticket = await Ticket.findById(req.params.id);
 
     if (!ticket) {
@@ -205,15 +243,19 @@ exports.uploadTicketFile = async (req, res) => {
       });
     }
 
+    // ===================================================
+    // CHECK FILE
+    // ===================================================
+
     if (!req.file) {
       return res.status(400).json({
         message: "File is required",
       });
     }
 
-    // =================================================
+    // ===================================================
     // CUSTOMER
-    // =================================================
+    // ===================================================
 
     const customer = await Customer.findById(ticket.customerId);
 
@@ -221,49 +263,56 @@ exports.uploadTicketFile = async (req, res) => {
       ? `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim()
       : "";
 
-    // =================================================
+    // ===================================================
     // OLD IMAGE
-    // =================================================
+    // ===================================================
 
     const oldImage = ticket.image || "";
+    const oldStatus = ticket.status;
 
-    // =================================================
-    // UPLOAD
-    // =================================================
+    // ===================================================
+    // NEW IMAGE
+    // ===================================================
 
-    ticket.image = getUploadPath(req.file);
+    const newImage = getUploadPath(req.file);
+
+    // ===================================================
+    // UPDATE TICKET
+    // ===================================================
+
+    ticket.image = newImage;
+
+    // Uploaded Ticket file = approved
+    ticket.status = "approved";
 
     await ticket.save();
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    // ===================================================
+    // AUDIT
+    // ===================================================
 
+    // Ticket
     await logAudit({
       action: "UPLOAD",
-
       entity: "Ticket",
-
       entityId: ticket._id,
-
       userId: req.user.id,
-
       description: customerName
-        ? `Uploaded ticket file for ${customerName}`
-        : "Uploaded ticket file",
-
+        ? `تم إضافة تذكرة المعتمر ${customerName}.`
+        : "تم إضافة تذكرة المعتمر.",
       oldData: {
         image: oldImage,
+        status: oldStatus,
       },
-
       newData: {
         image: ticket.image,
+        status: ticket.status,
       },
     });
 
-    // =================================================
+    // ===================================================
     // RESPONSE
-    // =================================================
+    // ===================================================
 
     res.json(ticket);
   } catch (error) {
@@ -281,6 +330,10 @@ exports.uploadTicketFile = async (req, res) => {
 
 exports.uploadProgramFile = async (req, res) => {
   try {
+    // ===================================================
+    // FIND PROGRAM
+    // ===================================================
+
     const program = await Program.findById(req.params.id);
 
     if (!program) {
@@ -289,29 +342,33 @@ exports.uploadProgramFile = async (req, res) => {
       });
     }
 
+    // ===================================================
+    // CHECK FILE
+    // ===================================================
+
     if (!req.file) {
       return res.status(400).json({
         message: "File is required",
       });
     }
 
-    // =================================================
+    // ===================================================
     // OLD IMAGE
-    // =================================================
+    // ===================================================
 
     const oldImage = program.image || "";
 
-    // =================================================
-    // UPLOAD
-    // =================================================
+    // ===================================================
+    // NEW IMAGE
+    // ===================================================
 
     program.image = getUploadPath(req.file);
 
     await program.save();
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    // ===================================================
+    // AUDIT
+    // ===================================================
 
     await logAudit({
       action: "UPLOAD",
@@ -333,9 +390,9 @@ exports.uploadProgramFile = async (req, res) => {
       },
     });
 
-    // =================================================
+    // ===================================================
     // RESPONSE
-    // =================================================
+    // ===================================================
 
     res.json(program);
   } catch (error) {

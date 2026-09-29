@@ -1,8 +1,50 @@
+const mongoose = require("mongoose");
+
 const Room = require("../models/Room");
 const Hotel = require("../models/Hotel");
 const Trip = require("../models/Trip");
+const TripHotel = require("../models/TripHotel");
+const Customer = require("../models/Customer");
 
 const logAudit = require("../utils/auditLogger");
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const isValidObjectId = (id) => {
+  return id && mongoose.Types.ObjectId.isValid(id);
+};
+
+const allowedRoomTypes = ["عائلة", "رجال", "نساء"];
+
+// =====================================================
+// NORMALIZE NOTES
+// =====================================================
+
+const normalizeNotes = (note) => {
+  if (!Array.isArray(note)) {
+    return [];
+  }
+
+  return note
+    .filter((item) => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+// =====================================================
+// CHECK HOTEL BELONGS TO TRIP
+// =====================================================
+
+const isHotelAttachedToTrip = async (tripId, hotelId) => {
+  const relation = await TripHotel.findOne({
+    tripId,
+    hotelId,
+  }).lean();
+
+  return !!relation;
+};
 
 // =====================================================
 // GET ALL ROOMS
@@ -15,14 +57,60 @@ exports.getRooms = async (req, res) => {
       .populate("hotelId")
       .sort({
         number: 1,
-      });
+      })
+      .lean();
 
-    res.json(rooms);
+    // =================================================
+    // GET OCCUPANCY FOR EACH ROOM
+    // =================================================
+
+    const roomIds = rooms.map((room) => room._id);
+
+    const occupancy = await Customer.aggregate([
+      {
+        $match: {
+          roomId: {
+            $in: roomIds,
+          },
+        },
+      },
+      {
+        $group: {
+          _id: "$roomId",
+          count: {
+            $sum: 1,
+          },
+        },
+      },
+    ]);
+
+    // =================================================
+    // CREATE OCCUPANCY MAP
+    // =================================================
+
+    const occupancyMap = new Map(
+      occupancy.map((item) => [String(item._id), item.count]),
+    );
+
+    // =================================================
+    // ADD CURRENT OCCUPANCY TO ROOMS
+    // =================================================
+
+    const roomsWithOccupancy = rooms.map((room) => ({
+      ...room,
+      currentOccupancy: occupancyMap.get(String(room._id)) || 0,
+    }));
+
+    // =================================================
+    // RESPONSE
+    // =================================================
+
+    res.json(roomsWithOccupancy);
   } catch (error) {
     console.error("GET ROOMS ERROR:", error);
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -33,9 +121,23 @@ exports.getRooms = async (req, res) => {
 
 exports.getRoom = async (req, res) => {
   try {
-    const room = await Room.findById(req.params.id)
-      .populate("tripId")
-      .populate("hotelId");
+    const { id } = req.params;
+
+    // =================================================
+    // VALIDATE ID
+    // =================================================
+
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid room ID",
+      });
+    }
+
+    // =================================================
+    // FIND ROOM
+    // =================================================
+
+    const room = await Room.findById(id).populate("tripId").populate("hotelId");
 
     if (!room) {
       return res.status(404).json({
@@ -48,7 +150,7 @@ exports.getRoom = async (req, res) => {
     console.error("GET ROOM ERROR:", error);
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -59,11 +161,6 @@ exports.getRoom = async (req, res) => {
 //
 // GET /rooms/hotel/:hotelId?tripId=XXXXXXXX
 //
-// Both tripId and hotelId are required.
-//
-// IMPORTANT:
-// The hotel must belong to the trip.
-//
 // =====================================================
 
 exports.getRoomsByHotel = async (req, res) => {
@@ -72,10 +169,20 @@ exports.getRoomsByHotel = async (req, res) => {
     const { tripId } = req.query;
 
     // =================================================
+    // VALIDATE HOTEL ID
+    // =================================================
+
+    if (!isValidObjectId(hotelId)) {
+      return res.status(400).json({
+        message: "Invalid hotel ID",
+      });
+    }
+
+    // =================================================
     // VALIDATE TRIP ID
     // =================================================
 
-    if (!tripId) {
+    if (!isValidObjectId(tripId)) {
       return res.status(400).json({
         message: "Trip is required",
       });
@@ -106,16 +213,15 @@ exports.getRoomsByHotel = async (req, res) => {
     }
 
     // =================================================
-    // CHECK HOTEL BELONGS TO TRIP
+    // CHECK TRIP + HOTEL RELATION
     // =================================================
 
-    const hotelAttachedToTrip = trip.hotelIds?.some(
-      (id) => id.toString() === hotel._id.toString(),
-    );
+    const hotelAttachedToTrip = await isHotelAttachedToTrip(tripId, hotelId);
 
     if (!hotelAttachedToTrip) {
       return res.status(400).json({
-        message: "This hotel is not connected to this trip",
+        message:
+          "This hotel is not connected to this trip. Add the hotel to the trip first.",
       });
     }
 
@@ -138,7 +244,7 @@ exports.getRoomsByHotel = async (req, res) => {
     console.error("GET ROOMS BY HOTEL ERROR:", error);
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -149,13 +255,21 @@ exports.getRoomsByHotel = async (req, res) => {
 //
 // GET /rooms/trip/:tripId
 //
-// Returns all rooms belonging to this trip.
-//
 // =====================================================
 
 exports.getRoomsByTrip = async (req, res) => {
   try {
     const { tripId } = req.params;
+
+    // =================================================
+    // VALIDATE ID
+    // =================================================
+
+    if (!isValidObjectId(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip ID",
+      });
+    }
 
     // =================================================
     // FIND TRIP
@@ -188,7 +302,7 @@ exports.getRoomsByTrip = async (req, res) => {
     console.error("GET ROOMS BY TRIP ERROR:", error);
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -204,6 +318,26 @@ exports.getRoomsByTrip = async (req, res) => {
 exports.getRoomsByTripAndHotel = async (req, res) => {
   try {
     const { tripId, hotelId } = req.params;
+
+    // =================================================
+    // VALIDATE TRIP ID
+    // =================================================
+
+    if (!isValidObjectId(tripId)) {
+      return res.status(400).json({
+        message: "Invalid trip ID",
+      });
+    }
+
+    // =================================================
+    // VALIDATE HOTEL ID
+    // =================================================
+
+    if (!isValidObjectId(hotelId)) {
+      return res.status(400).json({
+        message: "Invalid hotel ID",
+      });
+    }
 
     // =================================================
     // FIND TRIP
@@ -230,16 +364,15 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
     }
 
     // =================================================
-    // CHECK HOTEL BELONGS TO TRIP
+    // CHECK TRIP + HOTEL RELATION
     // =================================================
 
-    const hotelAttachedToTrip = trip.hotelIds?.some(
-      (id) => id.toString() === hotel._id.toString(),
-    );
+    const hotelAttachedToTrip = await isHotelAttachedToTrip(tripId, hotelId);
 
     if (!hotelAttachedToTrip) {
       return res.status(400).json({
-        message: "This hotel is not connected to this trip",
+        message:
+          "This hotel is not connected to this trip. Add the hotel to the trip first.",
       });
     }
 
@@ -262,7 +395,7 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
     console.error("GET ROOMS BY TRIP AND HOTEL ERROR:", error);
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -278,12 +411,8 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
 //   hotelId,
 //   type,
 //   capacity,
-//   note
+//   note: []
 // }
-//
-// IMPORTANT:
-//
-// The hotel MUST already be attached to the trip.
 //
 // =====================================================
 
@@ -292,32 +421,38 @@ exports.createRoom = async (req, res) => {
     const { tripId, hotelId, type, capacity, note } = req.body;
 
     // =================================================
-    // VALIDATE TRIP
+    // VALIDATE TRIP ID
     // =================================================
 
-    if (!tripId) {
+    if (!isValidObjectId(tripId)) {
       return res.status(400).json({
         message: "Trip is required",
       });
     }
 
     // =================================================
-    // VALIDATE HOTEL
+    // VALIDATE HOTEL ID
     // =================================================
 
-    if (!hotelId) {
+    if (!isValidObjectId(hotelId)) {
       return res.status(400).json({
         message: "Hotel is required",
       });
     }
 
     // =================================================
-    // VALIDATE ROOM TYPE
+    // VALIDATE TYPE
     // =================================================
 
     if (!type) {
       return res.status(400).json({
         message: "Room type is required",
+      });
+    }
+
+    if (!allowedRoomTypes.includes(type)) {
+      return res.status(400).json({
+        message: "Invalid room type",
       });
     }
 
@@ -330,6 +465,30 @@ exports.createRoom = async (req, res) => {
         message: "Room capacity is required",
       });
     }
+
+    const parsedCapacity = Number(capacity);
+
+    if (
+      !Number.isInteger(parsedCapacity) ||
+      parsedCapacity < 1 ||
+      parsedCapacity > 5
+    ) {
+      return res.status(400).json({
+        message: "Room capacity must be between 1 and 5",
+      });
+    }
+
+    // =================================================
+    // VALIDATE NOTE
+    // =================================================
+
+    if (note !== undefined && !Array.isArray(note)) {
+      return res.status(400).json({
+        message: "Note must be an array",
+      });
+    }
+
+    const normalizedNote = normalizeNotes(note);
 
     // =================================================
     // FIND TRIP
@@ -356,13 +515,10 @@ exports.createRoom = async (req, res) => {
     }
 
     // =================================================
-    // IMPORTANT:
-    // CHECK HOTEL IS ATTACHED TO THIS TRIP
+    // CHECK TRIP + HOTEL RELATION
     // =================================================
 
-    const hotelAttachedToTrip = trip.hotelIds?.some(
-      (id) => id.toString() === hotel._id.toString(),
-    );
+    const hotelAttachedToTrip = await isHotelAttachedToTrip(tripId, hotelId);
 
     if (!hotelAttachedToTrip) {
       return res.status(400).json({
@@ -372,53 +528,7 @@ exports.createRoom = async (req, res) => {
     }
 
     // =================================================
-    // VALIDATE ROOM TYPE
-    // =================================================
-
-    const allowedTypes = ["عائلة", "رجال", "نساء"];
-
-    if (!allowedTypes.includes(type)) {
-      return res.status(400).json({
-        message: "Invalid room type",
-      });
-    }
-
-    // =================================================
-    // PARSE CAPACITY
-    // =================================================
-
-    const parsedCapacity = Number(capacity);
-
-    if (
-      !Number.isInteger(parsedCapacity) ||
-      parsedCapacity < 1 ||
-      parsedCapacity > 5
-    ) {
-      return res.status(400).json({
-        message: "Room capacity must be between 1 and 5",
-      });
-    }
-
-    // =================================================
     // FIND LAST ROOM
-    // =================================================
-    //
-    // Room numbers restart for every:
-    //
-    // Trip + Hotel
-    //
-    // Example:
-    //
-    // Trip A / Anjum
-    // Room 1
-    // Room 2
-    //
-    // Trip A / Saraya
-    // Room 1
-    //
-    // Trip B / Anjum
-    // Room 1
-    //
     // =================================================
 
     const lastRoom = await Room.findOne({
@@ -432,7 +542,7 @@ exports.createRoom = async (req, res) => {
     // AUTO ROOM NUMBER
     // =================================================
 
-    const number = lastRoom ? lastRoom.number + 1 : 1;
+    const number = lastRoom ? Number(lastRoom.number) + 1 : 1;
 
     // =================================================
     // CREATE ROOM
@@ -444,7 +554,7 @@ exports.createRoom = async (req, res) => {
       number,
       type,
       capacity: parsedCapacity,
-      note: typeof note === "string" ? note.trim() : "",
+      note: normalizedNote,
     });
 
     // =================================================
@@ -460,9 +570,9 @@ exports.createRoom = async (req, res) => {
 
       userId: req.user.id,
 
-      description:
-        `Created room ${room.number} in ${hotel.name || "hotel"} ` +
-        `for ${trip.name || "trip"}`,
+      description: `تم إنشاء الغرفة رقم ${room.number} في فندق ${
+        hotel.name || "غير محدد"
+      } للرحلة ${trip.name || "غير محددة"}.`,
 
       oldData: null,
 
@@ -520,7 +630,7 @@ exports.createRoom = async (req, res) => {
     }
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -528,103 +638,150 @@ exports.createRoom = async (req, res) => {
 // =====================================================
 // UPDATE ROOM
 // =====================================================
+//
+// IMPORTANT:
+//
+// tripId  -> NOT EDITABLE
+// hotelId -> NOT EDITABLE
+// number  -> NOT EDITABLE
+//
+// Editable:
+//
+// type
+// capacity
+// note
+//
+// =====================================================
 
 exports.updateRoom = async (req, res) => {
   try {
+    const { id } = req.params;
+
     // =================================================
-    // GET OLD ROOM
+    // VALIDATE ROOM ID
     // =================================================
 
-    const oldRoom = await Room.findById(req.params.id);
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid room ID",
+      });
+    }
 
-    if (!oldRoom) {
+    // =================================================
+    // GET ROOM
+    // =================================================
+
+    const room = await Room.findById(id);
+
+    if (!room) {
       return res.status(404).json({
         message: "Room not found",
       });
     }
 
     // =================================================
-    // SAVE OLD DATA
+    // OLD DATA
     // =================================================
 
     const oldData = {
-      tripId: oldRoom.tripId,
-      hotelId: oldRoom.hotelId,
-      number: oldRoom.number,
-      type: oldRoom.type,
-      capacity: oldRoom.capacity,
-      note: oldRoom.note,
+      tripId: room.tripId,
+      hotelId: room.hotelId,
+      number: room.number,
+      type: room.type,
+      capacity: room.capacity,
+      note: room.note,
     };
 
     // =================================================
-    // DETERMINE NEW TRIP/HOTEL
+    // ONLY ACCEPT EDITABLE FIELDS
     // =================================================
 
-    const newTripId = req.body.tripId || oldRoom.tripId;
-
-    const newHotelId = req.body.hotelId || oldRoom.hotelId;
+    const { type, capacity, note } = req.body;
 
     // =================================================
-    // FIND NEW TRIP
+    // VALIDATE TYPE
     // =================================================
 
-    const trip = await Trip.findById(newTripId);
-
-    if (!trip) {
-      return res.status(404).json({
-        message: "Trip not found",
-      });
+    if (type !== undefined) {
+      if (!allowedRoomTypes.includes(type)) {
+        return res.status(400).json({
+          message: "Invalid room type",
+        });
+      }
     }
 
     // =================================================
-    // FIND NEW HOTEL
+    // VALIDATE CAPACITY
     // =================================================
 
-    const hotel = await Hotel.findById(newHotelId);
+    let parsedCapacity;
 
-    if (!hotel) {
-      return res.status(404).json({
-        message: "Hotel not found",
-      });
+    if (capacity !== undefined) {
+      parsedCapacity = Number(capacity);
+
+      if (
+        !Number.isInteger(parsedCapacity) ||
+        parsedCapacity < 1 ||
+        parsedCapacity > 5
+      ) {
+        return res.status(400).json({
+          message: "Room capacity must be between 1 and 5",
+        });
+      }
     }
 
     // =================================================
-    // CHECK HOTEL BELONGS TO TRIP
+    // VALIDATE NOTE
     // =================================================
 
-    const hotelAttachedToTrip = trip.hotelIds?.some(
-      (id) => id.toString() === hotel._id.toString(),
-    );
+    let normalizedNote;
 
-    if (!hotelAttachedToTrip) {
-      return res.status(400).json({
-        message:
-          "This hotel is not connected to this trip. Add the hotel to the trip first.",
-      });
+    if (note !== undefined) {
+      if (!Array.isArray(note)) {
+        return res.status(400).json({
+          message: "Note must be an array",
+        });
+      }
+
+      normalizedNote = normalizeNotes(note);
     }
 
     // =================================================
-    // PREPARE UPDATE DATA
+    // PREPARE UPDATE
     // =================================================
 
-    const updateData = {
-      ...req.body,
-      tripId: newTripId,
-      hotelId: newHotelId,
-    };
+    const updateData = {};
+
+    if (type !== undefined) {
+      updateData.type = type;
+    }
+
+    if (capacity !== undefined) {
+      updateData.capacity = parsedCapacity;
+    }
+
+    if (note !== undefined) {
+      updateData.note = normalizedNote;
+    }
 
     // =================================================
-    // UPDATE ROOM
+    // UPDATE
     // =================================================
 
-    const room = await Room.findByIdAndUpdate(req.params.id, updateData, {
-      new: true,
-      runValidators: true,
-    })
+    const updatedRoom = await Room.findByIdAndUpdate(
+      id,
+      {
+        $set: updateData,
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    )
       .populate("tripId")
       .populate("hotelId");
 
-    if (!room) {
+    if (!updatedRoom) {
       return res.status(404).json({
         message: "Room not found",
       });
@@ -639,26 +796,23 @@ exports.updateRoom = async (req, res) => {
 
       entity: "Room",
 
-      entityId: room._id,
+      entityId: updatedRoom._id,
 
       userId: req.user.id,
 
-      description: `Updated room ${room.number}`,
+      description: `تم تحديث الغرفة رقم ${updatedRoom.number}.`,
 
       oldData,
 
       newData: {
-        tripId: room.tripId?._id || room.tripId,
+        tripId: updatedRoom.tripId?._id || updatedRoom.tripId,
 
-        hotelId: room.hotelId?._id || room.hotelId,
+        hotelId: updatedRoom.hotelId?._id || updatedRoom.hotelId,
 
-        number: room.number,
-
-        type: room.type,
-
-        capacity: room.capacity,
-
-        note: room.note,
+        number: updatedRoom.number,
+        type: updatedRoom.type,
+        capacity: updatedRoom.capacity,
+        note: updatedRoom.note,
       },
     });
 
@@ -666,7 +820,7 @@ exports.updateRoom = async (req, res) => {
     // RESPONSE
     // =================================================
 
-    res.json(room);
+    res.json(updatedRoom);
   } catch (error) {
     console.error("UPDATE ROOM ERROR:", error);
 
@@ -697,8 +851,12 @@ exports.updateRoom = async (req, res) => {
       });
     }
 
+    // =================================================
+    // SERVER ERROR
+    // =================================================
+
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };
@@ -709,11 +867,23 @@ exports.updateRoom = async (req, res) => {
 
 exports.deleteRoom = async (req, res) => {
   try {
+    const { id } = req.params;
+
     // =================================================
-    // FIND ROOM
+    // VALIDATE ROOM ID
     // =================================================
 
-    const room = await Room.findById(req.params.id);
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid room ID",
+      });
+    }
+
+    // =================================================
+    // GET ROOM
+    // =================================================
+
+    const room = await Room.findById(id);
 
     if (!room) {
       return res.status(404).json({
@@ -722,7 +892,24 @@ exports.deleteRoom = async (req, res) => {
     }
 
     // =================================================
-    // SAVE OLD DATA
+    // CHECK CUSTOMERS
+    // =================================================
+
+    const customersCount = await Customer.countDocuments({
+      roomId: room._id,
+    });
+
+    if (customersCount > 0) {
+      return res.status(400).json({
+        message:
+          "Cannot delete this room because customers are assigned to it.",
+
+        customersCount,
+      });
+    }
+
+    // =================================================
+    // OLD DATA
     // =================================================
 
     const oldData = {
@@ -735,10 +922,10 @@ exports.deleteRoom = async (req, res) => {
     };
 
     // =================================================
-    // DELETE ROOM
+    // DELETE
     // =================================================
 
-    await Room.findByIdAndDelete(req.params.id);
+    await Room.findByIdAndDelete(id);
 
     // =================================================
     // AUDIT LOG
@@ -753,7 +940,7 @@ exports.deleteRoom = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Deleted room ${room.number}`,
+      description: `تم حذف الغرفة رقم ${room.number}.`,
 
       oldData,
 
@@ -771,7 +958,7 @@ exports.deleteRoom = async (req, res) => {
     console.error("DELETE ROOM ERROR:", error);
 
     res.status(500).json({
-      message: error.message,
+      message: error.message || "Server error",
     });
   }
 };

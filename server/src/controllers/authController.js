@@ -9,16 +9,18 @@ exports.login = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    const user = await User.findOne({ username }).populate({
-      path: "role",
-      populate: {
-        path: "permissions",
-      },
-    });
+    const user = await User.findOne({ username })
+      .select("+password")
+      .populate({
+        path: "role",
+        populate: {
+          path: "permissions",
+        },
+      });
 
     if (!user) {
       return res.status(404).json({
-        message: "User not found",
+        message: "اسم المستخدم غير موجود",
       });
     }
 
@@ -26,7 +28,7 @@ exports.login = async (req, res) => {
 
     if (!validPassword) {
       return res.status(401).json({
-        message: "Wrong password",
+        message: "كلمة المرور غير صحيحة",
       });
     }
 
@@ -36,12 +38,11 @@ exports.login = async (req, res) => {
         username: user.username,
         role: user.role.name,
         agencyId: user.agencyId,
-
         permissions: user.role.permissions.map((p) => p.key),
       },
       process.env.JWT_SECRET,
       {
-        expiresIn: "1d",
+        expiresIn: "30d",
       },
     );
 
@@ -58,7 +59,7 @@ exports.login = async (req, res) => {
     console.log(error);
 
     res.status(500).json({
-      error: error.message,
+      error: "حدث خطأ في الخادم",
     });
   }
 };

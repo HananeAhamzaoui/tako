@@ -20,17 +20,6 @@ const visaSchema = new mongoose.Schema(
       required: true,
     },
 
-    number: {
-      type: String,
-      default: "",
-      trim: true,
-    },
-
-    expiryDate: {
-      type: String,
-      default: "",
-    },
-
     image: {
       type: String,
       default: "",
@@ -43,8 +32,8 @@ const visaSchema = new mongoose.Schema(
     },
 
     note: {
-      type: String,
-      default: "",
+      type: [String],
+      default: [],
     },
   },
   {

@@ -2,12 +2,23 @@ const express = require("express");
 
 const router = express.Router();
 
+// =====================================================
+// CONTROLLERS
+// =====================================================
+
 const {
   uploadPassportFile,
   uploadVisaFile,
   uploadTicketFile,
   uploadProgramFile,
+  getDocumentTableData,
 } = require("../controllers/documentController");
+
+const { splitTickets } = require("../controllers/ticketSplitController");
+
+// =====================================================
+// MIDDLEWARE
+// =====================================================
 
 const auth = require("../middleware/auth");
 const permission = require("../middleware/permission");
@@ -17,6 +28,7 @@ const {
   visaUpload,
   ticketUpload,
   programUpload,
+  bulkTicketUpload,
 } = require("../middleware/upload");
 
 // =====================================================
@@ -44,7 +56,7 @@ router.post(
 );
 
 // =====================================================
-// TICKET
+// TICKET - SINGLE
 // =====================================================
 
 router.post(
@@ -53,6 +65,18 @@ router.post(
   permission("tickets.update"),
   ticketUpload.single("file"),
   uploadTicketFile,
+);
+
+// =====================================================
+// TICKET - BULK PDF
+// =====================================================
+
+router.post(
+  "/tickets/split",
+  auth,
+  permission("tickets.update"),
+  bulkTicketUpload,
+  splitTickets,
 );
 
 // =====================================================
@@ -66,5 +90,7 @@ router.post(
   programUpload.single("file"),
   uploadProgramFile,
 );
+
+// =====================================================
 
 module.exports = router;

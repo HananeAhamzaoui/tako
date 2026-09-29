@@ -45,7 +45,7 @@ exports.createRole = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Created role ${role.name || "role"}`,
+      description: `تم إنشاء الصلاحية ${role.name || "غير محددة"}.`,
 
       oldData: null,
 
@@ -106,7 +106,7 @@ exports.updateRole = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Updated role ${role.name || "role"}`,
+      description: `تم تحديث الصلاحية ${role.name || "غير محددة"}.`,
 
       oldData: {
         name: oldRole.name,
@@ -178,7 +178,7 @@ exports.deleteRole = async (req, res) => {
 
       userId: req.user.id,
 
-      description: `Deleted role ${role.name || "role"}`,
+      description: `تم حذف الصلاحية ${role.name || "غير محددة"}.`,
 
       oldData,
 

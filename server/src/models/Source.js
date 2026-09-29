@@ -11,22 +11,13 @@ const sourceSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-    },
-
-    agencyId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Agency",
-      default: null,
+      trim: true,
     },
 
     phone: {
       type: String,
       default: "",
-    },
-
-    note: {
-      type: String,
-      default: "",
+      trim: true,
     },
   },
   {

@@ -34,6 +34,25 @@ const cleanTripName = (name) => {
 };
 
 // =====================================================
+// CLEAN FILE NAME
+// =====================================================
+
+const cleanFileName = (name) => {
+  return String(name || "file")
+    .trim()
+    .replace(/[<>:"/\\|?*]/g, "")
+    .replace(/\s+/g, "_");
+};
+
+// =====================================================
+// GET UNIQUE CODE
+// =====================================================
+
+const getUniqueCode = () => {
+  return `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+};
+
+// =====================================================
 // GET TRIP FOR PASSPORT / VISA / TICKET
 // =====================================================
 
@@ -156,7 +175,11 @@ const getAllowedMimeTypes = (type) => {
   // ===================================================
 
   if (type === "passport") {
-    return ["image/jpeg", "image/png", "image/webp"];
+    return [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
   }
 
   // ===================================================
@@ -164,7 +187,11 @@ const getAllowedMimeTypes = (type) => {
   // ===================================================
 
   if (type === "program") {
-    return ["image/jpeg", "image/png", "image/webp"];
+    return [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
   }
 
   // ===================================================
@@ -237,19 +264,32 @@ const createUpload = (type) => {
         // =================================================
 
         if (type === "program") {
-          trip = await getProgramTrip(req.params.id, req.query.tripId);
+          trip = await getProgramTrip(
+            req.params.id,
+            req.query.tripId,
+          );
         }
 
         // =================================================
         // PASSPORT / VISA / TICKET
         // =================================================
+
         else {
-          trip = await getTrip(type, req.params.id);
+          trip = await getTrip(
+            type,
+            req.params.id,
+          );
         }
 
-        const tripFolder = `${cleanTripName(trip.name)}_${trip._id}`;
+        const tripFolder = `${cleanTripName(
+          trip.name,
+        )}_${trip._id}`;
 
-        const folder = path.join(uploadRoot, tripFolder, `${type}s`);
+        const folder = path.join(
+          uploadRoot,
+          tripFolder,
+          `${type}s`,
+        );
 
         fs.mkdirSync(folder, {
           recursive: true,
@@ -257,7 +297,10 @@ const createUpload = (type) => {
 
         cb(null, folder);
       } catch (error) {
-        console.error("UPLOAD FOLDER ERROR:", error);
+        console.error(
+          "UPLOAD FOLDER ERROR:",
+          error,
+        );
 
         cb(error);
       }
@@ -267,14 +310,86 @@ const createUpload = (type) => {
     // FILENAME
     // ===================================================
 
-    filename: (req, file, cb) => {
-      const extension = path.extname(file.originalname);
+    filename: async (req, file, cb) => {
+      try {
+        const extension = path.extname(
+          file.originalname,
+        );
 
-      const filename = `${Date.now()}-${Math.round(
-        Math.random() * 1000000000,
-      )}${extension}`;
+        const uniqueCode = getUniqueCode();
 
-      cb(null, filename);
+        // =================================================
+        // PASSPORT
+        // passportNumber_uniqueCode.extension
+        // =================================================
+
+        if (type === "passport") {
+          const passport = await Passport.findById(
+            req.params.id,
+          );
+
+          if (!passport) {
+            return cb(
+              new Error("Passport not found"),
+            );
+          }
+
+          if (!passport.number) {
+            return cb(
+              new Error(
+                "Passport has no passport number",
+              ),
+            );
+          }
+
+          const passportNumber = String(
+            passport.number,
+          )
+            .trim()
+            .replace(
+              /[^a-zA-Z0-9_-]/g,
+              "",
+            );
+
+          const filename = `${passportNumber}_${uniqueCode}${extension}`;
+
+          return cb(null, filename);
+        }
+
+        // =================================================
+        // PROGRAM
+        // uniqueCode.extension
+        // =================================================
+
+        if (type === "program") {
+          const filename = `${uniqueCode}${extension}`;
+
+          return cb(null, filename);
+        }
+
+        // =================================================
+        // VISA / TICKET
+        // originalName_uniqueCode.extension
+        // =================================================
+
+        const originalName = cleanFileName(
+          path.basename(
+            file.originalname,
+            extension,
+          ),
+        );
+
+        const filename = `${originalName}_${uniqueCode}${extension}`;
+
+        return cb(null, filename);
+      } catch (error) {
+        console.error(
+          "UPLOAD FILENAME ERROR:",
+          error,
+        );
+
+        cb(error);
+      }
     },
   });
 
@@ -295,20 +410,31 @@ const createUpload = (type) => {
     // ===================================================
 
     fileFilter: (req, file, cb) => {
-      const allowed = getAllowedMimeTypes(type);
+      const allowed =
+        getAllowedMimeTypes(type);
 
-      console.log(`UPLOAD TYPE: ${type}`);
+      console.log(
+        `UPLOAD TYPE: ${type}`,
+      );
 
-      console.log(`ORIGINAL FILE: ${file.originalname}`);
+      console.log(
+        `ORIGINAL FILE: ${file.originalname}`,
+      );
 
-      console.log(`MIME TYPE: ${file.mimetype}`);
+      console.log(
+        `MIME TYPE: ${file.mimetype}`,
+      );
 
       // -------------------------------------------------
       // CHECK MIME TYPE
       // -------------------------------------------------
 
       if (!allowed.includes(file.mimetype)) {
-        return cb(new Error(getFileTypeErrorMessage(type)));
+        return cb(
+          new Error(
+            getFileTypeErrorMessage(type),
+          ),
+        );
       }
 
       cb(null, true);
@@ -316,36 +442,85 @@ const createUpload = (type) => {
   });
 };
 
+
 // =====================================================
-// EXPORT
+// BULK TICKET PDF UPLOAD
 // =====================================================
+
+const bulkTicketStorage =
+  multer.diskStorage({
+    destination: (req, file, cb) => {
+      const folder =
+        path.join(
+          uploadRoot,
+          "tmp",
+          "bulk-tickets",
+        );
+
+      fs.mkdirSync(folder, {
+        recursive: true,
+      });
+
+      cb(null, folder);
+    },
+
+    filename: (
+      req,
+      file,
+      cb,
+    ) => {
+      const extension =
+        path.extname(
+          file.originalname,
+        );
+
+      const filename =
+        `full-tickets_${Date.now()}-${Math.floor(
+          Math.random() * 100000,
+        )}${extension}`;
+
+      cb(null, filename);
+    },
+  });
+
+const bulkTicketUpload =
+  multer({
+    storage:
+      bulkTicketStorage,
+
+    limits: {
+      fileSize:
+        100 * 1024 * 1024,
+    },
+
+    fileFilter: (
+      req,
+      file,
+      cb,
+    ) => {
+      if (
+        file.mimetype !==
+        "application/pdf"
+      ) {
+        return cb(
+          new Error(
+            "Only PDF files are allowed",
+          ),
+        );
+      }
+
+      cb(null, true);
+    },
+  });
 
 module.exports = {
-  // ===================================================
-  // PASSPORT
-  // JPG / PNG / WEBP
-  // ===================================================
-
   passportUpload: createUpload("passport"),
-
-  // ===================================================
-  // VISA
-  // PDF ONLY
-  // ===================================================
 
   visaUpload: createUpload("visa"),
 
-  // ===================================================
-  // TICKET
-  // PDF ONLY
-  // ===================================================
-
   ticketUpload: createUpload("ticket"),
 
-  // ===================================================
-  // PROGRAM
-  // JPG / PNG / WEBP
-  // ===================================================
-
   programUpload: createUpload("program"),
+
+  bulkTicketUpload: bulkTicketUpload.single("file"),
 };

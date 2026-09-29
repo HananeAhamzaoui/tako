@@ -2,19 +2,17 @@ const mongoose = require("mongoose");
 
 const customerSchema = new mongoose.Schema(
   {
-    // =====================================================
-    // ACCOUNT
-    // =====================================================
-
     accountId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Account",
       default: null,
     },
 
-    // =====================================================
-    // PROGRAM
-    // =====================================================
+    sourceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Source",
+      default: null,
+    },
 
     programId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -33,10 +31,6 @@ const customerSchema = new mongoose.Schema(
       min: 0,
       default: null,
     },
-
-    // =====================================================
-    // CUSTOMER INFORMATION
-    // =====================================================
 
     arFirstName: {
       type: String,
@@ -63,23 +57,14 @@ const customerSchema = new mongoose.Schema(
     },
 
     note: {
-      type: String,
-      default: "",
-      trim: true,
+      type: [String],
+      default: [],
     },
-
-    // =====================================================
-    // CONFIRMATION
-    // =====================================================
 
     confirmed: {
       type: Boolean,
       default: false,
     },
-
-    // =====================================================
-    // TRIP / ROOM
-    // =====================================================
 
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -93,9 +78,11 @@ const customerSchema = new mongoose.Schema(
       default: null,
     },
 
-    // =====================================================
-    // DOCUMENT REQUIREMENTS
-    // =====================================================
+    reservationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Reservation",
+      default: null,
+    },
 
     visaRequired: {
       type: Boolean,
@@ -107,9 +94,10 @@ const customerSchema = new mongoose.Schema(
       default: false,
     },
 
-    // =====================================================
-    // DOCUMENT REFERENCES
-    // =====================================================
+    needsHousing: {
+      type: Boolean,
+      default: true,
+    },
 
     passportId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -127,6 +115,13 @@ const customerSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Ticket",
       default: null,
+    },
+
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
     },
   },
   {

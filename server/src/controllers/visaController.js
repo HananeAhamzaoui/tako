@@ -1,12 +1,11 @@
 const Visa = require("../models/Visa");
+const Customer = require("../models/Customer");
+
+const logAudit = require("../utils/auditLogger");
 
 // =====================================================
-// AUDIT LOG
-// =====================================================
-
-const AuditLog = require("../models/AuditLog");
-
 // GET ALL
+// =====================================================
 
 exports.getVisas = async (req, res) => {
   try {
@@ -26,7 +25,9 @@ exports.getVisas = async (req, res) => {
   }
 };
 
+// =====================================================
 // GET ONE
+// =====================================================
 
 exports.getVisa = async (req, res) => {
   try {
@@ -51,11 +52,33 @@ exports.getVisa = async (req, res) => {
   }
 };
 
-// CREATE
+// =====================================================
+// CREATE VISA
+// =====================================================
 
 exports.createVisa = async (req, res) => {
   try {
+    console.log("========================================");
+    console.log("CREATE VISA");
+    console.log("REQ.FILE:", req.file);
+    console.log("REQ.BODY:", req.body);
+    console.log("========================================");
+
+    // ===================================================
+    // CUSTOMER ID
+    // ===================================================
+
     const { customerId } = req.body;
+
+    if (!customerId) {
+      return res.status(400).json({
+        message: "Customer ID is required",
+      });
+    }
+
+    // ===================================================
+    // FIND CUSTOMER
+    // ===================================================
 
     const customer = await Customer.findById(customerId);
 
@@ -65,33 +88,130 @@ exports.createVisa = async (req, res) => {
       });
     }
 
+    // ===================================================
+    // CHECK TRIP
+    // ===================================================
+
+    if (!customer.tripId) {
+      return res.status(400).json({
+        message: "Customer has no trip",
+      });
+    }
+
+    // ===================================================
+    // IMAGE / FILE
+    // ===================================================
+
+    let image = "";
+
+    /*
+      If multer received a file:
+        req.file exists
+        -> save the file path
+        -> status approved
+    */
+
+    if (req.file) {
+      image = `/uploads/visas/${req.file.filename}`;
+    }
+
+    /*
+      If there is no req.file but frontend sent
+      an image value directly, use it.
+    */
+
+    if (!image && req.body.image) {
+      image = req.body.image;
+    }
+
+    // ===================================================
+    // STATUS
+    // ===================================================
+
+    /*
+      IMPORTANT:
+
+      File/image exists
+        -> approved
+
+      No file/image
+        -> pending
+
+      We do NOT trust status coming from frontend.
+    */
+
+    const status = image ? "approved" : "pending";
+
+    // ===================================================
+    // NOTE
+    // ===================================================
+
+    let note = req.body.note || [];
+
+    if (!Array.isArray(note)) {
+      note = [note];
+    }
+
+    // ===================================================
+    // CREATE VISA
+    // ===================================================
+
     const visa = await Visa.create({
       customerId: customer._id,
+
       passportId: customer.passportId || null,
+
       tripId: customer.tripId,
 
-      number: req.body.number || "",
-      expiryDate: req.body.expiryDate || "",
-      image: req.body.image || "",
-      status: req.body.status || "pending",
-      note: req.body.note || "",
+      image,
+
+      status,
+
+      note,
     });
 
-    // Connect visa to customer
+    // ===================================================
+    // UPDATE CUSTOMER
+    // =====================================================
+
     customer.visaId = visa._id;
+
     await customer.save();
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    // ===================================================
+    // CUSTOMER NAME
+    // ===================================================
 
-    await AuditLog.create({
-      userId: req.user?._id || null,
-      action: "create",
-      module: "Visas",
-      targetId: visa._id,
-      description: `Created visa ${visa._id}`,
+    const customerName =
+      `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim() ||
+      `${customer.arFirstName || ""} ${customer.arLastName || ""}`.trim();
+
+    // ===================================================
+    // AUDIT
+    // =====================================================
+
+    // CREATE
+    await logAudit({
+      action: "CREATE",
+
+      entity: "Visa",
+
+      entityId: visa._id,
+
+      userId: req.user.id,
+
+      description: customerName
+        ? `تم إنشاء تأشيرة المعتمر ${customerName}.`
+        : "تم إنشاء تأشيرة المعتمر.",
+
+      oldData: null,
+
+      newData: visa.toObject(),
     });
+
+    // ===================================================
+    // RESPONSE
+    // =====================================================
 
     res.status(201).json(visa);
   } catch (error) {
@@ -103,12 +223,90 @@ exports.createVisa = async (req, res) => {
   }
 };
 
-// UPDATE
+// =====================================================
+// UPDATE VISA
+// =====================================================
 
 exports.updateVisa = async (req, res) => {
   try {
-    const visa = await Visa.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+    // ===================================================
+    // FIND EXISTING VISA
+    // ===================================================
+
+    const oldVisa = await Visa.findById(req.params.id);
+
+    if (!oldVisa) {
+      return res.status(404).json({
+        message: "Visa not found",
+      });
+    }
+
+    const oldData = oldVisa.toObject();
+
+    // ===================================================
+    // PREPARE UPDATE
+    // ===================================================
+
+    const updateData = {};
+
+    // ===================================================
+    // FILE UPLOAD
+    // ===================================================
+
+    if (req.file) {
+      /*
+        New file uploaded
+        -> replace old image
+        -> automatically approved
+      */
+
+      updateData.image = `/uploads/visas/${req.file.filename}`;
+
+      updateData.status = "approved";
+    }
+
+    // ===================================================
+    // IMAGE SENT WITHOUT FILE
+    // ===================================================
+    else if (req.body.image !== undefined) {
+      updateData.image = req.body.image;
+
+      /*
+        Explicitly clearing image
+        -> pending
+      */
+
+      if (!req.body.image) {
+        updateData.status = "pending";
+      } else {
+        /*
+        Image exists
+        -> approved
+      */
+        updateData.status = "approved";
+      }
+    }
+
+    // ===================================================
+    // NOTE
+    // ===================================================
+
+    if (req.body.note !== undefined) {
+      let note = req.body.note;
+
+      if (!Array.isArray(note)) {
+        note = [note];
+      }
+
+      updateData.note = note;
+    }
+
+    // ===================================================
+    // UPDATE DATABASE
+    // ===================================================
+
+    const visa = await Visa.findByIdAndUpdate(req.params.id, updateData, {
+      returnDocument: "after",
       runValidators: true,
     });
 
@@ -118,17 +316,47 @@ exports.updateVisa = async (req, res) => {
       });
     }
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    // ===================================================
+    // CUSTOMER
+    // ===================================================
 
-    await AuditLog.create({
-      userId: req.user?._id || null,
-      action: "update",
-      module: "Visas",
-      targetId: visa._id,
-      description: `Updated visa ${visa._id}`,
+    const customer = await Customer.findById(visa.customerId);
+
+    // ===================================================
+    // CUSTOMER NAME
+    // ===================================================
+
+    const customerName = customer
+      ? `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim() ||
+        `${customer.arFirstName || ""} ${customer.arLastName || ""}`.trim()
+      : "";
+
+    // ===================================================
+    // AUDIT
+    // =====================================================
+
+    // UPDATE
+    await logAudit({
+      action: "UPDATE",
+
+      entity: "Visa",
+
+      entityId: visa._id,
+
+      userId: req.user.id,
+
+      description: customerName
+        ? `تم تحديث تأشيرة المعتمر ${customerName}.`
+        : "تم تحديث تأشيرة المعتمر.",
+
+      oldData,
+
+      newData: visa.toObject(),
     });
+
+    // ===================================================
+    // RESPONSE
+    // ===================================================
 
     res.json(visa);
   } catch (error) {
@@ -140,11 +368,17 @@ exports.updateVisa = async (req, res) => {
   }
 };
 
-// DELETE
+// =====================================================
+// DELETE VISA
+// =====================================================
 
 exports.deleteVisa = async (req, res) => {
   try {
-    const visa = await Visa.findByIdAndDelete(req.params.id);
+    // ===================================================
+    // FIND VISA
+    // ===================================================
+
+    const visa = await Visa.findById(req.params.id);
 
     if (!visa) {
       return res.status(404).json({
@@ -152,17 +386,59 @@ exports.deleteVisa = async (req, res) => {
       });
     }
 
-    // =================================================
-    // AUDIT LOG
-    // =================================================
+    const oldData = visa.toObject();
 
-    await AuditLog.create({
-      userId: req.user?._id || null,
-      action: "delete",
-      module: "Visas",
-      targetId: visa._id,
-      description: `Deleted visa ${visa._id}`,
+    // ===================================================
+    // CUSTOMER
+    // ===================================================
+
+    const customer = await Customer.findById(visa.customerId);
+
+    const customerName = customer
+      ? `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim() ||
+        `${customer.arFirstName || ""} ${customer.arLastName || ""}`.trim()
+      : "";
+
+    // ===================================================
+    // DELETE VISA
+    // ===================================================
+
+    await Visa.findByIdAndDelete(req.params.id);
+
+    // ===================================================
+    // REMOVE VISA FROM CUSTOMER
+    // ===================================================
+
+    await Customer.findByIdAndUpdate(visa.customerId, {
+      visaId: null,
     });
+
+    // ===================================================
+    // AUDIT
+    // ===================================================
+
+    // DELETE
+    await logAudit({
+      action: "DELETE",
+
+      entity: "Visa",
+
+      entityId: visa._id,
+
+      userId: req.user.id,
+
+      description: customerName
+        ? `تم حذف تأشيرة المعتمر ${customerName}.`
+        : "تم حذف تأشيرة المعتمر.",
+
+      oldData,
+
+      newData: null,
+    });
+
+    // ===================================================
+    // RESPONSE
+    // ===================================================
 
     res.json({
       message: "Visa deleted",

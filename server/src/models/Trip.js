@@ -24,38 +24,89 @@ const tripSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // =====================================================
+    // AIRLINE
+    // =====================================================
+
     airline: {
       type: String,
-      enum: ["Flynas", "SV", "AT", "TK"],
-    },
-
-    departureAirport: {
-      type: String,
       trim: true,
     },
 
-    arrivalAirport: {
-      type: String,
-      trim: true,
+    // =====================================================
+    // ROUTE
+    // =====================================================
+
+    route: {
+      outbound: [
+        {
+          pnr: {
+            type: String,
+            trim: true,
+          },
+
+          date: {
+            type: Date,
+          },
+
+          from: {
+            type: String,
+            trim: true,
+          },
+
+          to: {
+            type: String,
+            trim: true,
+          },
+
+          departureTime: {
+            type: String,
+            trim: true,
+          },
+
+          arrivalTime: {
+            type: String,
+            trim: true,
+          },
+        },
+      ],
+
+      inbound: [
+        {
+          pnr: {
+            type: String,
+            trim: true,
+          },
+
+          date: {
+            type: Date,
+          },
+
+          from: {
+            type: String,
+            trim: true,
+          },
+
+          to: {
+            type: String,
+            trim: true,
+          },
+
+          departureTime: {
+            type: String,
+            trim: true,
+          },
+
+          arrivalTime: {
+            type: String,
+            trim: true,
+          },
+        },
+      ],
     },
 
     notes: {
-      type: String,
-      default: "",
-      trim: true,
-    },
-
-    // =====================================================
-    // HOTELS ASSIGNED TO THIS TRIP
-    // =====================================================
-
-    hotelIds: {
-      type: [
-        {
-          type: mongoose.Schema.Types.ObjectId,
-          ref: "Hotel",
-        },
-      ],
+      type: [String],
       default: [],
     },
   },
@@ -63,25 +114,5 @@ const tripSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
-
-// =====================================================
-// PREVENT DUPLICATE HOTEL IDS
-// =====================================================
-
-tripSchema.pre("save", function (next) {
-  if (Array.isArray(this.hotelIds)) {
-    const uniqueIds = new Map();
-
-    this.hotelIds.forEach((hotelId) => {
-      if (hotelId) {
-        uniqueIds.set(hotelId.toString(), hotelId);
-      }
-    });
-
-    this.hotelIds = Array.from(uniqueIds.values());
-  }
-
-  next();
-});
 
 module.exports = mongoose.model("Trip", tripSchema);
