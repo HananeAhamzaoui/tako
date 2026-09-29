@@ -35,6 +35,8 @@ export default function ProgramCard({
   onDelete,
   onPreview,
   canManage = true,
+  canEdit = true,
+  canDelete = true,
 }) {
   const typeClass = typeStyles[program?.type] || "bg-gray-100 text-gray-600";
 
@@ -51,7 +53,7 @@ export default function ProgramCard({
           imageUrl ? "cursor-pointer" : ""
         }`}
         onClick={() => {
-          if (imageUrl) {
+          if (imageUrl && onPreview) {
             onPreview(imageUrl);
           }
         }}
@@ -127,23 +129,31 @@ export default function ProgramCard({
             ACTIONS
         ================================================= */}
 
-        {canManage && (
+        {canManage && (canEdit || canDelete) && (
           <div className="mt-5 flex gap-2 border-t border-gray-100 pt-4">
-            <button
-              type="button"
-              onClick={() => onEdit(program)}
-              className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
-            >
-              تعديل
-            </button>
+            {/* EDIT */}
 
-            <button
-              type="button"
-              onClick={() => onDelete(program)}
-              className="rounded-xl border border-red-100 px-4 py-2.5 text-xs font-semibold text-red-500 transition hover:bg-red-50"
-            >
-              حذف
-            </button>
+            {canEdit && onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(program)}
+                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
+              >
+                تعديل
+              </button>
+            )}
+
+            {/* DELETE */}
+
+            {canDelete && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(program)}
+                className="rounded-xl border border-red-100 px-4 py-2.5 text-xs font-semibold text-red-500 transition hover:bg-red-50"
+              >
+                حذف
+              </button>
+            )}
           </div>
         )}
       </div>

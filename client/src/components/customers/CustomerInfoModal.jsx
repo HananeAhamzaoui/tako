@@ -1,12 +1,17 @@
+import { createPortal } from "react-dom";
+
 import {
   X,
   UserRound,
-  UsersRound,
-  WalletCards,
-  FileText,
   Plane,
-  StickyNote,
   BedDouble,
+  WalletCards,
+  ShieldCheck,
+  FileText,
+  StickyNote,
+  CheckCircle2,
+  CircleAlert,
+  UserCircle,
 } from "lucide-react";
 
 export default function CustomerInfoModal({ customer, close }) {
@@ -15,7 +20,7 @@ export default function CustomerInfoModal({ customer, close }) {
   }
 
   // =====================================================
-  // CUSTOMER NAME
+  // CUSTOMER NAMES
   // =====================================================
 
   const fullArabicName = `${customer.arFirstName || ""} ${
@@ -27,7 +32,7 @@ export default function CustomerInfoModal({ customer, close }) {
   }`.trim();
 
   // =====================================================
-  // TRIP
+  // POPULATED DATA
   // =====================================================
 
   const trip =
@@ -35,46 +40,31 @@ export default function CustomerInfoModal({ customer, close }) {
       ? customer.tripId
       : null;
 
-  // =====================================================
-  // ROOM
-  // =====================================================
-
   const room =
     customer.roomId && typeof customer.roomId === "object"
       ? customer.roomId
       : null;
 
-  // =====================================================
-  // ACCOUNT
-  // =====================================================
+  const hotel =
+    room?.hotelId && typeof room.hotelId === "object"
+      ? room.hotelId
+      : null;
 
   const account =
     customer.accountId && typeof customer.accountId === "object"
       ? customer.accountId
       : null;
 
-  // =====================================================
-  // SOURCE
-  // customer → account → source
-  // =====================================================
-
+  // sourceId belongs directly to CUSTOMER
   const source =
-    account?.sourceId && typeof account.sourceId === "object"
-      ? account.sourceId
+    customer.sourceId && typeof customer.sourceId === "object"
+      ? customer.sourceId
       : null;
-
-  // =====================================================
-  // PROGRAM
-  // =====================================================
 
   const program =
     customer.programId && typeof customer.programId === "object"
       ? customer.programId
       : null;
-
-  // =====================================================
-  // PASSPORT
-  // =====================================================
 
   const passport =
     customer.passportId && typeof customer.passportId === "object"
@@ -82,31 +72,13 @@ export default function CustomerInfoModal({ customer, close }) {
       : null;
 
   // =====================================================
-  // VISA
-  // =====================================================
-
-  const visa =
-    customer.visaId && typeof customer.visaId === "object"
-      ? customer.visaId
-      : null;
-
-  // =====================================================
-  // TICKET
-  // =====================================================
-
-  const ticket =
-    customer.ticketId && typeof customer.ticketId === "object"
-      ? customer.ticketId
-      : null;
-
-  // =====================================================
-  // CONFIRMED
+  // STATUS
   // =====================================================
 
   const isConfirmed = Boolean(customer.confirmed);
 
   // =====================================================
-  // DATE FORMAT
+  // HELPERS
   // =====================================================
 
   const formatDate = (value) => {
@@ -123,20 +95,92 @@ export default function CustomerInfoModal({ customer, close }) {
     return date.toLocaleDateString("fr-MA");
   };
 
+  const formatDateTime = (value) => {
+    if (!value) {
+      return "-";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return value;
+    }
+
+    return date.toLocaleString("fr-MA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const formatPrice = (value) => {
+    if (value === undefined || value === null || value === "") {
+      return "-";
+    }
+
+    const number = Number(value);
+
+    if (Number.isNaN(number)) {
+      return value;
+    }
+
+    return `${number.toLocaleString("fr-MA")} DH`;
+  };
+
   // =====================================================
   // ACCOUNT TYPE
   // =====================================================
 
   const getAccountType = (type) => {
-    if (type === "solo") {
-      return "فردي";
-    }
-
     if (type === "family") {
       return "عائلي";
     }
 
+    if (type === "solo") {
+      return "فردي";
+    }
+
     return "-";
+  };
+
+  // =====================================================
+  // ROOM TYPE
+  // =====================================================
+
+  const getRoomType = (type) => {
+    return type || "-";
+  };
+
+  // =====================================================
+  // ROOM CAPACITY
+  // =====================================================
+
+  const getRoomCapacity = (capacity) => {
+    if (
+      capacity === undefined ||
+      capacity === null ||
+      capacity === ""
+    ) {
+      return "-";
+    }
+
+    const number = Number(capacity);
+
+    if (Number.isNaN(number)) {
+      return capacity;
+    }
+
+    const labels = {
+      1: "فردية",
+      2: "ثنائية",
+      3: "ثلاثية",
+      4: "رباعية",
+      5: "خماسية",
+    };
+
+    return labels[number] || `${number} أفراد`;
   };
 
   // =====================================================
@@ -154,15 +198,19 @@ export default function CustomerInfoModal({ customer, close }) {
       return responsible;
     }
 
-    const firstName = responsible.arFirstName || responsible.frFirstName || "";
+    const arabicName = `${responsible.arFirstName || ""} ${
+      responsible.arLastName || ""
+    }`.trim();
 
-    const lastName = responsible.arLastName || responsible.frLastName || "";
+    const frenchName = `${responsible.frFirstName || ""} ${
+      responsible.frLastName || ""
+    }`.trim();
 
-    return `${firstName} ${lastName}`.trim() || "-";
+    return arabicName || frenchName || "-";
   };
 
   // =====================================================
-  // SOURCE NAME
+  // SOURCE
   // =====================================================
 
   const getSourceName = () => {
@@ -170,265 +218,602 @@ export default function CustomerInfoModal({ customer, close }) {
       return "-";
     }
 
-    // Normal Source structure
     if (source.name) {
       return source.name;
     }
 
-    // Fallback if source uses Arabic/French first/last names
-    const firstName = source.arFirstName || source.frFirstName || "";
+    const arabicName = `${source.arFirstName || ""} ${
+      source.arLastName || ""
+    }`.trim();
 
-    const lastName = source.arLastName || source.frLastName || "";
+    const frenchName = `${source.frFirstName || ""} ${
+      source.frLastName || ""
+    }`.trim();
 
-    return `${firstName} ${lastName}`.trim() || "-";
+    return arabicName || frenchName || "-";
+  };
+
+  const getSourceType = (type) => {
+    if (type === "person") {
+      return "شخص";
+    }
+
+    if (type === "agency") {
+      return "وكالة";
+    }
+
+    return type || "-";
   };
 
   // =====================================================
-  // INFO ITEM
+  // PROGRAM NAME
   // =====================================================
 
-  const InfoItem = ({ label, value, dir }) => (
-    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-      <p className="text-[9px] font-medium text-slate-400">{label}</p>
+  const getProgramName = () => {
+    if (!program) {
+      return "-";
+    }
+
+    return program.name || program.title || program.number || "-";
+  };
+
+  // =====================================================
+  // CREATOR
+  // =====================================================
+
+  const createdBy =
+    typeof customer.createdBy === "object"
+      ? customer.createdBy
+      : null;
+
+  const createdByName =
+    createdBy?.username ||
+    createdBy?.name ||
+    (typeof customer.createdBy === "string"
+      ? customer.createdBy
+      : "-");
+
+  // =====================================================
+  // NOTES
+  // =====================================================
+
+  const notes = Array.isArray(customer.note)
+    ? customer.note.filter(Boolean)
+    : customer.note
+      ? [customer.note]
+      : [];
+
+  // =====================================================
+  // REUSABLE COMPONENTS
+  // =====================================================
+
+  const InfoItem = ({
+    label,
+    value,
+    dir,
+    valueClassName = "",
+  }) => (
+    <div
+      className="
+        rounded-xl
+        border
+        border-slate-200
+        bg-slate-50
+        px-3.5
+        py-3
+      "
+    >
+      <p className="text-[10px] font-semibold text-slate-400">
+        {label}
+      </p>
 
       <p
         dir={dir}
-        className="mt-1 break-words text-xs font-bold text-slate-700"
+        className={`
+          mt-1.5
+          break-words
+          text-sm
+          font-extrabold
+          text-slate-700
+          ${valueClassName}
+        `}
       >
         {value || "-"}
       </p>
     </div>
   );
 
-  // =====================================================
-  // SECTION
-  // =====================================================
-
-  const Section = ({ icon: Icon, title, children }) => (
-    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+  const Section = ({
+    icon: Icon,
+    title,
+    children,
+  }) => (
+    <section
+      className="
+        overflow-hidden
+        rounded-2xl
+        border
+        border-slate-200
+        bg-white
+      "
+    >
+      <div
+        className="
+          flex
+          items-center
+          gap-3
+          border-b
+          border-slate-100
+          bg-slate-50/60
+          px-5
+          py-3.5
+        "
+      >
+        <div
+          className="
+            flex
+            h-9
+            w-9
+            shrink-0
+            items-center
+            justify-center
+            rounded-xl
+            bg-blue-50
+            text-blue-600
+          "
+        >
           <Icon size={17} />
         </div>
 
-        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
+        <h3 className="text-sm font-extrabold text-slate-800">
+          {title}
+        </h3>
       </div>
 
-      {children}
+      <div className="p-4">
+        {children}
+      </div>
     </section>
+  );
+
+  const Requirement = ({
+    label,
+    required,
+  }) => (
+    <div
+      className={`
+        flex
+        items-center
+        justify-between
+        rounded-xl
+        border
+        px-4
+        py-3
+        ${
+          required
+            ? "border-emerald-100 bg-emerald-50/60"
+            : "border-slate-200 bg-slate-50"
+        }
+      `}
+    >
+      <span className="text-xs font-extrabold text-slate-700">
+        {label}
+      </span>
+
+      <span
+        className={`
+          inline-flex
+          items-center
+          gap-1.5
+          rounded-full
+          px-2.5
+          py-1
+          text-[10px]
+          font-extrabold
+          ${
+            required
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-slate-200 text-slate-500"
+          }
+        `}
+      >
+        {required ? (
+          <CheckCircle2 size={12} strokeWidth={2.5} />
+        ) : (
+          <CircleAlert size={12} strokeWidth={2.5} />
+        )}
+
+        {required ? "مطلوبة" : "غير مطلوبة"}
+      </span>
+    </div>
   );
 
   // =====================================================
   // RETURN
   // =====================================================
 
-  return (
+  return createPortal(
     <div
       dir="rtl"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+      className="
+        fixed
+        inset-0
+        z-[9999]
+        flex
+        items-center
+        justify-center
+        bg-slate-950/40
+        p-4
+        backdrop-blur-sm
+      "
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          close();
+        }
+      }}
     >
-      <div className="relative flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)]">
-        {/* =================================================
-            TOP ACCENT
-        ================================================= */}
-
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-blue-600 via-blue-500 to-orange-400" />
-
-        {/* =================================================
+      <div
+        className="
+          flex
+          max-h-[95vh]
+          w-full
+          max-w-4xl
+          flex-col
+          overflow-hidden
+          rounded-3xl
+          bg-white
+          shadow-2xl
+        "
+      >
+        {/* =====================================================
             HEADER
-        ================================================= */}
+        ===================================================== */}
 
-        <div className="shrink-0 border-b border-slate-100 bg-white px-5 py-5 sm:px-7">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              {/* AVATAR */}
+        <div className="shrink-0 border-b border-slate-100 bg-white">
+          <div className="h-1.5 bg-gradient-to-l from-blue-600 via-blue-500 to-orange-400" />
 
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-100">
-                <UserRound size={22} />
+          <div className="px-6 py-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div
+                  className="
+                    flex
+                    h-11
+                    w-11
+                    shrink-0
+                    items-center
+                    justify-center
+                    rounded-2xl
+                    bg-blue-600
+                    text-white
+                    shadow-lg
+                    shadow-blue-100
+                  "
+                >
+                  <UserRound size={21} />
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      {fullArabicName || fullFrenchName || "معتمر بدون اسم"}
+                    </h2>
+
+                    <span
+                      className={`
+                        inline-flex
+                        items-center
+                        gap-1.5
+                        rounded-full
+                        px-2.5
+                        py-1
+                        text-[10px]
+                        font-extrabold
+                        ${
+                          isConfirmed
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }
+                      `}
+                    >
+                      {isConfirmed ? (
+                        <CheckCircle2 size={11} />
+                      ) : (
+                        <CircleAlert size={11} />
+                      )}
+
+                      {isConfirmed ? "مؤكد" : "بانتظار التأكيد"}
+                    </span>
+                  </div>
+
+                  {fullFrenchName && fullArabicName && (
+                    <p
+                      dir="ltr"
+                      className="
+                        mt-0.5
+                        truncate
+                        text-xs
+                        font-semibold
+                        text-slate-400
+                      "
+                    >
+                      {fullFrenchName}
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* NAME */}
-
-              <div className="min-w-0">
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  معلومات المعتمر
-                </h2>
-
-                <p className="mt-1 truncate text-xs text-slate-400">
-                  {fullArabicName || fullFrenchName || "معتمر بدون اسم"}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={close}
+                className="
+                  flex
+                  h-9
+                  w-9
+                  shrink-0
+                  items-center
+                  justify-center
+                  rounded-xl
+                  border
+                  border-slate-200
+                  bg-slate-50
+                  text-slate-500
+                  transition
+                  hover:border-red-100
+                  hover:bg-red-50
+                  hover:text-red-500
+                "
+                title="إغلاق"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            {/* CLOSE */}
+            {/* SYSTEM INFO AT TOP */}
 
-            <button
-              type="button"
-              onClick={close}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-red-100 hover:bg-red-50 hover:text-red-500"
+            <div
+              className="
+                mt-4
+                grid
+                grid-cols-1
+                gap-2
+                sm:grid-cols-3
+              "
             >
-              <X size={19} />
-            </button>
+              <div
+                className="
+                  flex
+                  items-center
+                  gap-2
+                  rounded-xl
+                  bg-slate-50
+                  px-3
+                  py-2
+                "
+              >
+                <ShieldCheck size={14} className="shrink-0 text-blue-500" />
+
+                <div className="min-w-0">
+                  <p className="text-[9px] font-semibold text-slate-400">
+                    أنشأه
+                  </p>
+
+                  <p className="truncate text-[11px] font-extrabold text-slate-700">
+                    {createdByName}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="
+                  flex
+                  items-center
+                  gap-2
+                  rounded-xl
+                  bg-slate-50
+                  px-3
+                  py-2
+                "
+              >
+                <FileText size={14} className="shrink-0 text-slate-400" />
+
+                <div className="min-w-0">
+                  <p className="text-[9px] font-semibold text-slate-400">
+                    تاريخ الإنشاء
+                  </p>
+
+                  <p
+                    dir="ltr"
+                    className="
+                      truncate
+                      text-[11px]
+                      font-extrabold
+                      text-slate-700
+                    "
+                  >
+                    {formatDateTime(customer.createdAt)}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="
+                  flex
+                  items-center
+                  gap-2
+                  rounded-xl
+                  bg-slate-50
+                  px-3
+                  py-2
+                "
+              >
+                <FileText size={14} className="shrink-0 text-slate-400" />
+
+                <div className="min-w-0">
+                  <p className="text-[9px] font-semibold text-slate-400">
+                    آخر تعديل
+                  </p>
+
+                  <p
+                    dir="ltr"
+                    className="
+                      truncate
+                      text-[11px]
+                      font-extrabold
+                      text-slate-700
+                    "
+                  >
+                    {formatDateTime(customer.updatedAt)}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* =================================================
+        {/* =====================================================
             BODY
-        ================================================= */}
+        ===================================================== */}
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8fafc] px-5 py-6 sm:px-7">
-          <div className="space-y-5">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="space-y-4 p-5">
             {/* =================================================
-                CUSTOMER
+                CUSTOMER INFORMATION
             ================================================= */}
 
             <Section icon={UserRound} title="بيانات المعتمر">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <InfoItem label="الاسم بالعربية" value={customer.arFirstName} />
+              <div className="space-y-3">
+                {/* ROW 1 - ARABIC NAME */}
 
-                <InfoItem label="النسب بالعربية" value={customer.arLastName} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InfoItem
+                    label="الاسم بالعربية"
+                    value={customer.arFirstName}
+                  />
 
-                <InfoItem
-                  label="Prénom"
-                  value={customer.frFirstName}
-                  dir="ltr"
-                />
+                  <InfoItem
+                    label="النسب بالعربية"
+                    value={customer.arLastName}
+                  />
+                </div>
 
-                <InfoItem label="Nom" value={customer.frLastName} dir="ltr" />
+                {/* ROW 2 - FRENCH NAME */}
 
-                <InfoItem
-                  label="حالة الحجز"
-                  value={isConfirmed ? "مؤكد" : "غير مؤكد"}
-                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InfoItem
+                    label="Prénom"
+                    value={customer.frFirstName}
+                    dir="ltr"
+                  />
 
-                <InfoItem label="الملاحظة" value={customer.note} />
+                  <InfoItem label="Nom" value={customer.frLastName} dir="ltr" />
+                </div>
+
+                {/* ROW 3 - PASSPORT */}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InfoItem
+                    label="رقم الجواز"
+                    value={passport?.number}
+                    dir="ltr"
+                  />
+
+                  <InfoItem
+                    label="تاريخ انتهاء الجواز"
+                    value={formatDate(passport?.expiryDate)}
+                    dir="ltr"
+                  />
+                </div>
+
+                {/* ROW 4 - ACCOUNT */}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <InfoItem
+                    label="المسؤول عن الحساب"
+                    value={getResponsibleName()}
+                  />
+
+                  <InfoItem
+                    label="نوع الحساب"
+                    value={getAccountType(account?.type)}
+                  />
+
+                  <InfoItem
+                    label="هاتف الحساب"
+                    value={account?.phone}
+                    dir="ltr"
+                  />
+                </div>
+
+                {/* ROW 5 - SOURCE */}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <InfoItem label="المصدر" value={getSourceName()} />
+
+                  <InfoItem
+                    label="نوع المصدر"
+                    value={getSourceType(source?.type)}
+                  />
+
+                  <InfoItem
+                    label="هاتف المصدر"
+                    value={source?.phone}
+                    dir="ltr"
+                  />
+                </div>
               </div>
             </Section>
 
             {/* =================================================
-                TRIP / ROOM
+                TRIP / HOTEL / ROOM
             ================================================= */}
 
-            <Section icon={BedDouble} title="الرحلة والغرفة">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <InfoItem
-                  label="الرحلة"
-                  value={
-                    trip
-                      ? trip.name || trip.title || trip.number || trip._id
-                      : "-"
-                  }
-                />
+            <Section icon={Plane} title="الرحلة والسكن">
+              <div className="space-y-3">
+                {/* ROW 1 */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <InfoItem
+                    label="اسم الرحلة"
+                    value={trip?.name || trip?.title || trip?.number || "-"}
+                  />
 
-                <InfoItem
-                  label="الغرفة"
-                  value={room?.number || room?.name || room?._id}
-                />
+                  <InfoItem label="الفندق" value={hotel?.name || "-"} />
 
-                <InfoItem label="نوع الغرفة" value={room?.type} />
+                  <InfoItem label="مدينة الفندق" value={hotel?.city || "-"} />
+                </div>
 
-                <InfoItem label="سعة الغرفة" value={room?.capacity} />
+                {/* ROW 2 */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <InfoItem label="رقم الغرفة" value={room?.number || "-"} />
+
+                  <InfoItem label="نوع الغرفة" value={room?.type || "-"} />
+
+                  <InfoItem
+                    label="سعة الغرفة"
+                    value={getRoomCapacity(room?.capacity)}
+                  />
+                </div>
               </div>
             </Section>
 
             {/* =================================================
-                ACCOUNT
-            ================================================= */}
-
-            <Section icon={UsersRound} title="الحساب">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {/* ACCOUNT TYPE */}
-
-                <InfoItem
-                  label="نوع الحساب"
-                  value={getAccountType(account?.type)}
-                />
-
-                {/* PHONE */}
-
-                <InfoItem label="الهاتف" value={account?.phone} dir="ltr" />
-
-                {/* RESPONSIBLE */}
-
-                <InfoItem label="المسؤول" value={getResponsibleName()} />
-
-                {/* SOURCE */}
-
-                <InfoItem label="مصدر المعتمر" value={getSourceName()} />
-
-                {/* ACCOUNT NOTE */}
-
-                <InfoItem label="ملاحظة الحساب" value={account?.note} />
-              </div>
-            </Section>
-
-            {/* =================================================
-                PROGRAM
+                PROGRAM / PRICES
             ================================================= */}
 
             <Section icon={WalletCards} title="البرنامج والأسعار">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <InfoItem
-                  label="البرنامج"
-                  value={
-                    program
-                      ? program.name ||
-                        program.title ||
-                        program.number ||
-                        program._id
-                      : "-"
-                  }
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <InfoItem label="اسم البرنامج" value={getProgramName()} />
+
+                <InfoItem label="نوع البرنامج" value={program?.type} />
 
                 <InfoItem
                   label="سعر البرنامج"
-                  value={
-                    customer.programPrice !== undefined &&
-                    customer.programPrice !== null &&
-                    customer.programPrice !== ""
-                      ? `${Number(customer.programPrice).toLocaleString(
-                          "fr-MA",
-                        )} DH`
-                      : "-"
-                  }
+                  value={formatPrice(customer.programPrice)}
                 />
 
                 <InfoItem
                   label="السعر المتفق عليه"
-                  value={
-                    customer.agreedPrice !== undefined &&
-                    customer.agreedPrice !== null &&
-                    customer.agreedPrice !== ""
-                      ? `${Number(customer.agreedPrice).toLocaleString(
-                          "fr-MA",
-                        )} DH`
-                      : "-"
-                  }
-                />
-              </div>
-            </Section>
-
-            {/* =================================================
-                PASSPORT
-            ================================================= */}
-
-            <Section icon={FileText} title="الجواز">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <InfoItem
-                  label="رقم الجواز"
-                  value={passport?.number}
-                  dir="ltr"
-                />
-
-                <InfoItem
-                  label="تاريخ انتهاء الجواز"
-                  value={formatDate(passport?.expiryDate)}
-                  dir="ltr"
-                />
-
-                <InfoItem
-                  label="صورة الجواز"
-                  value={passport?.image ? "موجودة" : "غير موجودة"}
+                  value={formatPrice(customer.agreedPrice)}
                 />
               </div>
             </Section>
@@ -438,71 +823,170 @@ export default function CustomerInfoModal({ customer, close }) {
             ================================================= */}
 
             <Section icon={Plane} title="متطلبات الرحلة">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <InfoItem
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Requirement
                   label="التأشيرة"
-                  value={customer.visaRequired ? "مطلوبة" : "غير مطلوبة"}
+                  required={Boolean(customer.visaRequired)}
                 />
 
-                <InfoItem
+                <Requirement
                   label="التذكرة"
-                  value={customer.ticketRequired ? "مطلوبة" : "غير مطلوبة"}
+                  required={Boolean(customer.ticketRequired)}
                 />
 
-                <InfoItem
-                  label="حالة التأشيرة"
-                  value={visa ? "موجودة" : "غير موجودة"}
-                />
-
-                <InfoItem
-                  label="حالة التذكرة"
-                  value={ticket ? "موجودة" : "غير موجودة"}
+                <Requirement
+                  label="السكن"
+                  required={Boolean(customer.needsHousing)}
                 />
               </div>
             </Section>
 
             {/* =================================================
-                NOTE
+                NOTES - LAST
             ================================================= */}
 
-            {customer.note && (
-              <section className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-                <div className="flex items-start gap-3">
-                  <StickyNote
-                    size={18}
-                    className="mt-0.5 shrink-0 text-amber-500"
-                  />
+            <section
+              className="
+                overflow-hidden
+                rounded-2xl
+                border
+                border-amber-100
+                bg-amber-50/70
+              "
+            >
+              <div
+                className="
+                  flex
+                  items-center
+                  gap-3
+                  border-b
+                  border-amber-100
+                  px-5
+                  py-3.5
+                "
+              >
+                <div
+                  className="
+                    flex
+                    h-9
+                    w-9
+                    items-center
+                    justify-center
+                    rounded-xl
+                    bg-amber-100
+                    text-amber-600
+                  "
+                >
+                  <StickyNote size={17} />
+                </div>
 
-                  <div>
-                    <p className="text-xs font-bold text-amber-800">
-                      ملاحظة المعتمر
-                    </p>
+                <div>
+                  <h3 className="text-sm font-extrabold text-amber-900">
+                    الملاحظات
+                  </h3>
 
-                    <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-amber-700">
-                      {customer.note}
+                  <p className="mt-0.5 text-[10px] font-medium text-amber-600">
+                    ملاحظات المعتمر
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4">
+                {notes.length > 0 ? (
+                  <div className="space-y-2">
+                    {notes.map((note, index) => (
+                      <div
+                        key={`customer-note-${index}`}
+                        className="
+                          rounded-xl
+                          border
+                          border-amber-100
+                          bg-white
+                          px-4
+                          py-3
+                        "
+                      >
+                        <p className="whitespace-pre-wrap text-xs font-semibold leading-6 text-slate-700">
+                          {note}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className="
+                      flex
+                      items-center
+                      justify-center
+                      rounded-xl
+                      border
+                      border-dashed
+                      border-amber-200
+                      bg-white/60
+                      px-4
+                      py-6
+                    "
+                  >
+                    <p className="text-xs font-semibold text-amber-500">
+                      لا توجد ملاحظات
                     </p>
                   </div>
-                </div>
-              </section>
-            )}
+                )}
+              </div>
+            </section>
           </div>
         </div>
 
-        {/* =================================================
+        {/* =====================================================
             FOOTER
-        ================================================= */}
+        ===================================================== */}
 
-        <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-4 sm:px-7">
-          <button
-            type="button"
-            onClick={close}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 text-xs font-bold text-white transition hover:bg-slate-800"
-          >
-            <X size={16} />
-            إغلاق
-          </button>
+        <div
+          className="
+            shrink-0
+            border-t
+            border-slate-100
+            bg-white
+            px-5
+            py-3.5
+          "
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="hidden items-center gap-2 sm:flex">
+              <UserCircle size={15} className="text-slate-400" />
+
+              <span className="text-[10px] font-semibold text-slate-400">
+                {fullArabicName || fullFrenchName || "معتمر"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={close}
+              className="
+                flex
+                h-10
+                items-center
+                justify-center
+                gap-2
+                rounded-xl
+                bg-slate-900
+                px-7
+                text-xs
+                font-extrabold
+                text-white
+                transition
+                hover:bg-slate-800
+                active:scale-[0.98]
+              "
+            >
+              <X size={15} />
+              إغلاق
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

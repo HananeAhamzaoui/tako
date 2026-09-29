@@ -18,3 +18,7 @@ select {
 .input {
   @apply border border-gray-300 rounded px-3 py-2 w-full outline-none;
 }
+
+.swal2-container {
+  z-index: 99999 !important;
+}

@@ -1,12 +1,12 @@
-import { LayoutGrid, List } from "lucide-react";
-
-import TripSelect from "./TripSelect";
+import { Armchair, LayoutGrid, List } from "lucide-react";
+import TripSelect from "../TripSelect";
 
 export default function CustomersHeader({
   tripId,
   onTripChange,
   viewMode,
   onViewChange,
+  onReserve,
 }) {
   return (
     <div
@@ -39,70 +39,106 @@ export default function CustomersHeader({
       </div>
 
       {/* =================================================
-          VIEW SWITCHER
+          ACTIONS
       ================================================= */}
 
-      <div
-        className="
-          flex shrink-0
-          items-center
-          rounded-xl
-          border border-slate-200
-          bg-slate-50
-          p-1
-        "
-      >
-        {/* CARDS */}
+      <div className="flex shrink-0 items-center gap-2">
+        {/* =================================================
+            RESERVE SEATS
+        ================================================= */}
 
         <button
           type="button"
-          onClick={() => onViewChange("cards")}
-          title="عرض البطاقات"
-          className={`
+          onClick={onReserve}
+          disabled={!tripId}
+          title={tripId ? "حجز مقاعد" : "اختر رحلة أولاً"}
+          className="
             flex h-9
             items-center gap-1.5
             rounded-lg
+            bg-blue-600
             px-3
             text-[10px]
             font-bold
+            text-white
+            shadow-sm
             transition-all
-            ${
-              viewMode === "cards"
-                ? "bg-white text-blue-600 shadow-sm"
-                : "text-slate-400 hover:text-slate-600"
-            }
-          `}
+            hover:bg-blue-700
+            disabled:cursor-not-allowed
+            disabled:opacity-40
+          "
         >
-          <LayoutGrid size={14} />
+          <Armchair size={14} />
 
-          <span>بطاقات</span>
+          <span>حجز مقاعد</span>
         </button>
 
-        {/* TABLE */}
+        {/* =================================================
+            VIEW SWITCHER
+        ================================================= */}
 
-        <button
-          type="button"
-          onClick={() => onViewChange("table")}
-          title="عرض الجدول"
-          className={`
-            flex h-9
-            items-center gap-1.5
-            rounded-lg
-            px-3
-            text-[10px]
-            font-bold
-            transition-all
-            ${
-              viewMode === "table"
-                ? "bg-white text-blue-600 shadow-sm"
-                : "text-slate-400 hover:text-slate-600"
-            }
-          `}
+        <div
+          className="
+            flex
+            items-center
+            rounded-xl
+            border border-slate-200
+            bg-slate-50
+            p-1
+          "
         >
-          <List size={14} />
+          {/* CARDS */}
 
-          <span>جدول</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onViewChange("cards")}
+            title="عرض البطاقات"
+            className={`
+              flex h-9
+              items-center gap-1.5
+              rounded-lg
+              px-3
+              text-[10px]
+              font-bold
+              transition-all
+              ${
+                viewMode === "cards"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-400 hover:text-slate-600"
+              }
+            `}
+          >
+            <LayoutGrid size={14} />
+
+            <span>بطاقات</span>
+          </button>
+
+          {/* TABLE */}
+
+          <button
+            type="button"
+            onClick={() => onViewChange("table")}
+            title="عرض الجدول"
+            className={`
+              flex h-9
+              items-center gap-1.5
+              rounded-lg
+              px-3
+              text-[10px]
+              font-bold
+              transition-all
+              ${
+                viewMode === "table"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-400 hover:text-slate-600"
+              }
+            `}
+          >
+            <List size={14} />
+
+            <span>جدول</span>
+          </button>
+        </div>
       </div>
     </div>
   );

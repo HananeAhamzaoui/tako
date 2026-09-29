@@ -50,7 +50,7 @@ export default function AuditLogFilters({
       >
         <option value="">جميع العناصر</option>
 
-        <option value="Customer">العملاء</option>
+        <option value="Customer">المعتمرين</option>
         <option value="Account">الحسابات</option>
         <option value="Program">البرامج</option>
         <option value="Trip">الرحلات</option>
@@ -61,7 +61,7 @@ export default function AuditLogFilters({
         <option value="Ticket">التذاكر</option>
         <option value="Payment">المدفوعات</option>
         <option value="Receipt">الإيصالات</option>
-        <option value="Source">المصادر</option>
+        <option value="Source">العملاء</option>
         <option value="User">المستخدمون</option>
       </select>
 

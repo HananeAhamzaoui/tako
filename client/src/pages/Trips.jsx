@@ -72,6 +72,34 @@ export default function Trips() {
   const { id: tripId } = useParams();
 
   // =====================================================
+  // PERMISSIONS
+  // =====================================================
+
+  const user = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  })();
+
+  const permissions = Array.isArray(user?.permissions)
+    ? user.permissions
+    : Array.isArray(user?.role?.permissions)
+      ? user.role.permissions
+      : [];
+
+  const hasPermission = (key) =>
+    permissions.some((item) =>
+      typeof item === "string" ? item === key : item?.key === key,
+    );
+
+  const canReadTrips = hasPermission("trips.read");
+  const canCreateTrips = hasPermission("trips.create");
+  const canUpdateTrips = hasPermission("trips.update");
+  const canDeleteTrips = hasPermission("trips.delete");
+
+  // =====================================================
   // UI STATE
   // =====================================================
 
@@ -100,6 +128,8 @@ export default function Trips() {
 
       return Array.isArray(response.data) ? response.data : [];
     },
+
+    enabled: canReadTrips,
   });
 
   // =====================================================
@@ -111,9 +141,7 @@ export default function Trips() {
       return null;
     }
 
-    return trips.find(
-      (trip) => String(trip?._id) === String(tripId),
-    );
+    return trips.find((trip) => String(trip?._id) === String(tripId));
   }, [trips, tripId]);
 
   // =====================================================
@@ -129,9 +157,7 @@ export default function Trips() {
     let totalBookedSeats = 0;
 
     trips.forEach((trip) => {
-      const programs = Array.isArray(trip?.programs)
-        ? trip.programs
-        : [];
+      const programs = Array.isArray(trip?.programs) ? trip.programs : [];
 
       const programCount = programs.length;
 
@@ -214,8 +240,7 @@ export default function Trips() {
         }
 
         return (
-          date.getFullYear() === selectedYear &&
-          date.getMonth() + 1 === month
+          date.getFullYear() === selectedYear && date.getMonth() + 1 === month
         );
       }).length;
 
@@ -325,6 +350,10 @@ export default function Trips() {
   // =====================================================
 
   const handleAddTrip = () => {
+    if (!canCreateTrips) {
+      return;
+    }
+
     setEditingTrip(null);
     setShowTripModal(true);
   };
@@ -334,6 +363,10 @@ export default function Trips() {
   // =====================================================
 
   const handleEditTrip = (trip) => {
+    if (!canUpdateTrips) {
+      return;
+    }
+
     if (!trip) {
       return;
     }
@@ -348,11 +381,19 @@ export default function Trips() {
 
   const handleSubmitTrip = async (data) => {
     if (editingTrip?._id) {
+      if (!canUpdateTrips) {
+        return;
+      }
+
       updateTripMutation.mutate({
         id: editingTrip._id,
         data,
       });
 
+      return;
+    }
+
+    if (!canCreateTrips) {
       return;
     }
 
@@ -364,6 +405,10 @@ export default function Trips() {
   // =====================================================
 
   const handleDeleteTrip = (trip) => {
+    if (!canDeleteTrips) {
+      return;
+    }
+
     if (!trip?._id) {
       return;
     }
@@ -384,6 +429,10 @@ export default function Trips() {
   // =====================================================
 
   const handleViewTrip = (trip) => {
+    if (!canReadTrips) {
+      return;
+    }
+
     if (!trip?._id) {
       return;
     }
@@ -403,9 +452,23 @@ export default function Trips() {
   // SAVING
   // =====================================================
 
-  const isSaving =
-    createTripMutation.isPending ||
-    updateTripMutation.isPending;
+  const isSaving = createTripMutation.isPending || updateTripMutation.isPending;
+
+  // =====================================================
+  // NO READ PERMISSION
+  // =====================================================
+
+  if (!canReadTrips) {
+    return (
+      <div dir="rtl" className="p-6">
+        <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
+          <p className="text-sm font-medium text-red-600">
+            ليس لديك صلاحية لعرض الرحلات
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // =====================================================
   // LOADING
@@ -414,9 +477,7 @@ export default function Trips() {
   if (tripsLoading) {
     return (
       <div dir="rtl" className="p-6">
-        <p className="text-gray-500">
-          جاري تحميل الرحلات...
-        </p>
+        <p className="text-gray-500">جاري تحميل الرحلات...</p>
       </div>
     );
   }
@@ -445,9 +506,9 @@ export default function Trips() {
     return (
       <>
         <TripDetails
-          trip={currentTrip}
           onBack={handleBackToTrips}
           onEdit={handleEditTrip}
+          canEdit={canUpdateTrips}
         />
 
         {/* =================================================
@@ -499,22 +560,22 @@ export default function Trips() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">
-            الرحلات
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-800">الرحلات</h1>
 
           <p className="mt-1 text-sm text-gray-500">
             إدارة رحلاتك حسب السنة والشهر
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAddTrip}
-          className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-        >
-          + إضافة رحلة
-        </button>
+        {canCreateTrips && (
+          <button
+            type="button"
+            onClick={handleAddTrip}
+            className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+          >
+            + إضافة رحلة
+          </button>
+        )}
       </div>
 
       {/* =================================================
@@ -523,13 +584,10 @@ export default function Trips() {
 
       <section>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-
           {/* TOTAL TRIPS */}
 
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">
-              مجموع الرحلات
-            </p>
+            <p className="text-xs text-gray-400">مجموع الرحلات</p>
 
             <div className="mt-2 flex items-baseline gap-1">
               <p className="text-2xl font-bold text-gray-800">
@@ -545,9 +603,7 @@ export default function Trips() {
           {/* WITHOUT PROGRAMS */}
 
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">
-              رحلات بدون برامج
-            </p>
+            <p className="text-xs text-gray-400">رحلات بدون برامج</p>
 
             <div className="mt-2 flex items-baseline gap-1">
               <p className="text-2xl font-bold text-gray-800">
@@ -563,9 +619,7 @@ export default function Trips() {
           {/* WITH PROGRAMS */}
 
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">
-              رحلات ببرامج
-            </p>
+            <p className="text-xs text-gray-400">رحلات ببرامج</p>
 
             <div className="mt-2 flex items-baseline gap-1">
               <p className="text-2xl font-bold text-gray-800">
@@ -581,9 +635,7 @@ export default function Trips() {
           {/* TOTAL PROGRAMS */}
 
           <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">
-              مجموع البرامج
-            </p>
+            <p className="text-xs text-gray-400">مجموع البرامج</p>
 
             <div className="mt-2 flex items-baseline gap-1">
               <p className="text-2xl font-bold text-gray-800">
@@ -604,28 +656,24 @@ export default function Trips() {
 
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-semibold text-gray-800">
-            السنوات
-          </h2>
+          <h2 className="text-lg font-semibold text-gray-800">السنوات</h2>
 
-          <p className="mt-1 text-sm text-gray-500">
-            اختر سنة لعرض الأشهر
-          </p>
+          <p className="mt-1 text-sm text-gray-500">اختر سنة لعرض الأشهر</p>
         </div>
 
         {years.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
-            <p className="text-gray-500">
-              لا توجد رحلات بعد
-            </p>
+            <p className="text-gray-500">لا توجد رحلات بعد</p>
 
-            <button
-              type="button"
-              onClick={handleAddTrip}
-              className="mt-3 text-sm font-medium text-[#D4A017]"
-            >
-              + أضف أول رحلة
-            </button>
+            {canCreateTrips && (
+              <button
+                type="button"
+                onClick={handleAddTrip}
+                className="mt-3 text-sm font-medium text-[#D4A017]"
+              >
+                + أضف أول رحلة
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -657,9 +705,7 @@ export default function Trips() {
                 {selectedYear}
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">
-                اختر شهرًا
-              </p>
+              <p className="mt-1 text-sm text-gray-500">اختر شهرًا</p>
             </div>
 
             <button
@@ -703,34 +749,36 @@ export default function Trips() {
               </h2>
 
               <p className="mt-1 text-sm text-gray-500">
-                {selectedTrips.length}{" "}
-                {getTripLabel(selectedTrips.length)}
+                {selectedTrips.length} {getTripLabel(selectedTrips.length)}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleAddTrip}
-              className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-            >
-              + إضافة رحلة
-            </button>
+            {canCreateTrips && (
+              <button
+                type="button"
+                onClick={handleAddTrip}
+                className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+              >
+                + إضافة رحلة
+              </button>
+            )}
           </div>
 
           {selectedTrips.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
               <p className="text-gray-500">
-                لا توجد رحلات في{" "}
-                {months[selectedMonth - 1]}.
+                لا توجد رحلات في {months[selectedMonth - 1]}.
               </p>
 
-              <button
-                type="button"
-                onClick={handleAddTrip}
-                className="mt-3 text-sm font-medium text-[#D4A017]"
-              >
-                + إضافة رحلة
-              </button>
+              {canCreateTrips && (
+                <button
+                  type="button"
+                  onClick={handleAddTrip}
+                  className="mt-3 text-sm font-medium text-[#D4A017]"
+                >
+                  + إضافة رحلة
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
@@ -739,8 +787,10 @@ export default function Trips() {
                   key={trip._id}
                   trip={trip}
                   onView={handleViewTrip}
-                  onEdit={handleEditTrip}
-                  onDelete={handleDeleteTrip}
+                  onEdit={canUpdateTrips ? handleEditTrip : undefined}
+                  onDelete={canDeleteTrips ? handleDeleteTrip : undefined}
+                  canEdit={canUpdateTrips}
+                  canDelete={canDeleteTrips}
                 />
               ))}
             </div>

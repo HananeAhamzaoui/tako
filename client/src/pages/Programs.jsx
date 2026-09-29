@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
-import TripSelect from "../components/customers/TripSelect";
 import ProgramCard from "../components/programs/ProgramCard";
 import ProgramModal from "../components/programs/ProgramModal";
 
 import api from "../api";
+import TripSelect from "../components/TripSelect";
 
 const MONTHS_AR = [
   "يناير",
@@ -24,6 +25,36 @@ const MONTHS_AR = [
 
 export default function Programs() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  // =====================================================
+  // PERMISSIONS
+  // =====================================================
+
+  const user = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
+    }
+  })();
+
+  const permissions = Array.isArray(user?.permissions)
+    ? user.permissions
+    : Array.isArray(user?.role?.permissions)
+      ? user.role.permissions
+      : [];
+
+  const hasPermission = (key) =>
+    permissions.some((item) =>
+      typeof item === "string" ? item === key : item?.key === key,
+    );
+
+  const canReadTrips = hasPermission("trips.read");
+
+  const canCreatePrograms = hasPermission("programs.create");
+  const canUpdatePrograms = hasPermission("programs.update");
+  const canDeletePrograms = hasPermission("programs.delete");
 
   // =====================================================
   // CURRENT MONTH / YEAR
@@ -186,6 +217,18 @@ export default function Programs() {
     setShowProgramModal(false);
     setEditingProgram(null);
     setPreviewImage(null);
+  };
+
+  // =====================================================
+  // OPEN CUSTOMERS
+  // =====================================================
+
+  const handleViewTrip = () => {
+    if (!selectedTripId) {
+      return;
+    }
+
+    navigate(`/customers/${selectedTripId}`);
   };
 
   // =====================================================
@@ -473,9 +516,13 @@ export default function Programs() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <TripSelect setTripId={handleTripChange} />
+          {/* TRIP SELECT */}
 
-          {selectedTripId && (
+          {canReadTrips && <TripSelect setTripId={handleTripChange} />}
+
+          {/* ADD PROGRAM */}
+
+          {selectedTripId && canCreatePrograms && (
             <button
               type="button"
               onClick={handleAddProgram}
@@ -526,12 +573,14 @@ export default function Programs() {
               )}
             </div>
 
+            {/* VIEW TRIP */}
+
             <button
               type="button"
-              onClick={() => setSelectedTripId(null)}
-              className="self-start rounded-xl border border-gray-200 px-3 py-2 text-[10px] font-semibold text-gray-600 transition hover:bg-gray-50"
+              onClick={handleViewTrip}
+              className="self-start rounded-xl bg-gray-900 px-4 py-2 text-[10px] font-semibold text-white shadow-sm transition hover:bg-gray-800"
             >
-              عرض رحلات هذا الشهر
+              عرض الرحلة
             </button>
           </div>
         </div>
@@ -610,9 +659,9 @@ export default function Programs() {
               <ProgramCard
                 key={program._id}
                 program={program}
-                canManage={true}
-                onEdit={handleEditProgram}
-                onDelete={handleDeleteProgram}
+                canManage={canUpdatePrograms || canDeletePrograms}
+                onEdit={canUpdatePrograms ? handleEditProgram : undefined}
+                onDelete={canDeletePrograms ? handleDeleteProgram : undefined}
                 onPreview={(image) => setPreviewImage(image)}
               />
             ))}
@@ -638,13 +687,15 @@ export default function Programs() {
               أضف أول برنامج لهذه الرحلة.
             </p>
 
-            <button
-              type="button"
-              onClick={handleAddProgram}
-              className="mt-5 rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-gray-800"
-            >
-              + إضافة برنامج
-            </button>
+            {canCreatePrograms && (
+              <button
+                type="button"
+                onClick={handleAddProgram}
+                className="mt-5 rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-gray-800"
+              >
+                + إضافة برنامج
+              </button>
+            )}
           </div>
         )}
 
@@ -682,12 +733,14 @@ export default function Programs() {
                       </div>
                     </div>
 
+                    {/* VIEW PROGRAMS */}
+
                     <button
                       type="button"
                       onClick={() => handleTripChange(trip._id)}
                       className="shrink-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[10px] font-semibold text-gray-600 shadow-sm transition hover:bg-gray-50"
                     >
-                      عرض الرحلة
+                      عرض برامج الرحلة
                     </button>
                   </div>
 
@@ -696,9 +749,13 @@ export default function Programs() {
                       <ProgramCard
                         key={program._id}
                         program={program}
-                        canManage={false}
-                        onEdit={handleEditProgram}
-                        onDelete={handleDeleteProgram}
+                        canManage={canUpdatePrograms || canDeletePrograms}
+                        onEdit={
+                          canUpdatePrograms ? handleEditProgram : undefined
+                        }
+                        onDelete={
+                          canDeletePrograms ? handleDeleteProgram : undefined
+                        }
                         onPreview={(image) => setPreviewImage(image)}
                       />
                     ))}

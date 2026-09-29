@@ -1,4 +1,4 @@
-import { ArrowRight, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 
 const formatValue = (value) => {
   if (value === null || value === undefined || value === "") {
@@ -79,21 +79,36 @@ export default function AuditLogDetails({ log }) {
         </div>
 
         {fields.length > 0 ? (
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            {fields.map(([field, value]) => (
-              <div
-                key={field}
-                className="rounded-xl border border-slate-200 bg-white p-3"
-              >
-                <div className="mb-1 text-xs font-semibold text-slate-400">
-                  {prettifyField(field)}
-                </div>
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="w-full min-w-[500px] text-right text-sm">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-600">
+                    الحقل
+                  </th>
 
-                <div className="break-all text-sm font-medium text-slate-700">
-                  {formatValue(value)}
-                </div>
-              </div>
-            ))}
+                  <th className="border-b border-slate-200 px-4 py-3 font-semibold text-emerald-600">
+                    القيمة
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {fields.map(([field, value]) => (
+                  <tr key={field} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-medium text-slate-700">
+                      {prettifyField(field)}
+                    </td>
+
+                    <td className="px-4 py-3 text-slate-600">
+                      <div className="whitespace-pre-wrap break-all">
+                        {formatValue(value)}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="text-sm text-slate-400">لا توجد بيانات متاحة.</div>
@@ -104,20 +119,47 @@ export default function AuditLogDetails({ log }) {
 
   /* DELETE */
   if (log?.action === "DELETE") {
+    const fields = oldData ? Object.entries(oldData) : [];
+
     return (
       <div dir="rtl" className="rounded-xl bg-red-50/50 p-4">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-red-700">
+        <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-red-700">
           <FileText size={16} />
           البيانات التي تم حذفها
         </div>
 
-        {oldData ? (
-          <pre
-            dir="ltr"
-            className="max-h-80 overflow-auto rounded-xl border border-red-100 bg-white p-4 text-xs leading-6 text-slate-600"
-          >
-            {JSON.stringify(oldData, null, 2)}
-          </pre>
+        {fields.length > 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-red-100 bg-white">
+            <table className="w-full min-w-[500px] text-right text-sm">
+              <thead className="bg-red-50">
+                <tr>
+                  <th className="border-b border-red-100 px-4 py-3 font-semibold text-slate-600">
+                    الحقل
+                  </th>
+
+                  <th className="border-b border-red-100 px-4 py-3 font-semibold text-red-600">
+                    القيمة المحذوفة
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {fields.map(([field, value]) => (
+                  <tr key={field} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-medium text-slate-700">
+                      {prettifyField(field)}
+                    </td>
+
+                    <td className="px-4 py-3 text-red-700">
+                      <div className="whitespace-pre-wrap break-all">
+                        {formatValue(value)}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="text-sm text-slate-400">لا توجد بيانات متاحة.</div>
         )}
@@ -146,45 +188,59 @@ export default function AuditLogDetails({ log }) {
         الحقول التي تم تغييرها
       </div>
 
-      <div className="space-y-3">
-        {changedFields.map((field) => {
-          const oldValue = oldData?.[field];
-          const newValue = newData?.[field];
+      {/* Changes Table */}
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full min-w-[650px] text-right text-sm">
+          <thead className="bg-slate-50">
+            <tr>
+              <th className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-600">
+                الحقل
+              </th>
 
-          return (
-            <div
-              key={field}
-              className="rounded-xl border border-slate-200 bg-white p-3"
-            >
-              <div className="mb-2 text-xs font-semibold text-slate-500">
-                {prettifyField(field)}
-              </div>
+              <th className="border-b border-slate-200 px-4 py-3 font-semibold text-red-600">
+                القيمة القديمة
+              </th>
 
-              <div className="flex flex-col gap-2 md:flex-row md:items-center">
-                <div className="min-w-0 flex-1 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-                  <span className="mb-1 block text-[10px] font-semibold text-red-400">
-                    القيمة القديمة
-                  </span>
+              <th className="border-b border-slate-200 px-4 py-3 font-semibold text-emerald-600">
+                القيمة الجديدة
+              </th>
+            </tr>
+          </thead>
 
-                  <span className="break-all">{formatValue(oldValue)}</span>
-                </div>
+          <tbody className="divide-y divide-slate-100">
+            {changedFields.map((field) => {
+              const oldValue = oldData?.[field];
+              const newValue = newData?.[field];
 
-                <ArrowRight
-                  size={16}
-                  className="mx-auto rotate-180 shrink-0 text-slate-400 md:rotate-0"
-                />
+              return (
+                <tr key={field} className="transition hover:bg-slate-50">
+                  {/* Field */}
+                  <td className="px-4 py-3 align-top font-semibold text-slate-700">
+                    {prettifyField(field)}
+                  </td>
 
-                <div className="min-w-0 flex-1 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-                  <span className="mb-1 block text-[10px] font-semibold text-emerald-500">
-                    القيمة الجديدة
-                  </span>
+                  {/* Old value */}
+                  <td className="px-4 py-3 align-top">
+                    <div className="rounded-lg bg-red-50 px-3 py-2 text-red-700">
+                      <div className="whitespace-pre-wrap break-all">
+                        {formatValue(oldValue)}
+                      </div>
+                    </div>
+                  </td>
 
-                  <span className="break-all">{formatValue(newValue)}</span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+                  {/* New value */}
+                  <td className="px-4 py-3 align-top">
+                    <div className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">
+                      <div className="whitespace-pre-wrap break-all">
+                        {formatValue(newValue)}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );

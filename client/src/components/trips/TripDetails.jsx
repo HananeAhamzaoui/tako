@@ -1,16 +1,14 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import {
   ArrowRight,
-  CalendarDays,
   Clock3,
   Plane,
   Users,
   FileText,
   Pencil,
-  ArrowLeft,
   X,
   Image as ImageIcon,
 } from "lucide-react";
@@ -26,17 +24,12 @@ const getImageUrl = (image) => {
     return "";
   }
 
-  // Already a complete URL
   if (image.startsWith("http://") || image.startsWith("https://")) {
     return image;
   }
 
   const baseURL = api.defaults.baseURL || "";
 
-  // Example:
-  // http://localhost:5000/api
-  // becomes:
-  // http://localhost:5000
   const backendURL = baseURL.replace(/\/api\/?$/, "");
 
   return `${backendURL}${image.startsWith("/") ? image : `/${image}`}`;
@@ -128,20 +121,6 @@ const getSeatLabel = (count) => {
   return "مقعد";
 };
 
-const getDayLabel = (count) => {
-  if (count === 1) return "يوم";
-  if (count === 2) return "يومان";
-
-  return "أيام";
-};
-
-const getNightLabel = (count) => {
-  if (count === 1) return "ليلة";
-  if (count === 2) return "ليلتان";
-
-  return "ليالٍ";
-};
-
 // =====================================================
 // PROGRAM TYPE STYLES
 // =====================================================
@@ -157,9 +136,8 @@ const programTypeStyles = {
 // COMPONENT
 // =====================================================
 
-export default function TripDetails() {
+export default function TripDetails({ onBack, onEdit, canEdit = false }) {
   const { id } = useParams();
-  const navigate = useNavigate();
 
   // =====================================================
   // IMAGE POPUP STATE
@@ -189,11 +167,59 @@ export default function TripDetails() {
   });
 
   // =====================================================
+  // GET CUSTOMERS
+  // =====================================================
+
+  const { data: customers = [], isLoading: customersLoading } = useQuery({
+    queryKey: ["customers", id],
+
+    queryFn: async () => {
+      const response = await api.get(`/customers/trip/${id}`);
+
+      const hotels = Array.isArray(response?.data)
+        ? response.data
+        : response?.data?.customers || response?.data?.data || [];
+
+      // =================================================
+      // API STRUCTURE:
+      //
+      // hotels
+      //   → rooms
+      //      → customers
+      //
+      // Flatten everything into one customer array.
+      // =================================================
+
+      const customers = hotels.flatMap((hotelItem) =>
+        Array.isArray(hotelItem?.rooms)
+          ? hotelItem.rooms.flatMap((room) =>
+              Array.isArray(room?.customers) ? room.customers : [],
+            )
+          : [],
+      );
+
+      return customers;
+    },
+
+    enabled: !!id,
+  });
+
+  // =====================================================
+  // SEAT STATISTICS
+  // =====================================================
+
+  const totalSeats = Number(trip?.bookedSeats || 0);
+
+  const customerCount = Array.isArray(customers) ? customers.length : 0;
+
+  const freeSeats = Math.max(totalSeats - customerCount, 0);
+
+  // =====================================================
   // BACK
   // =====================================================
 
   const handleBack = () => {
-    navigate("/trips");
+    onBack?.();
   };
 
   // =====================================================
@@ -201,11 +227,11 @@ export default function TripDetails() {
   // =====================================================
 
   const handleEdit = () => {
-    navigate("/trips", {
-      state: {
-        editTrip: trip,
-      },
-    });
+    if (!canEdit || !trip) {
+      return;
+    }
+
+    onEdit?.(trip);
   };
 
   // =====================================================
@@ -320,14 +346,18 @@ export default function TripDetails() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleEdit}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4A017] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-          >
-            <Pencil size={16} />
-            تعديل الرحلة
-          </button>
+          {/* EDIT BUTTON */}
+
+          {canEdit && (
+            <button
+              type="button"
+              onClick={handleEdit}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4A017] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+            >
+              <Pencil size={16} />
+              تعديل الرحلة
+            </button>
+          )}
         </div>
 
         {/* =================================================
@@ -362,7 +392,7 @@ export default function TripDetails() {
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-400">المقاعد المحجوزة</p>
+                <p className="text-xs text-gray-400">إجمالي المقاعد</p>
 
                 <p className="mt-2 text-2xl font-bold text-gray-800">
                   {bookedSeats}
@@ -379,51 +409,117 @@ export default function TripDetails() {
             </div>
           </div>
 
-          {/* DAYS */}
+          {/* CUSTOMERS */}
 
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-400">مدة الرحلة</p>
+                <p className="text-xs text-gray-400">المعتمرون</p>
 
                 <p className="mt-2 text-2xl font-bold text-gray-800">
-                  {duration.days || "—"}
+                  {customersLoading ? "—" : customerCount}
                 </p>
 
-                {duration.days > 0 && (
+                {!customersLoading && (
                   <p className="mt-1 text-xs text-gray-400">
-                    {getDayLabel(duration.days)}
+                    {getSeatLabel(customerCount)}
                   </p>
                 )}
               </div>
 
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
-                <CalendarDays size={20} />
+                <Users size={20} />
               </div>
             </div>
           </div>
 
-          {/* NIGHTS */}
+          {/* FREE SEATS */}
 
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-gray-400">الإقامة</p>
+                <p className="text-xs text-gray-400">المقاعد الشاغرة</p>
 
-                <p className="mt-2 text-2xl font-bold text-gray-800">
-                  {duration.nights || "—"}
+                <p className="mt-2 text-2xl font-bold text-emerald-700">
+                  {customersLoading ? "—" : freeSeats}
                 </p>
 
-                {duration.nights > 0 && (
-                  <p className="mt-1 text-xs text-gray-400">
-                    {getNightLabel(duration.nights)}
+                {!customersLoading && (
+                  <p className="mt-1 text-xs text-emerald-600">
+                    {getSeatLabel(freeSeats)}
                   </p>
                 )}
               </div>
 
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
-                <Clock3 size={20} />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <Users size={20} />
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* =================================================
+            SEAT SUMMARY
+        ================================================= */}
+
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
+              <Users size={20} />
+            </div>
+
+            <div>
+              <h2 className="text-lg font-bold text-gray-800">المقاعد</h2>
+
+              <p className="mt-1 text-sm text-gray-400">حالة مقاعد الرحلة</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {/* TOTAL */}
+
+            <div className="rounded-xl bg-gray-50 p-4">
+              <p className="text-xs text-gray-400">إجمالي المقاعد</p>
+
+              <p className="mt-2 text-2xl font-bold text-gray-800">
+                {totalSeats}
+              </p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                {getSeatLabel(totalSeats)}
+              </p>
+            </div>
+
+            {/* CUSTOMERS */}
+
+            <div className="rounded-xl bg-gray-50 p-4">
+              <p className="text-xs text-gray-400">المعتمرون</p>
+
+              <p className="mt-2 text-2xl font-bold text-gray-800">
+                {customersLoading ? "—" : customerCount}
+              </p>
+
+              {!customersLoading && (
+                <p className="mt-1 text-xs text-gray-400">
+                  {getSeatLabel(customerCount)}
+                </p>
+              )}
+            </div>
+
+            {/* FREE */}
+
+            <div className="rounded-xl bg-emerald-50 p-4">
+              <p className="text-xs text-emerald-600">المقاعد الشاغرة</p>
+
+              <p className="mt-2 text-2xl font-bold text-emerald-700">
+                {customersLoading ? "—" : freeSeats}
+              </p>
+
+              {!customersLoading && (
+                <p className="mt-1 text-xs text-emerald-600">
+                  {getSeatLabel(freeSeats)}
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -475,7 +571,7 @@ export default function TripDetails() {
             {/* SEATS */}
 
             <div className="rounded-xl bg-gray-50 p-4">
-              <p className="text-xs text-gray-400">المقاعد المحجوزة</p>
+              <p className="text-xs text-gray-400">إجمالي المقاعد</p>
 
               <p className="mt-2 font-semibold text-gray-700">{bookedSeats}</p>
             </div>
@@ -487,43 +583,207 @@ export default function TripDetails() {
         ================================================= */}
 
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex items-center gap-2">
-            <Plane size={20} className="text-gray-500" />
+          <div className="mb-6 flex items-center gap-2">
+            <Plane className="text-[#D4A017]" size={20} />
 
             <div>
-              <h2 className="text-lg font-bold text-gray-800">مسار الرحلة</h2>
+              <h2 className="text-base font-semibold text-gray-800">
+                مسار الرحلة
+              </h2>
 
-              <p className="text-sm text-gray-400">مطار المغادرة والوصول</p>
-            </div>
-          </div>
-
-          <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-            {/* DEPARTURE */}
-
-            <div className="rounded-2xl bg-gray-50 p-5">
-              <p className="text-xs text-gray-400">مطار المغادرة</p>
-
-              <p dir="ltr" className="mt-2 text-2xl font-bold text-gray-800">
-                {trip?.departureAirport || "—"}
-              </p>
-            </div>
-
-            {/* ARROW */}
-
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D4A017]/10 text-[#D4A017]">
-              <ArrowLeft size={22} />
-            </div>
-
-            {/* ARRIVAL */}
-
-            <div className="rounded-2xl bg-gray-50 p-5">
-              <p className="text-xs text-gray-400">مطار الوصول</p>
-
-              <p dir="ltr" className="mt-2 text-2xl font-bold text-gray-800">
-                {trip?.arrivalAirport || "—"}
+              <p className="text-xs text-gray-400">
+                تفاصيل رحلات الذهاب والإياب
               </p>
             </div>
           </div>
+
+          {(() => {
+            const outbound = Array.isArray(trip?.route?.outbound)
+              ? trip.route.outbound
+              : [];
+
+            const inbound = Array.isArray(trip?.route?.inbound)
+              ? trip.route.inbound
+              : [];
+
+            const renderFlightSection = (title, flights, direction) => {
+              return (
+                <div className="mb-6 last:mb-0">
+                  {/* SECTION HEADER */}
+
+                  <div className="mb-4 flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A017]/10">
+                      <Plane size={18} className="text-[#D4A017]" />
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-800">
+                        {title}
+                      </h3>
+
+                      <p className="text-xs text-gray-400">
+                        {direction === "outbound"
+                          ? "رحلة الذهاب"
+                          : "رحلة الإياب"}
+                      </p>
+                    </div>
+
+                    <span className="mr-auto rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600">
+                      {flights.length} {flights.length === 1 ? "رحلة" : "رحلات"}
+                    </span>
+                  </div>
+
+                  {/* NO FLIGHTS */}
+
+                  {flights.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
+                      <p className="text-sm text-gray-400">
+                        لا توجد رحلات محددة
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {flights.map((flight, index) => (
+                        <div
+                          key={`${direction}-${index}`}
+                          className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
+                        >
+                          {/* FLIGHT HEADER */}
+
+                          <div className="flex flex-col gap-3 border-b border-gray-100 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-bold text-gray-500 shadow-sm">
+                                {index + 1}
+                              </span>
+
+                              <div>
+                                <p className="text-xs text-gray-400">الرحلة</p>
+
+                                <p className="text-sm font-bold text-gray-800">
+                                  {flight?.from || "—"} → {flight?.to || "—"}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* PNR */}
+
+                            <div className="rounded-xl bg-white px-3 py-2 shadow-sm">
+                              <p className="text-[9px] text-gray-400">PNR</p>
+
+                              <p className="text-sm font-bold text-gray-700">
+                                {flight?.pnr || "—"}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* FLIGHT DETAILS */}
+
+                          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                            {/* FROM */}
+
+                            <div className="rounded-xl bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-400">من</p>
+
+                              <p className="mt-1 text-lg font-bold text-gray-800">
+                                {flight?.from || "—"}
+                              </p>
+                            </div>
+
+                            {/* TO */}
+
+                            <div className="rounded-xl bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-400">إلى</p>
+
+                              <p className="mt-1 text-lg font-bold text-gray-800">
+                                {flight?.to || "—"}
+                              </p>
+                            </div>
+
+                            {/* DATE */}
+
+                            <div className="rounded-xl bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-400">
+                                التاريخ
+                              </p>
+
+                              <p className="mt-1 text-sm font-bold text-gray-800">
+                                {flight?.date
+                                  ? new Date(flight.date).toLocaleDateString(
+                                      "ar-MA",
+                                      {
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "numeric",
+                                      },
+                                    )
+                                  : "—"}
+                              </p>
+                            </div>
+
+                            {/* PNR */}
+
+                            <div className="rounded-xl bg-gray-50 p-3">
+                              <p className="text-[10px] text-gray-400">
+                                رقم الحجز
+                              </p>
+
+                              <p className="mt-1 text-sm font-bold text-gray-800">
+                                {flight?.pnr || "—"}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* TIMES */}
+
+                          <div className="grid grid-cols-2 gap-3 border-t border-gray-100 bg-white p-4">
+                            {/* DEPARTURE */}
+
+                            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                              <div className="flex items-center gap-2">
+                                <Clock3 size={16} className="text-[#D4A017]" />
+
+                                <p className="text-[10px] text-gray-400">
+                                  وقت المغادرة
+                                </p>
+                              </div>
+
+                              <p className="mt-2 text-xl font-bold text-gray-800">
+                                {flight?.departureTime || "—"}
+                              </p>
+                            </div>
+
+                            {/* ARRIVAL */}
+
+                            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                              <div className="flex items-center gap-2">
+                                <Clock3 size={16} className="text-[#D4A017]" />
+
+                                <p className="text-[10px] text-gray-400">
+                                  وقت الوصول
+                                </p>
+                              </div>
+
+                              <p className="mt-2 text-xl font-bold text-gray-800">
+                                {flight?.arrivalTime || "—"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            };
+
+            return (
+              <div>
+                {renderFlightSection("الذهاب", outbound, "outbound")}
+
+                {renderFlightSection("الإياب", inbound, "inbound")}
+              </div>
+            );
+          })()}
         </section>
 
         {/* =================================================
@@ -547,9 +807,7 @@ export default function TripDetails() {
             </span>
           </div>
 
-          {/* =================================================
-              NO PROGRAMS
-          ================================================= */}
+          {/* NO PROGRAMS */}
 
           {programCount === 0 ? (
             <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center">
@@ -560,9 +818,7 @@ export default function TripDetails() {
               </p>
             </div>
           ) : (
-            /* =================================================
-               PROGRAM LIST
-            ================================================= */
+            /* PROGRAM LIST */
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {programs.map((program, index) => {
@@ -577,9 +833,7 @@ export default function TripDetails() {
                     key={program?.tripProgramId || program?._id || index}
                     className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
                   >
-                    {/* =================================================
-                        PROGRAM IMAGE
-                    ================================================= */}
+                    {/* PROGRAM IMAGE */}
 
                     <div
                       className={`group relative overflow-hidden bg-gray-100 ${
@@ -637,9 +891,7 @@ export default function TripDetails() {
                       </div>
                     </div>
 
-                    {/* =================================================
-                        PROGRAM INFO
-                    ================================================= */}
+                    {/* PROGRAM INFO */}
 
                     <div className="p-4">
                       <div className="flex items-start justify-between gap-3">
@@ -677,7 +929,7 @@ export default function TripDetails() {
             NOTES
         ================================================= */}
 
-        {trip?.notes && (
+        {Array.isArray(trip?.notes) && trip.notes.length > 0 && (
           <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
               <FileText size={19} className="text-gray-500" />
@@ -685,8 +937,21 @@ export default function TripDetails() {
               <h2 className="text-lg font-bold text-gray-800">ملاحظات</h2>
             </div>
 
-            <div className="rounded-xl bg-[#D4A017]/5 p-4">
-              <p className="text-sm leading-7 text-gray-700">{trip.notes}</p>
+            <div className="space-y-3">
+              {trip.notes.map((note, index) => (
+                <div
+                  key={`${note}-${index}`}
+                  className="rounded-xl bg-[#D4A017]/5 p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D4A017]/10 text-xs font-bold text-[#A77B00]">
+                      {index + 1}
+                    </div>
+
+                    <p className="text-sm leading-7 text-gray-700">{note}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
         )}
@@ -704,13 +969,15 @@ export default function TripDetails() {
             العودة إلى الرحلات
           </button>
 
-          <button
-            type="button"
-            onClick={handleEdit}
-            className="flex-1 rounded-xl bg-[#D4A017] px-4 py-3 text-sm font-medium text-white transition hover:opacity-90"
-          >
-            تعديل الرحلة
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={handleEdit}
+              className="flex-1 rounded-xl bg-[#D4A017] px-4 py-3 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              تعديل الرحلة
+            </button>
+          )}
         </div>
       </div>
 
@@ -726,9 +993,7 @@ export default function TripDetails() {
             setPreviewImage(null);
           }}
         >
-          {/* =================================================
-              POPUP CONTAINER
-          ================================================= */}
+          {/* POPUP CONTAINER */}
 
           <div
             className="relative flex max-h-[92vh] max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"

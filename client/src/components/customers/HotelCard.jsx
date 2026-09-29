@@ -18,846 +18,706 @@ export default function HotelCard({
   tripId,
   openRoomModal,
   openCustomerModal,
+  openEditRoomModal,
+  onDeleteRoom,
+  canCreateRoom,
+  canCreateCustomer,
+  canUpdateRoom,
+  canDeleteRoom,
+
+  // =====================================================
+  // BULK CUSTOMER SELECTION
+  // =====================================================
+
+  selectedCustomerIds = [],
+  isCustomerSelected,
+  onToggleCustomer,
+  canSelectCustomers = false,
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-
-  // =====================================================
-  // HOTEL DATA
-  // =====================================================
-
-  /*
-    Backend returns:
-
-    {
-      hotel: {
-        _id,
-        name,
-        city,
-        type,
-        note
-      },
-      rooms: []
-    }
-
-    So we always use hotel.hotel first.
-  */
+  const [collapsed, setCollapsed] = useState(true);
 
   const hotelInfo = hotel?.hotel || null;
-
-  // =====================================================
-  // ROOMS
-  // =====================================================
-
-  /*
-    IMPORTANT:
-
-    A hotel can exist in a trip with ZERO rooms.
-
-    Example:
-
-    Trip: Umrah August
-
-    Hotel:
-      Anjum Saraya
-
-    Rooms:
-      []
-
-    The hotel MUST still be displayed.
-  */
-
   const rooms = Array.isArray(hotel?.rooms) ? hotel.rooms : [];
-
-  // =====================================================
-  // HOTEL ID
-  // =====================================================
-
   const hotelId = hotelInfo?._id;
 
   // =====================================================
-  // STATISTICS
+  // HOTEL COLOR PALETTES
   // =====================================================
 
-  /*
-    Rooms may exist without customers.
+  const colorPalettes = [
+    {
+      name: "blue",
 
-    Example:
+      header: "from-blue-50 via-indigo-50 to-blue-100",
 
-    Room 1
-      capacity: 4
-      customers: []
+      headerHover:
+        "group-hover:from-blue-100 group-hover:via-indigo-100 group-hover:to-blue-200",
 
-    Room 2
-      capacity: 3
-      customers: []
+      border: "border-blue-200/70",
 
-    Total customers = 0
-    Total capacity = 7
-  */
+      borderHover: "hover:border-blue-300",
 
-  const totalCustomers = rooms.reduce((total, room) => {
-    return total + (room?.customers?.length || 0);
-  }, 0);
+      accent: "from-blue-500 via-indigo-500 to-blue-600",
 
-  const totalCapacity = rooms.reduce((total, room) => {
-    return total + Number(room?.capacity || 0);
-  }, 0);
+      icon: "bg-blue-100 text-blue-600",
+
+      stat: "bg-blue-50/70",
+
+      statIcon: "text-blue-500",
+
+      room: "from-blue-50/70 via-indigo-50/50 to-white",
+
+      roomHover:
+        "group-hover:from-blue-100 group-hover:via-indigo-50 group-hover:to-blue-50",
+
+      roomBorder: "border-blue-100/80",
+
+      progress: "from-blue-500 to-indigo-500",
+    },
+
+    {
+      name: "emerald",
+
+      header: "from-emerald-50 via-teal-50 to-emerald-100",
+
+      headerHover:
+        "group-hover:from-emerald-100 group-hover:via-teal-100 group-hover:to-emerald-200",
+
+      border: "border-emerald-200/70",
+
+      borderHover: "hover:border-emerald-300",
+
+      accent: "from-emerald-500 via-teal-500 to-emerald-600",
+
+      icon: "bg-emerald-100 text-emerald-600",
+
+      stat: "bg-emerald-50/70",
+
+      statIcon: "text-emerald-500",
+
+      room: "from-emerald-50/70 via-teal-50/50 to-white",
+
+      roomHover:
+        "group-hover:from-emerald-100 group-hover:via-teal-50 group-hover:to-emerald-50",
+
+      roomBorder: "border-emerald-100/80",
+
+      progress: "from-emerald-500 to-teal-500",
+    },
+
+    {
+      name: "violet",
+
+      header: "from-violet-50 via-purple-50 to-violet-100",
+
+      headerHover:
+        "group-hover:from-violet-100 group-hover:via-purple-100 group-hover:to-violet-200",
+
+      border: "border-violet-200/70",
+
+      borderHover: "hover:border-violet-300",
+
+      accent: "from-violet-500 via-purple-500 to-violet-600",
+
+      icon: "bg-violet-100 text-violet-600",
+
+      stat: "bg-violet-50/70",
+
+      statIcon: "text-violet-500",
+
+      room: "from-violet-50/70 via-purple-50/50 to-white",
+
+      roomHover:
+        "group-hover:from-violet-100 group-hover:via-purple-50 group-hover:to-violet-50",
+
+      roomBorder: "border-violet-100/80",
+
+      progress: "from-violet-500 to-purple-500",
+    },
+
+    {
+      name: "orange",
+
+      header: "from-orange-50 via-amber-50 to-orange-100",
+
+      headerHover:
+        "group-hover:from-orange-100 group-hover:via-amber-100 group-hover:to-orange-200",
+
+      border: "border-orange-200/70",
+
+      borderHover: "hover:border-orange-300",
+
+      accent: "from-orange-500 via-amber-500 to-orange-600",
+
+      icon: "bg-orange-100 text-orange-600",
+
+      stat: "bg-orange-50/70",
+
+      statIcon: "text-orange-500",
+
+      room: "from-orange-50/70 via-amber-50/50 to-white",
+
+      roomHover:
+        "group-hover:from-orange-100 group-hover:via-amber-50 group-hover:to-orange-50",
+
+      roomBorder: "border-orange-100/80",
+
+      progress: "from-orange-500 to-amber-500",
+    },
+
+    {
+      name: "rose",
+
+      header: "from-rose-50 via-pink-50 to-rose-100",
+
+      headerHover:
+        "group-hover:from-rose-100 group-hover:via-pink-100 group-hover:to-rose-200",
+
+      border: "border-rose-200/70",
+
+      borderHover: "hover:border-rose-300",
+
+      accent: "from-rose-500 via-pink-500 to-rose-600",
+
+      icon: "bg-rose-100 text-rose-600",
+
+      stat: "bg-rose-50/70",
+
+      statIcon: "text-rose-500",
+
+      room: "from-rose-50/70 via-pink-50/50 to-white",
+
+      roomHover:
+        "group-hover:from-rose-100 group-hover:via-pink-50 group-hover:to-rose-50",
+
+      roomBorder: "border-rose-100/80",
+
+      progress: "from-rose-500 to-pink-500",
+    },
+
+    {
+      name: "cyan",
+
+      header: "from-cyan-50 via-sky-50 to-cyan-100",
+
+      headerHover:
+        "group-hover:from-cyan-100 group-hover:via-sky-100 group-hover:to-cyan-200",
+
+      border: "border-cyan-200/70",
+
+      borderHover: "hover:border-cyan-300",
+
+      accent: "from-cyan-500 via-sky-500 to-cyan-600",
+
+      icon: "bg-cyan-100 text-cyan-600",
+
+      stat: "bg-cyan-50/70",
+
+      statIcon: "text-cyan-500",
+
+      room: "from-cyan-50/70 via-sky-50/50 to-white",
+
+      roomHover:
+        "group-hover:from-cyan-100 group-hover:via-sky-50 group-hover:to-cyan-50",
+
+      roomBorder: "border-cyan-100/80",
+
+      progress: "from-cyan-500 to-sky-500",
+    },
+  ];
+
+  // =====================================================
+  // STABLE COLOR PER HOTEL
+  // =====================================================
+
+  const colorIndex = hotelId
+    ? Array.from(String(hotelId)).reduce(
+        (sum, char) => sum + char.charCodeAt(0),
+        0,
+      ) % colorPalettes.length
+    : 0;
+
+  const colors = colorPalettes[colorIndex];
+
+  // =====================================================
+  // HOTEL STATS
+  // =====================================================
+
+  const totalCustomers = rooms.reduce(
+    (total, room) =>
+      total + (Array.isArray(room?.customers) ? room.customers.length : 0),
+    0,
+  );
+
+  const totalCapacity = rooms.reduce(
+    (total, room) => total + Number(room?.capacity || 0),
+    0,
+  );
 
   const availableBeds = Math.max(totalCapacity - totalCustomers, 0);
 
   const occupancyPercentage =
     totalCapacity > 0
-      ? Math.min(Math.round((totalCustomers / totalCapacity) * 100), 100)
+      ? Math.min((totalCustomers / totalCapacity) * 100, 100)
       : 0;
 
   // =====================================================
-  // ADD ROOM
+  // HANDLERS
   // =====================================================
 
-  const handleOpenRoomModal = () => {
-    if (typeof openRoomModal !== "function") {
-      console.error(
-        "HotelCard: openRoomModal is not a function",
-        openRoomModal,
-      );
-
-      return;
+  const handleOpenRoom = () => {
+    if (openRoomModal) {
+      openRoomModal(hotelInfo);
     }
+  };
 
-    if (!tripId) {
-      console.error("HotelCard: tripId is missing", tripId);
-
-      return;
+  const handleOpenCustomer = (room) => {
+    if (openCustomerModal) {
+      openCustomerModal(room, hotelInfo);
     }
+  };
 
-    if (!hotelId) {
-      console.error("HotelCard: hotelId is missing", hotelInfo);
-
-      return;
+  const handleEditRoom = (room) => {
+    if (openEditRoomModal) {
+      openEditRoomModal(room, hotelInfo);
     }
+  };
 
-    /*
-      VERY IMPORTANT:
-
-      The room modal must receive the HOTEL and TRIP context.
-
-      Room will be created with:
-
-      tripId
-      hotelId
-      type
-      capacity
-      note
-    */
-
-    openRoomModal({
-      ...hotelInfo,
-
-      tripId,
-    });
+  const handleDeleteRoom = (room) => {
+    if (onDeleteRoom) {
+      onDeleteRoom(room, hotelInfo);
+    }
   };
 
   // =====================================================
-  // OPEN CUSTOMER
-  // =====================================================
-
-  const handleOpenCustomerModal = (room) => {
-    if (typeof openCustomerModal !== "function") {
-      console.error(
-        "HotelCard: openCustomerModal is not a function",
-        openCustomerModal,
-      );
-
-      return;
-    }
-
-    if (!room?._id) {
-      console.error("HotelCard: room is missing", room);
-
-      return;
-    }
-
-    openCustomerModal(room);
-  };
-
-  // =====================================================
-  // COLLAPSE
-  // =====================================================
-
-  const toggleCollapse = () => {
-    setIsCollapsed((prev) => !prev);
-  };
-
-  // =====================================================
-  // SAFETY
-  // =====================================================
-
-  if (!hotelInfo) {
-    return null;
-  }
-
-  // =====================================================
-  // RETURN
+  // RENDER
   // =====================================================
 
   return (
-    <div
+    <article
       dir="rtl"
-      className="
+      className={`
         group
         overflow-hidden
-        rounded-[26px]
+        rounded-[24px]
         border
-        border-slate-200
-        bg-slate-100/70
-        shadow-[0_8px_35px_rgba(15,23,42,0.055)]
+        ${colors.border}
+        bg-white
+        shadow-[0_8px_30px_rgba(15,23,42,0.05)]
         transition-all
         duration-300
-        hover:border-blue-200
-        hover:bg-white
-        hover:shadow-[0_18px_45px_rgba(15,23,42,0.09)]
-      "
+        ${colors.borderHover}
+        hover:-translate-y-0.5
+        hover:shadow-[0_14px_40px_rgba(15,23,42,0.08)]
+      `}
     >
       {/* =====================================================
-          HEADER
+          HOTEL HEADER
       ===================================================== */}
 
       <div
-        className="
+        className={`
           relative
-          overflow-hidden
-          border-b
-          border-blue-100
           bg-gradient-to-br
-          from-blue-50
-          via-white
-          to-indigo-50
-        "
+          ${colors.header}
+          ${colors.headerHover}
+          transition-all
+          duration-500
+        `}
       >
-        {/* DECORATION */}
+        {/* Top accent line */}
 
         <div
-          className="
-            pointer-events-none
+          className={`
             absolute
-            -left-16
-            -top-20
-            h-40
-            w-40
-            rounded-full
-            bg-blue-200/25
-            blur-3xl
-          "
+            inset-x-0
+            top-0
+            h-1
+            bg-gradient-to-l
+            ${colors.accent}
+          `}
         />
 
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -right-16
-            -bottom-20
-            h-40
-            w-40
-            rounded-full
-            bg-orange-200/20
-            blur-3xl
-          "
-        />
-
-        <div className="relative px-4 py-5 sm:px-6">
+        <div className="p-4 sm:p-5">
           {/* =================================================
-              TOP
+              HOTEL TOP ROW
           ================================================= */}
 
-          <div
-            className="
-              flex
-              flex-col
-              gap-5
-              lg:flex-row
-              lg:items-center
-              lg:justify-between
-            "
-          >
-            {/* =================================================
-                HOTEL INFO
-            ================================================= */}
+          <div className="flex items-start justify-between gap-4">
+            {/* Hotel information */}
 
-            <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex min-w-0 items-center gap-3">
               <div
-                className="
+                className={`
                   flex
-                  h-13
-                  w-13
+                  h-12
+                  w-12
                   shrink-0
                   items-center
                   justify-center
                   rounded-2xl
-                  bg-gradient-to-br
-                  from-blue-600
-                  via-blue-600
-                  to-indigo-600
-                  text-white
-                  shadow-[0_10px_25px_rgba(37,99,235,0.25)]
-                  transition-transform
-                  duration-300
-                  group-hover:scale-105
-                "
+                  ${colors.icon}
+                  shadow-sm
+                `}
               >
-                <Hotel size={23} strokeWidth={2.2} />
+                <Hotel className="h-6 w-6" />
               </div>
 
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2
-                    className="
-                      truncate
-                      text-[16px]
-                      font-black
-                      tracking-tight
-                      text-slate-900
-                      sm:text-[17px]
-                    "
-                  >
-                    {hotelInfo.name || "فندق بدون اسم"}
-                  </h2>
+                <h2 className="truncate text-sm font-black text-slate-900 sm:text-base">
+                  {hotelInfo?.name || "بدون اسم"}
+                </h2>
 
-                  {hotelInfo.type && (
-                    <span
-                      className="
-                        inline-flex
-                        items-center
-                        rounded-full
-                        border
-                        border-blue-200
-                        bg-blue-100/70
-                        px-2.5
-                        py-1
-                        text-[9px]
-                        font-extrabold
-                        text-blue-700
-                      "
-                    >
-                      {hotelInfo.type}
-                    </span>
-                  )}
-                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
 
-                <div
-                  className="
-                    mt-1.5
-                    flex
-                    items-center
-                    gap-1.5
-                    text-[11px]
-                    font-medium
-                    text-slate-400
-                  "
-                >
-                  <MapPin
-                    size={13}
-                    className="shrink-0 text-orange-500"
-                    strokeWidth={2.2}
-                  />
-
-                  <span>{hotelInfo.city || "المدينة غير محددة"}</span>
+                  <span className="truncate">
+                    {hotelInfo?.city || "لا توجد مدينة"}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* =================================================
-                ACTIONS
-            ================================================= */}
+            {/* Collapse button */}
 
-            <div className="flex shrink-0 items-center gap-2">
-              {/* COLLAPSE */}
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              className="
+                flex
+                h-9
+                w-9
+                shrink-0
+                items-center
+                justify-center
+                rounded-xl
+                bg-white/60
+                text-slate-500
+                shadow-sm
+                backdrop-blur-sm
+                transition-all
+                duration-200
+                hover:bg-white
+                hover:text-slate-800
+                active:scale-95
+              "
+              aria-label={collapsed ? "فتح الفندق" : "طي الفندق"}
+            >
+              {collapsed ? (
+                <ChevronLeft className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </button>
+          </div>
 
-              <button
-                type="button"
-                onClick={toggleCollapse}
-                title={isCollapsed ? "فتح الفندق" : "تصغير الفندق"}
-                aria-label={isCollapsed ? "فتح الفندق" : "تصغير الفندق"}
-                className="
-                  flex
-                  h-10
-                  w-10
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-xl
-                  border
-                  border-slate-200
-                  bg-white
-                  text-slate-500
-                  shadow-sm
-                  transition-all
-                  duration-200
-                  hover:border-blue-200
-                  hover:bg-blue-50
-                  hover:text-blue-600
-                  active:scale-95
-                "
-              >
-                <ChevronUp
-                  size={17}
-                  strokeWidth={2.5}
+          {/* =================================================
+              HOTEL STATS
+          ================================================= */}
+
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {/* Rooms */}
+
+            <div
+              className={`
+                rounded-2xl
+                ${colors.stat}
+                px-3
+                py-2.5
+                backdrop-blur-sm
+              `}
+            >
+              <div className="flex items-center gap-1.5">
+                <Layers3
                   className={`
-                    transition-transform
-                    duration-300
-                    ${isCollapsed ? "rotate-180" : "rotate-0"}
+                    h-3.5
+                    w-3.5
+                    ${colors.statIcon}
                   `}
                 />
-              </button>
 
-              {/* ADD ROOM */}
+                <span className="font-bold text-slate-500">الغرف</span>
+              </div>
 
-              <button
-                type="button"
-                onClick={handleOpenRoomModal}
-                className="
-                  group/button
-                  inline-flex
-                  shrink-0
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  bg-gradient-to-l
-                  from-blue-600
-                  to-indigo-600
-                  px-4
-                  py-2.5
-                  text-[11px]
-                  font-extrabold
-                  text-white
-                  shadow-[0_6px_18px_rgba(37,99,235,0.20)]
-                  transition-all
-                  duration-200
-                  hover:-translate-y-0.5
-                  hover:from-blue-700
-                  hover:to-indigo-700
-                  hover:shadow-[0_9px_22px_rgba(37,99,235,0.25)]
-                  active:translate-y-0
-                "
-              >
-                <Plus
-                  size={15}
-                  strokeWidth={2.5}
-                  className="
-                    transition-transform
-                    duration-200
-                    group-hover/button:rotate-90
-                  "
+              <div className="mt-1 font-black text-slate-800">
+                {rooms.length}
+              </div>
+            </div>
+
+            {/* Customers */}
+
+            <div
+              className={`
+                rounded-2xl
+                ${colors.stat}
+                px-3
+                py-2.5
+                backdrop-blur-sm
+              `}
+            >
+              <div className="flex items-center gap-1.5">
+                <Users
+                  className={`
+                    h-3.5
+                    w-3.5
+                    ${colors.statIcon}
+                  `}
                 />
 
-                <span>إضافة غرفة</span>
-              </button>
+                <span className="font-bold text-slate-500">المعتمرون</span>
+              </div>
+
+              <div className="mt-1 font-black text-slate-800">
+                {totalCustomers}
+              </div>
+            </div>
+
+            {/* Beds */}
+
+            <div
+              className={`
+                rounded-2xl
+                ${colors.stat}
+                px-3
+                py-2.5
+                backdrop-blur-sm
+              `}
+            >
+              <div className="flex items-center gap-1.5">
+                <BedDouble
+                  className={`
+                    h-3.5
+                    w-3.5
+                    ${colors.statIcon}
+                  `}
+                />
+
+                <span className="font-bold text-slate-500">الأسرة المتاحة</span>
+              </div>
+
+              <div className="mt-1 font-black text-slate-800">
+                {availableBeds}
+              </div>
             </div>
           </div>
 
           {/* =================================================
-              CONTENT
+              OCCUPANCY
           ================================================= */}
 
-          <div
-            className={`
-              grid
-              transition-all
-              duration-300
-              ease-in-out
-              ${
-                isCollapsed
-                  ? "grid-rows-[0fr] opacity-0"
-                  : "grid-rows-[1fr] opacity-100"
-              }
-            `}
-          >
-            <div className="min-h-0 overflow-hidden">
-              {/* =================================================
-                  STATISTICS
-              ================================================= */}
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[9px] font-bold text-slate-500">
+                نسبة الإشغال
+              </span>
 
-              <div className="mt-5 grid grid-cols-3 gap-2.5">
-                {/* ROOMS */}
+              <span className="text-[10px] font-black text-slate-700">
+                {Math.round(occupancyPercentage)}%
+              </span>
+            </div>
 
-                <div
-                  className="
-                    rounded-2xl
-                    border
-                    border-blue-100
-                    bg-gradient-to-br
-                    from-blue-50
-                    to-white
-                    px-3
-                    py-3
-                    shadow-sm
-                  "
-                >
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="
-                        flex
-                        h-8
-                        w-8
-                        items-center
-                        justify-center
-                        rounded-xl
-                        bg-blue-100
-                        text-blue-600
-                      "
-                    >
-                      <BedDouble size={15} strokeWidth={2.2} />
-                    </div>
-
-                    <div>
-                      <p className="text-[9px] font-semibold text-slate-400">
-                        الغرف
-                      </p>
-
-                      <p className="mt-0.5 text-sm font-black text-slate-800">
-                        {rooms.length}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* CUSTOMERS */}
-
-                <div
-                  className="
-                    rounded-2xl
-                    border
-                    border-orange-100
-                    bg-gradient-to-br
-                    from-orange-50
-                    to-white
-                    px-3
-                    py-3
-                    shadow-sm
-                  "
-                >
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="
-                        flex
-                        h-8
-                        w-8
-                        items-center
-                        justify-center
-                        rounded-xl
-                        bg-orange-100
-                        text-orange-600
-                      "
-                    >
-                      <Users size={15} strokeWidth={2.2} />
-                    </div>
-
-                    <div>
-                      <p className="text-[9px] font-semibold text-slate-400">
-                        المعتمرون
-                      </p>
-
-                      <p className="mt-0.5 text-sm font-black text-slate-800">
-                        {totalCustomers}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* CAPACITY */}
-
-                <div
-                  className="
-                    rounded-2xl
-                    border
-                    border-indigo-100
-                    bg-gradient-to-br
-                    from-indigo-50
-                    to-white
-                    px-3
-                    py-3
-                    shadow-sm
-                  "
-                >
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="
-                        flex
-                        h-8
-                        w-8
-                        items-center
-                        justify-center
-                        rounded-xl
-                        bg-indigo-100
-                        text-indigo-600
-                      "
-                    >
-                      <Layers3 size={15} strokeWidth={2.2} />
-                    </div>
-
-                    <div>
-                      <p className="text-[9px] font-semibold text-slate-400">
-                        السعة
-                      </p>
-
-                      <p className="mt-0.5 text-sm font-black text-slate-800">
-                        {totalCapacity}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* =================================================
-                  OCCUPANCY
-              ================================================= */}
-
-              {totalCapacity > 0 && (
-                <div
-                  className="
-                    mt-4
-                    rounded-2xl
-                    border
-                    border-slate-200
-                    bg-white
-                    px-4
-                    py-3.5
-                    shadow-sm
-                  "
-                >
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[9px] font-semibold text-slate-400">
-                      نسبة الإشغال
-                    </span>
-
-                    <span
-                      className={`
-                        text-[10px]
-                        font-black
-                        ${
-                          occupancyPercentage >= 90
-                            ? "text-orange-600"
-                            : "text-blue-600"
-                        }
-                      `}
-                    >
-                      {occupancyPercentage}%
-                    </span>
-                  </div>
-
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`
-                        h-full
-                        rounded-full
-                        transition-all
-                        duration-500
-                        ${
-                          occupancyPercentage >= 90
-                            ? "bg-gradient-to-l from-orange-500 to-amber-400"
-                            : "bg-gradient-to-l from-blue-600 to-indigo-500"
-                        }
-                      `}
-                      style={{
-                        width: `${occupancyPercentage}%`,
-                      }}
-                    />
-                  </div>
-
-                  <div
-                    className="
-                      mt-2
-                      flex
-                      items-center
-                      justify-between
-                      text-[9px]
-                      font-medium
-                      text-slate-400
-                    "
-                  >
-                    <span>
-                      {totalCustomers} من {totalCapacity} سرير
-                    </span>
-
-                    <span
-                      className={
-                        availableBeds === 0
-                          ? "font-extrabold text-orange-500"
-                          : "font-semibold text-emerald-500"
-                      }
-                    >
-                      {availableBeds === 0
-                        ? "ممتلئ"
-                        : `${availableBeds} سرير متاح`}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* =================================================
-                  ROOMS
-              ================================================= */}
-
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/60">
               <div
-                className="
-                  mt-5
-                  rounded-[22px]
-                  border
-                  border-slate-200
-                  bg-white
-                  p-3
-                  shadow-sm
-                  sm:p-4
-                "
-              >
-                <div className="mb-3 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="
-                        h-2
-                        w-2
-                        rounded-full
-                        bg-gradient-to-r
-                        from-orange-500
-                        to-amber-400
-                      "
-                    />
+                className={`
+                  h-full
+                  rounded-full
+                  bg-gradient-to-l
+                  ${colors.progress}
+                  transition-all
+                  duration-500
+                `}
+                style={{
+                  width: `${occupancyPercentage}%`,
+                }}
+              />
+            </div>
 
-                    <h3 className="text-[11px] font-black text-slate-700">
-                      غرف الفندق
-                    </h3>
+            <div className="mt-1 flex justify-between text-[8px] font-medium text-slate-400">
+              <span>{totalCustomers} معتمر</span>
 
-                    <span
-                      className="
-                        rounded-full
-                        bg-slate-100
-                        px-2
-                        py-0.5
-                        text-[9px]
-                        font-extrabold
-                        text-slate-500
-                      "
-                    >
-                      {rooms.length}
-                    </span>
-                  </div>
-
-                  {rooms.length > 0 && (
-                    <span className="text-[9px] font-semibold text-slate-400">
-                      إقامة الرحلة
-                    </span>
-                  )}
-                </div>
-
-                {/* =================================================
-                    NO ROOMS
-                ================================================= */}
-
-                {rooms.length === 0 ? (
-                  <div
-                    className="
-                      rounded-2xl
-                      border
-                      border-dashed
-                      border-blue-200
-                      bg-gradient-to-br
-                      from-blue-50/70
-                      via-white
-                      to-indigo-50/40
-                      px-5
-                      py-10
-                      text-center
-                    "
-                  >
-                    <div
-                      className="
-                        mx-auto
-                        flex
-                        h-12
-                        w-12
-                        items-center
-                        justify-center
-                        rounded-2xl
-                        bg-blue-100
-                        text-blue-500
-                      "
-                    >
-                      <BedDouble size={22} strokeWidth={1.8} />
-                    </div>
-
-                    <p className="mt-3 text-xs font-extrabold text-slate-600">
-                      لا توجد غرف في هذه الرحلة
-                    </p>
-
-                    <p className="mt-1 text-[10px] text-slate-400">
-                      أضف غرفة لهذا الفندق لبدء إضافة المعتمرين
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={handleOpenRoomModal}
-                      className="
-                        mt-4
-                        inline-flex
-                        items-center
-                        gap-1.5
-                        rounded-xl
-                        bg-blue-600
-                        px-4
-                        py-2
-                        text-[10px]
-                        font-extrabold
-                        text-white
-                        shadow-sm
-                        transition-all
-                        hover:bg-blue-700
-                        active:scale-95
-                      "
-                    >
-                      <Plus size={13} strokeWidth={2.5} />
-                      إضافة غرفة
-                      <ChevronLeft size={12} strokeWidth={2.5} />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid gap-3 xl:grid-cols-2">
-                    {rooms.map((room) => (
-                      <RoomCard
-                        key={room?._id}
-                        room={room}
-                        openCustomerModal={handleOpenCustomerModal}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
+              <span>{totalCapacity} سرير</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* =====================================================
-          COLLAPSED
+          ROOMS SECTION
       ===================================================== */}
 
-      {isCollapsed && (
+      {!collapsed && (
         <div
-          className="
+          className={`
             border-t
-            border-blue-100
-            bg-gradient-to-l
-            from-blue-50/70
-            to-slate-50
-            px-4
-            py-2.5
-            text-center
-          "
+            border-white/70
+            bg-gradient-to-b
+            ${colors.room}
+          `}
         >
-          <span className="text-[9px] font-semibold text-blue-400">
-            الفندق مصغّر — اضغط على الزر لعرض الغرف
-          </span>
+          {/* =================================================
+              ROOMS HEADER
+          ================================================= */}
+
+          <div
+            className="
+              flex
+              items-center
+              justify-between
+              gap-3
+              border-b
+              border-white/60
+              bg-white/20
+              px-4
+              py-3
+              backdrop-blur-[2px]
+              sm:px-5
+            "
+          >
+            <div>
+              <h3 className="text-xs font-black text-slate-800">الغرف</h3>
+
+              <p className="mt-0.5 text-[9px] text-slate-400">
+                إدارة الغرف والمعتمرين
+              </p>
+            </div>
+
+            {/* Add room */}
+
+            {canCreateRoom && (
+              <button
+                type="button"
+                onClick={handleOpenRoom}
+                className={`
+                  flex
+                  h-9
+                  items-center
+                  gap-1.5
+                  rounded-xl
+                  bg-gradient-to-l
+                  ${colors.accent}
+                  px-3.5
+                  text-[10px]
+                  font-bold
+                  text-white
+                  shadow-sm
+                  transition-all
+                  duration-200
+                  hover:-translate-y-0.5
+                  hover:shadow-md
+                  active:scale-95
+                `}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                إضافة غرفة
+              </button>
+            )}
+          </div>
+
+          {/* =================================================
+              ROOM LIST
+          ================================================= */}
+
+          <div className="space-y-3 px-4 pb-4 pt-3 sm:px-5">
+            {rooms.length > 0 ? (
+              rooms.map((room) => (
+                <RoomCard
+                  key={room?._id}
+                  room={room}
+                  hotelColors={colors}
+                  openCustomerModal={handleOpenCustomer}
+                  openEditRoomModal={handleEditRoom}
+                  onDeleteRoom={handleDeleteRoom}
+                  canCreateCustomer={canCreateCustomer}
+                  canUpdateRoom={canUpdateRoom}
+                  canDeleteRoom={canDeleteRoom}
+                  // =================================================
+                  // BULK CUSTOMER SELECTION
+                  // =================================================
+
+                  selectedCustomerIds={selectedCustomerIds}
+                  isCustomerSelected={isCustomerSelected}
+                  onToggleCustomer={onToggleCustomer}
+                  canSelectCustomers={canSelectCustomers}
+                />
+              ))
+            ) : (
+              /* =================================================
+                 EMPTY STATE
+              ================================================= */
+
+              <div
+                className={`
+                  rounded-2xl
+                  border
+                  border-dashed
+                  ${colors.roomBorder}
+                  bg-white/30
+                  px-5
+                  py-10
+                  text-center
+                  transition-all
+                  duration-300
+                  hover:bg-white/50
+                `}
+              >
+                <div
+                  className={`
+                    mx-auto
+                    flex
+                    h-12
+                    w-12
+                    items-center
+                    justify-center
+                    rounded-2xl
+                    ${colors.icon}
+                  `}
+                >
+                  <BedDouble className="h-5 w-5" />
+                </div>
+
+                <h4 className="mt-3 text-xs font-black text-slate-700">
+                  لا توجد غرف
+                </h4>
+
+                <p className="mt-1 text-[9px] font-medium text-slate-400">
+                  لم تتم إضافة أي غرفة لهذا الفندق بعد
+                </p>
+
+                {canCreateRoom && (
+                  <button
+                    type="button"
+                    onClick={handleOpenRoom}
+                    className={`
+                      mx-auto
+                      mt-4
+                      flex
+                      h-9
+                      items-center
+                      gap-1.5
+                      rounded-xl
+                      bg-gradient-to-l
+                      ${colors.accent}
+                      px-4
+                      text-[10px]
+                      font-bold
+                      text-white
+                      shadow-sm
+                      transition-all
+                      duration-200
+                      hover:-translate-y-0.5
+                      hover:shadow-md
+                      active:scale-95
+                    `}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    إضافة أول غرفة
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </article>
   );
 }

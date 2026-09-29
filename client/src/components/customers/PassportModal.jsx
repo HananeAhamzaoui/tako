@@ -1,5 +1,101 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef } from "react";
 import { X, Upload, Loader2, FileText } from "lucide-react";
+
+/* =====================================================
+   DATE HELPERS
+===================================================== */
+
+const parseDateInput = (value) => {
+  if (!value) return null;
+
+  const [year, month, day] = value.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
+};
+
+const addMonths = (date, months) => {
+  const result = new Date(date);
+
+  const originalDay = result.getDate();
+
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+
+  const lastDayOfMonth = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0
+  ).getDate();
+
+  result.setDate(Math.min(originalDay, lastDayOfMonth));
+
+  return result;
+};
+
+const getPassportExpiryStatus = (expiryDate) => {
+  if (!expiryDate) return null;
+
+  const expiry = parseDateInput(expiryDate);
+
+  if (!expiry || Number.isNaN(expiry.getTime())) {
+    return null;
+  }
+
+  const today = new Date();
+
+  today.setHours(0, 0, 0, 0);
+
+  const sixMonthsFromToday = addMonths(today, 6);
+  const oneYearFromToday = addMonths(today, 12);
+
+  /* =====================================================
+     EXPIRED
+  ===================================================== */
+
+  if (expiry < today) {
+    return {
+      type: "expired",
+      message: "جواز السفر منتهي الصلاحية",
+      className: "border-red-200 bg-red-50 text-red-600",
+    };
+  }
+
+  /* =====================================================
+     LESS THAN 6 MONTHS
+  ===================================================== */
+
+  if (expiry < sixMonthsFromToday) {
+    return {
+      type: "danger",
+      message: "تنبيه: جواز السفر سينتهي خلال أقل من 6 أشهر",
+      className: "border-red-200 bg-red-50 text-red-600",
+    };
+  }
+
+  /* =====================================================
+     6 MONTHS TO LESS THAN 1 YEAR
+  ===================================================== */
+
+  if (expiry < oneYearFromToday) {
+    return {
+      type: "warning",
+      message:
+        "جواز السفر ساري، لكن تنتهي صلاحيته خلال أقل من سنة",
+      className: "border-amber-200 bg-amber-50 text-amber-700",
+    };
+  }
+
+  /* =====================================================
+     1 YEAR OR MORE
+  ===================================================== */
+
+  return {
+    type: "valid",
+    message: "جواز السفر ساري الصلاحية",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-600",
+  };
+};
 
 export default function PassportModal({
   number,
@@ -18,6 +114,9 @@ export default function PassportModal({
   isEditing,
 }) {
   const fileInputRef = useRef(null);
+
+  const passportExpiryStatus =
+    getPassportExpiryStatus(expiryDate);
 
   useEffect(() => {
     if (inputRef) {
@@ -40,13 +139,13 @@ export default function PassportModal({
     onSubmit(event);
   };
 
-  return (
+  return createPortal(
     <div
       dir="rtl"
       className="
         fixed
         inset-0
-        z-50
+        z-[9999]
         flex
         items-center
         justify-center
@@ -198,6 +297,25 @@ export default function PassportModal({
                 disabled:opacity-60
               "
             />
+
+            {/* EXPIRY STATUS */}
+
+            {passportExpiryStatus && (
+              <div
+                className={`
+                  mt-2
+                  rounded-xl
+                  border
+                  px-3
+                  py-2
+                  text-xs
+                  font-bold
+                  ${passportExpiryStatus.className}
+                `}
+              >
+                {passportExpiryStatus.message}
+              </div>
+            )}
           </div>
 
           {/* IMAGE */}
@@ -336,6 +454,7 @@ export default function PassportModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

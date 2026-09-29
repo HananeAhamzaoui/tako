@@ -17,8 +17,8 @@ import Passports from "./pages/documents/Passports";
 import Visas from "./pages/documents/Visas";
 import Tickets from "./pages/documents/Tickets";
 
-import TripDetails from "./components/trips/TripDetails";
 import AuditLogs from "./pages/AuditLogs";
+import Reservations from "./pages/Reservations";
 
 function App() {
   return (
@@ -54,43 +54,62 @@ function App() {
             </RequireAuth>
           }
         >
-          {/* DASHBOARD */}
+          {/* =================================================
+              DASHBOARD
+          ================================================= */}
 
           <Route path="/dashboard" element={<Dashboard />} />
 
-          {/* USERS */}
+          {/* =================================================
+              USERS
+          ================================================= */}
 
           <Route path="/users" element={<Users />} />
 
-          {/* ACCOUNTS */}
+          {/* =================================================
+              ACCOUNTS
+          ================================================= */}
 
           <Route path="/accounts" element={<Accounts />} />
 
-          {/* CUSTOMERS */}
+          {/* =================================================
+              CUSTOMERS
+          ================================================= */}
 
           <Route path="/customers" element={<Customers />} />
 
           <Route path="/customers/:tripId" element={<Customers />} />
 
           {/* =================================================
+              RESERVATIONS
+          ================================================= */}
+
+          <Route path="/reservations" element={<Reservations />} />
+
+          {/* =================================================
               TRIPS
           ================================================= */}
 
+          {/* Trip list */}
           <Route path="/trips" element={<Trips />} />
 
+          <Route path="/trips/:id" element={<Trips />} />
+
           {/* =================================================
-              TRIP DETAILS
+              PROGRAMS
           ================================================= */}
-
-          <Route path="/trips/:id" element={<TripDetails />} />
-
-          {/* PROGRAMS */}
 
           <Route path="/programs" element={<Programs />} />
 
+          {/* =================================================
+              AUDIT LOGS
+          ================================================= */}
+
           <Route path="/auditlogs" element={<AuditLogs />} />
 
-          {/* DOCUMENTS */}
+          {/* =================================================
+              DOCUMENTS
+          ================================================= */}
 
           <Route path="/documents/passports" element={<Passports />} />
 

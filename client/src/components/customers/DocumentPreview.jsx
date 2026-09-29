@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { X, ExternalLink, FileText, Maximize2 } from "lucide-react";
 
 export default function DocumentPreview({ preview, onClose }) {
@@ -15,13 +16,16 @@ export default function DocumentPreview({ preview, onClose }) {
 
   const documentLabel = documentLabels[preview.type] || "الوثيقة";
 
-  return (
+  return createPortal(
     <div
       dir="rtl"
       className="
-        fixed inset-0
-        z-[100]
-        flex items-center justify-center
+        fixed
+        inset-0
+        z-[9999]
+        flex
+        items-center
+        justify-center
         bg-slate-950/80
         p-3
         backdrop-blur-sm
@@ -308,6 +312,7 @@ export default function DocumentPreview({ preview, onClose }) {
 
         <span>اضغط خارج النافذة للإغلاق</span>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

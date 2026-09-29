@@ -4,30 +4,22 @@
 
 export const getDocumentStatus = (customer) => {
   const passport = customer?.passportId;
-
   const visa = customer?.visaId;
-
   const ticket = customer?.ticketId;
 
-  // =====================================================
   // PASSPORT
-  // =====================================================
 
   const passportComplete =
     !!passport && !!String(passport.number || "").trim() && !!passport.image;
 
-  // =====================================================
   // VISA
-  // =====================================================
 
   const visaRequired = customer?.visaRequired !== false;
 
   const visaComplete =
     !visaRequired || (!!visa && visa.status === "approved" && !!visa.image);
 
-  // =====================================================
   // TICKET
-  // =====================================================
 
   const ticketRequired = customer?.ticketRequired !== false;
 
@@ -54,17 +46,55 @@ export const sortCustomerHotels = (hotels) => {
       .map((hotel) => {
         const rooms = [...(hotel?.rooms || [])];
 
-        // -----------------------------------------------
-        // ROOMS
-        // -----------------------------------------------
+        // =================================================
+        // SORT ROOMS BY ROOM NUMBER
+        // =================================================
 
         rooms.sort((a, b) => {
-          const aCustomers = a?.customers?.length || 0;
+          const aNumber = String(a?.number || "").trim();
+          const bNumber = String(b?.number || "").trim();
 
-          const bCustomers = b?.customers?.length || 0;
+          // Try numeric sorting first
+          const aNumeric = Number(aNumber);
+          const bNumeric = Number(bNumber);
 
-          return bCustomers - aCustomers;
+          const aIsNumeric = aNumber !== "" && !Number.isNaN(aNumeric);
+          const bIsNumeric = bNumber !== "" && !Number.isNaN(bNumeric);
+
+          if (aIsNumeric && bIsNumeric) {
+            return aNumeric - bNumeric;
+          }
+
+          // Numeric room numbers come before non-numeric ones
+          if (aIsNumeric && !bIsNumeric) {
+            return -1;
+          }
+
+          if (!aIsNumeric && bIsNumeric) {
+            return 1;
+          }
+
+          // Alphabetical fallback
+          return aNumber.localeCompare(bNumber, "ar", {
+            numeric: true,
+            sensitivity: "base",
+          });
         });
+
+        // =================================================
+        // CUSTOMERS
+        // =================================================
+        //
+        // Customers are intentionally NOT sorted here.
+        //
+        // Their existing order is preserved:
+        // first added -> first
+        // last added  -> last
+        //
+        // [...room.customers] is not needed because we are
+        // not modifying the customers array.
+        //
+        // =================================================
 
         return {
           ...hotel,
@@ -72,29 +102,66 @@ export const sortCustomerHotels = (hotels) => {
         };
       })
 
-      // -----------------------------------------------
-      // HOTELS
-      // -----------------------------------------------
+      // ===================================================
+      // SORT HOTELS
+      // ===================================================
+      //
+      // Normal hotels:
+      //   alphabetical by name
+      //
+      // "في الانتظار":
+      //   always second-to-last
+      //
+      // "بلا سكن":
+      //   always last
+      //
+      // ===================================================
 
       .sort((a, b) => {
-        const aCustomers = (a?.rooms || []).reduce(
-          (total, room) => total + (room?.customers?.length || 0),
-          0,
-        );
+        const aName = String(a?.hotel?.name || "").trim();
+        const bName = String(b?.hotel?.name || "").trim();
 
-        const bCustomers = (b?.rooms || []).reduce(
-          (total, room) => total + (room?.customers?.length || 0),
-          0,
-        );
+        const aIsNoHousing = aName === "بلا سكن";
+        const bIsNoHousing = bName === "بلا سكن";
 
-        return bCustomers - aCustomers;
+        const aIsPending = aName === "في الانتظار";
+        const bIsPending = bName === "في الانتظار";
+
+        // -----------------------------------------------
+        // بلا سكن = ALWAYS LAST
+        // -----------------------------------------------
+
+        if (aIsNoHousing && !bIsNoHousing) {
+          return 1;
+        }
+
+        if (!aIsNoHousing && bIsNoHousing) {
+          return -1;
+        }
+
+        // -----------------------------------------------
+        // في الانتظار = BEFORE بلا سكن
+        // -----------------------------------------------
+
+        if (aIsPending && !bIsPending) {
+          return 1;
+        }
+
+        if (!aIsPending && bIsPending) {
+          return -1;
+        }
+
+        // -----------------------------------------------
+        // NORMAL HOTELS = ALPHABETICAL
+        // -----------------------------------------------
+
+        return aName.localeCompare(bName, "ar", {
+          numeric: true,
+          sensitivity: "base",
+        });
       })
   );
 };
-
-// =====================================================
-// FILTER HOTELS
-// =====================================================
 
 // =====================================================
 // FILTER HOTELS
@@ -106,7 +173,9 @@ export const filterCustomerHotels = ({
   statusFilter = "all",
   hotelFilter = "all",
 }) => {
-  const query = String(search || "").trim().toLowerCase();
+  const query = String(search || "")
+    .trim()
+    .toLowerCase();
 
   return data
     .map((hotelGroup) => {
@@ -120,79 +189,64 @@ export const filterCustomerHotels = ({
       // =================================================
 
       const hotelMatches =
-        hotelFilter === "all" ||
-        String(hotel._id) === String(hotelFilter);
+        hotelFilter === "all" || String(hotel._id) === String(hotelFilter);
 
       if (!hotelMatches) {
         return null;
       }
 
       // =================================================
-      // NO SEARCH / NO STATUS FILTER
-      // =================================================
-      //
-      // IMPORTANT:
-      //
-      // Keep ALL hotels.
-      //
-      // Keep ALL rooms returned by the backend.
-      //
-      // Rooms can have zero customers.
-      //
+      // NO FILTER
       // =================================================
 
       if (!query && statusFilter === "all") {
         return {
           ...hotelGroup,
-
-          rooms: Array.isArray(hotelGroup.rooms)
-            ? hotelGroup.rooms
-            : [],
+          rooms: Array.isArray(hotelGroup.rooms) ? hotelGroup.rooms : [],
         };
       }
 
       // =================================================
-      // SEARCH / STATUS FILTER
+      // FILTER ROOMS
       // =================================================
 
       const filteredRooms = (hotelGroup?.rooms || [])
         .map((room) => {
-          const customers = Array.isArray(room?.customers)
+          const roomCustomers = Array.isArray(room?.customers)
             ? room.customers
             : [];
 
           const roomNumber = String(room?.number || "").toLowerCase();
+
           const roomType = String(room?.type || "").toLowerCase();
 
           // =================================================
           // FILTER CUSTOMERS
           // =================================================
 
-          const filteredCustomers = customers.filter((customer) => {
+          const filteredCustomers = roomCustomers.filter((customer) => {
             const fullArabicName = `
-              ${customer?.arFirstName || ""}
-              ${customer?.arLastName || ""}
-            `
+                ${customer?.arFirstName || ""}
+                ${customer?.arLastName || ""}
+              `
               .trim()
               .toLowerCase();
 
             const fullFrenchName = `
-              ${customer?.frFirstName || ""}
-              ${customer?.frLastName || ""}
-            `
+                ${customer?.frFirstName || ""}
+                ${customer?.frLastName || ""}
+              `
               .trim()
               .toLowerCase();
 
             const passportNumber =
               typeof customer?.passportId === "object"
-                ? String(
-                    customer.passportId?.number || "",
-                  ).toLowerCase()
+                ? String(customer.passportId?.number || "").toLowerCase()
                 : "";
 
-            // ---------------------------------------------
+            // =================================================
             // SEARCH
-            // ---------------------------------------------
+            // =================================================
 
             const customerMatches =
               !query ||
@@ -208,24 +262,17 @@ export const filterCustomerHotels = ({
               return false;
             }
 
-            // ---------------------------------------------
+            // =================================================
             // DOCUMENT STATUS
-            // ---------------------------------------------
+            // =================================================
 
-            const complete =
-              getDocumentStatus(customer).complete;
+            const complete = getDocumentStatus(customer).complete;
 
-            if (
-              statusFilter === "complete" &&
-              !complete
-            ) {
+            if (statusFilter === "complete" && !complete) {
               return false;
             }
 
-            if (
-              statusFilter === "missing" &&
-              complete
-            ) {
+            if (statusFilter === "missing" && complete) {
               return false;
             }
 
@@ -237,24 +284,15 @@ export const filterCustomerHotels = ({
             customers: filteredCustomers,
           };
         })
+
+        // =================================================
+        // REMOVE EMPTY ROOMS
+        // =================================================
+
         .filter((room) => {
-          /*
-           * A room is visible when:
-           *
-           * 1. It has matching customers
-           *
-           * OR
-           *
-           * 2. The search matches the hotel/room itself.
-           */
+          const roomNumber = String(room?.number || "").toLowerCase();
 
-          const roomNumber = String(
-            room?.number || "",
-          ).toLowerCase();
-
-          const roomType = String(
-            room?.type || "",
-          ).toLowerCase();
+          const roomType = String(room?.type || "").toLowerCase();
 
           const roomMatches =
             roomNumber.includes(query) ||
@@ -266,22 +304,16 @@ export const filterCustomerHotels = ({
             return room.customers.length > 0;
           }
 
-          return (
-            room.customers.length > 0 ||
-            roomMatches
-          );
+          return room.customers.length > 0 || roomMatches;
         });
 
       // =================================================
-      // HOTEL MATCHES SEARCH
+      // HOTEL SEARCH
       // =================================================
 
       const hotelMatchesSearch =
-        hotelName.includes(query) ||
-        hotelCity.includes(query);
+        hotelName.includes(query) || hotelCity.includes(query);
 
-      // If searching the hotel itself,
-      // show the hotel with ALL its rooms.
       if (hotelMatchesSearch && statusFilter === "all") {
         return {
           ...hotelGroup,
@@ -290,7 +322,7 @@ export const filterCustomerHotels = ({
       }
 
       // =================================================
-      // SEARCH / STATUS RESULT
+      // FILTER RESULT
       // =================================================
 
       if (filteredRooms.length === 0) {
@@ -302,16 +334,9 @@ export const filterCustomerHotels = ({
         rooms: filteredRooms,
       };
     })
+
     .filter(Boolean);
 };
-
-// =====================================================
-// STATISTICS
-// =====================================================
-
-// =====================================================
-// STATISTICS
-// =====================================================
 
 // =====================================================
 // STATISTICS
@@ -329,38 +354,22 @@ export const getCustomerStatistics = (data) => {
 
   const hotels = Array.isArray(data) ? data.length : 0;
 
-  // =====================================================
+  // ===================================================
   // LOOP HOTELS
-  // =====================================================
+  // ===================================================
 
   (data || []).forEach((hotelGroup) => {
-    const hotel = hotelGroup?.hotel || {};
+    const hotelRooms = Array.isArray(hotelGroup?.rooms) ? hotelGroup.rooms : [];
 
-    const hotelRooms = Array.isArray(hotelGroup?.rooms)
-      ? hotelGroup.rooms
-      : [];
-
-    // ===================================================
-    // CHECK "بلا سكن" HOTEL
-    // ===================================================
-
-    const hotelName = String(hotel?.name || "")
-      .trim()
-      .replace(/\s+/g, " ");
-
-    const isWithoutAccommodationHotel =
-      hotelName === "بلا سكن" ||
-      hotelName === "بلاسكن";
-
-    // ===================================================
+    // =================================================
     // ROOMS
-    // ===================================================
+    // =================================================
 
     rooms += hotelRooms.length;
 
-    // ===================================================
+    // =================================================
     // CUSTOMERS
-    // ===================================================
+    // =================================================
 
     hotelRooms.forEach((room) => {
       const roomCustomers = Array.isArray(room?.customers)
@@ -369,51 +378,56 @@ export const getCustomerStatistics = (data) => {
 
       customers += roomCustomers.length;
 
-      // ================================================
-      // WITHOUT ACCOMMODATION
-      // ================================================
-
-      if (isWithoutAccommodationHotel) {
-        withoutAccommodation += roomCustomers.length;
-      }
-
-      // ================================================
-      // DOCUMENT STATISTICS
-      // ================================================
+      // =================================================
+      // CUSTOMER STATISTICS
+      // =================================================
 
       roomCustomers.forEach((customer) => {
-        const status = getDocumentStatus(customer);
+        // WITHOUT ACCOMMODATION
 
-        // ----------------------------------------------
+        if (customer?.needsHousing === false) {
+          withoutAccommodation += 1;
+        }
+
+        const passport = customer?.passportId;
+        const visa = customer?.visaId;
+        const ticket = customer?.ticketId;
+
+        // =================================================
         // PASSPORT
-        // ----------------------------------------------
+        // =================================================
 
-        if (!status.passportComplete) {
+        const passportComplete =
+          !!passport &&
+          !!String(passport.number || "").trim() &&
+          !!passport.image;
+
+        if (!passportComplete) {
           missingPassports += 1;
         }
 
-        // ----------------------------------------------
+        // =================================================
         // VISA
-        // ----------------------------------------------
+        // =================================================
 
-        if (!status.visaComplete) {
+        if (visa && visa.status === "pending") {
           missingVisas += 1;
         }
 
-        // ----------------------------------------------
+        // =================================================
         // TICKET
-        // ----------------------------------------------
+        // =================================================
 
-        if (!status.ticketComplete) {
+        if (ticket && ticket.status === "pending") {
           missingTickets += 1;
         }
       });
     });
   });
 
-  // =====================================================
+  // ===================================================
   // RETURN
-  // =====================================================
+  // ===================================================
 
   return {
     hotels,

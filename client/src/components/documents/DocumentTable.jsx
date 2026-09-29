@@ -1,4 +1,3 @@
-
 import {
   Download,
   FileText,
@@ -21,64 +20,154 @@ export default function DocumentTable({
   documents = [],
   loading = false,
   documentType = "Document",
-  documentKey = "passportId",
+  documentKey = "",
   onDownload,
   downloadingId,
   onAdd,
   onEdit,
   onDelete,
   deletingId,
+  onPreview,
+
+  // =====================================================
+  // PERMISSIONS
+  // =====================================================
+
+  canRead = false,
+  canCreate = false,
+  canUpdate = false,
+  canDelete = false,
 }) {
   // =====================================================
-  // CUSTOMER NAME
+  // DOCUMENT TYPE LABEL
   // =====================================================
 
-  const getCustomerName = (customer) => {
+  const getDocumentTypeLabel = () => {
+    const type = String(documentType).toLowerCase();
+
+    if (type === "passport") {
+      return "جواز السفر";
+    }
+
+    if (type === "visa") {
+      return "التأشيرة";
+    }
+
+    if (type === "ticket") {
+      return "التذكرة";
+    }
+
+    return "الوثيقة";
+  };
+
+  const documentLabel = getDocumentTypeLabel();
+
+  // =====================================================
+  // CUSTOMER ARABIC NAME
+  // =====================================================
+
+  const getArabicName = (customer) => {
     if (!customer) {
-      return "Unknown customer";
+      return "غير معروف";
     }
 
-    const frenchName =
-      `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim();
-
-    if (frenchName) {
-      return frenchName;
-    }
-
-    const arabicName =
-      `${customer.arFirstName || ""} ${customer.arLastName || ""}`.trim();
-
-    return arabicName || "Unknown customer";
+    return (
+      `${customer.arFirstName || ""} ${customer.arLastName || ""}`.trim() ||
+      "غير معروف"
+    );
   };
 
   // =====================================================
-  // FIND DOCUMENT FOR CUSTOMER
+  // CUSTOMER FRENCH NAME
+  // =====================================================
+
+  const getFrenchName = (customer) => {
+    if (!customer) {
+      return "غير معروف";
+    }
+
+    return (
+      `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim() ||
+      "غير معروف"
+    );
+  };
+
+  // =====================================================
+  // GET CUSTOMER DOCUMENT
   // =====================================================
 
   const getCustomerDocument = (customer) => {
-    if (!customer?._id) {
+    if (!customer) {
       return null;
     }
 
-    // First: populated document from customer
-    const populatedDocument = customer?.[documentKey];
+    const type = String(documentType).toLowerCase();
 
-    if (
-      populatedDocument &&
-      typeof populatedDocument === "object" &&
-      populatedDocument._id
-    ) {
-      return populatedDocument;
+    if (type === "passport") {
+      return customer.passportId || null;
     }
 
-    // Otherwise: find document from documents collection
+    if (type === "visa") {
+      return customer.visaId || null;
+    }
+
+    if (type === "ticket") {
+      return customer.ticketId || null;
+    }
+
+    if (documentKey && customer[documentKey]) {
+      return customer[documentKey];
+    }
+
+    if (Array.isArray(documents) && documents.length) {
+      const customerId = String(customer._id || "");
+
+      const document = documents.find((item) => {
+        if (!item) {
+          return false;
+        }
+
+        const documentCustomerId =
+          typeof item.customerId === "object"
+            ? item.customerId?._id ||
+              item.customerId?.id ||
+              ""
+            : item.customerId || "";
+
+        return String(documentCustomerId) === customerId;
+      });
+
+      return document || null;
+    }
+
+    return null;
+  };
+
+  // =====================================================
+  // GET FILE
+  // =====================================================
+
+  const getDocumentFile = (document) => {
+    if (!document) {
+      return "";
+    }
+
     return (
-      documents.find(
-        (document) =>
-          String(document?.customerId?._id || document?.customerId) ===
-          String(customer._id),
-      ) || null
+      document.image ||
+      document.file ||
+      document.fileUrl ||
+      document.url ||
+      document.path ||
+      ""
     );
+  };
+
+  // =====================================================
+  // HAS FILE
+  // =====================================================
+
+  const hasFile = (document) => {
+    return Boolean(getDocumentFile(document));
   };
 
   // =====================================================
@@ -86,31 +175,64 @@ export default function DocumentTable({
   // =====================================================
 
   const getFileName = (document) => {
-    if (!document?.image) {
-      return "No file";
+    const file = getDocumentFile(document);
+
+    if (!file) {
+      return "لا يوجد ملف";
     }
 
-    const parts = document.image.split("/");
+    const parts = String(file).split("/");
 
-    return parts[parts.length - 1] || "document";
+    return parts[parts.length - 1] || "وثيقة";
   };
 
   // =====================================================
-  // REAL FILE CHECK
+  // PASSPORT NUMBER
   // =====================================================
 
-  const hasFile = (document) => {
-    if (!document) {
-      return false;
+  const getPassportNumber = (customer) => {
+    if (!customer) {
+      return "—";
     }
 
-    return Boolean(
-      document.image ||
-        document.file ||
-        document.fileUrl ||
-        document.url ||
-        document.path,
+    const passport = customer.passportId;
+
+    if (!passport) {
+      return "—";
+    }
+
+    return (
+      passport.number ||
+      passport.passportNumber ||
+      passport.passportNo ||
+      passport.passportNum ||
+      passport.passport_number ||
+      "—"
     );
+  };
+
+  // =====================================================
+  // CUSTOMER NOTES
+  // =====================================================
+
+  const getCustomerNotes = (customer) => {
+    if (!customer) {
+      return [];
+    }
+
+    const note = customer.note;
+
+    if (Array.isArray(note)) {
+      return note
+        .map((item) => String(item || "").trim())
+        .filter(Boolean);
+    }
+
+    if (typeof note === "string" && note.trim()) {
+      return [note.trim()];
+    }
+
+    return [];
   };
 
   // =====================================================
@@ -118,71 +240,215 @@ export default function DocumentTable({
   // =====================================================
 
   const getStatus = (customer) => {
-    let status;
+    const type = String(documentType).toLowerCase();
 
-    const type = documentType.toLowerCase();
+    const document = getCustomerDocument(customer);
 
     // ===================================================
     // PASSPORT
     // ===================================================
 
     if (type === "passport") {
-      status = getPassportStatus(customer);
+      if (!document) {
+        return {
+          text: "غير مطلوب",
+          color: "gray",
+          required: false,
+          issued: false,
+          className: getStatusClass("gray"),
+        };
+      }
+
+      const status = getPassportStatus(document);
+
+      if (hasFile(document)) {
+        return {
+          ...status,
+          text: "تم الإصدار",
+          color: "green",
+          required: true,
+          issued: true,
+          className: getStatusClass("green"),
+        };
+      }
+
+      return {
+        ...status,
+        text: "في الانتظار",
+        color: "yellow",
+        required: true,
+        issued: false,
+        className: getStatusClass("yellow"),
+      };
     }
 
     // ===================================================
     // VISA
     // ===================================================
 
-    else if (type === "visa") {
-      status = getVisaStatus(customer);
+    if (type === "visa") {
+      const requiredByCustomer =
+        customer?.visaRequired === true;
+
+      if (!document) {
+        if (!requiredByCustomer) {
+          return {
+            text: "غير مطلوبة",
+            color: "gray",
+            required: false,
+            issued: false,
+            className: getStatusClass("gray"),
+          };
+        }
+
+        return {
+          text: "في الانتظار",
+          color: "yellow",
+          required: true,
+          issued: false,
+          className: getStatusClass("yellow"),
+        };
+      }
+
+      const status = getVisaStatus(document);
+
+      if (hasFile(document)) {
+        return {
+          ...status,
+          text: "تم الإصدار",
+          color: "green",
+          required: true,
+          issued: true,
+          className: getStatusClass("green"),
+        };
+      }
+
+      return {
+        ...status,
+        text: "في الانتظار",
+        color: "yellow",
+        required: true,
+        issued: false,
+        className: getStatusClass("yellow"),
+      };
     }
 
     // ===================================================
     // TICKET
     // ===================================================
 
-    else if (type === "ticket") {
-      status = getTicketStatus(customer);
+    if (type === "ticket") {
+      const requiredByCustomer =
+        customer?.ticketRequired === true;
+
+      if (!document) {
+        if (!requiredByCustomer) {
+          return {
+            text: "غير مطلوبة",
+            color: "gray",
+            required: false,
+            issued: false,
+            className: getStatusClass("gray"),
+          };
+        }
+
+        return {
+          text: "في الانتظار",
+          color: "yellow",
+          required: true,
+          issued: false,
+          className: getStatusClass("yellow"),
+        };
+      }
+
+      const status = getTicketStatus(document);
+
+      if (hasFile(document)) {
+        return {
+          ...status,
+          text: "تم الإصدار",
+          color: "green",
+          required: true,
+          issued: true,
+          className: getStatusClass("green"),
+        };
+      }
+
+      return {
+        ...status,
+        text: "في الانتظار",
+        color: "yellow",
+        required: true,
+        issued: false,
+        className: getStatusClass("yellow"),
+      };
     }
 
     // ===================================================
     // FALLBACK
     // ===================================================
 
-    else {
-      const document = getCustomerDocument(customer);
-
-      if (!document) {
-        return {
-          text: "في الانتظار",
-          color: "red",
-          required: true,
-          className: getStatusClass("red"),
-        };
-      }
-
-      if (hasFile(document)) {
-        return {
-          text: "مكتملة",
-          color: "green",
-          required: true,
-          className: getStatusClass("green"),
-        };
-      }
-
+    if (!document) {
       return {
-        text: "صادرة",
-        color: "yellow",
+        text: "غير مطلوب",
+        color: "gray",
+        required: false,
+        issued: false,
+        className: getStatusClass("gray"),
+      };
+    }
+
+    if (hasFile(document)) {
+      return {
+        text: "تم الإصدار",
+        color: "green",
         required: true,
-        className: getStatusClass("yellow"),
+        issued: true,
+        className: getStatusClass("green"),
       };
     }
 
     return {
-      ...status,
-      className: getStatusClass(status.color),
+      text: "في الانتظار",
+      color: "yellow",
+      required: true,
+      issued: false,
+      className: getStatusClass("yellow"),
     };
+  };
+
+  // =====================================================
+  // SHOW DOCUMENT
+  // =====================================================
+
+  const handleShowDocument = (document) => {
+    console.log("SHOW DOCUMENT CLICKED:", document);
+
+    if (!document) {
+      console.log("NO DOCUMENT");
+      return;
+    }
+
+    const file = getDocumentFile(document);
+
+    console.log("DOCUMENT FILE:", file);
+
+    if (!file) {
+      console.log("DOCUMENT HAS NO FILE");
+      return;
+    }
+
+    if (typeof onPreview !== "function") {
+      console.error(
+        "DocumentTable: onPreview prop is missing or is not a function.",
+      );
+
+      return;
+    }
+
+    console.log("Calling onPreview");
+
+    onPreview(document);
   };
 
   // =====================================================
@@ -203,7 +469,10 @@ export default function DocumentTable({
           bg-white
         "
       >
-        <Loader2 size={26} className="animate-spin text-gray-400" />
+        <Loader2
+          size={26}
+          className="animate-spin text-gray-400"
+        />
       </div>
     );
   }
@@ -213,136 +482,204 @@ export default function DocumentTable({
   // =====================================================
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      {/* =================================================
-          HEADER
-      ================================================= */}
+    <div
+      dir="rtl"
+      className="
+        overflow-hidden
+        rounded-2xl
+        border
+        border-gray-200
+        bg-white
+      "
+    >
+      {/* HEADER */}
 
-      <div className="flex items-center justify-between gap-4 border-b border-gray-200 bg-gray-50 px-5 py-4">
+      <div
+        className="
+          flex
+          items-center
+          justify-between
+          gap-4
+          border-b
+          border-gray-200
+          bg-gray-50
+          px-5
+          py-4
+        "
+      >
         <div className="flex items-center gap-2">
-          <FileText size={18} className="text-gray-500" />
+          <FileText
+            size={18}
+            className="text-gray-500"
+          />
 
           <span className="text-sm font-semibold text-gray-700">
-            {customers.length} customer
-            {customers.length !== 1 ? "s" : ""}
+            {customers.length}{" "}
+            {customers.length === 1
+              ? "عميل"
+              : "عملاء"}
           </span>
         </div>
 
         <span className="text-xs font-medium text-gray-400">
-          {documentType}
+          {documentLabel}
         </span>
       </div>
 
-      {/* =================================================
-          EMPTY CUSTOMERS
-      ================================================= */}
+      {/* EMPTY */}
 
       {!customers.length ? (
         <div className="flex min-h-[200px] flex-col items-center justify-center">
-          <UserRound size={38} className="mb-3 text-gray-300" />
+          <UserRound
+            size={38}
+            className="mb-3 text-gray-300"
+          />
 
           <p className="text-sm font-medium text-gray-600">
-            No customers found
+            لا يوجد عملاء
           </p>
 
           <p className="mt-1 text-xs text-gray-400">
-            No customers were found for this trip.
+            لم يتم العثور على عملاء لهذه الرحلة.
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px]">
-            {/* =================================================
-                HEADER
-            ================================================= */}
-
+          <table className="w-full min-w-[1200px]">
             <thead className="border-b border-gray-200 bg-white">
               <tr>
-                <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Customer
+                <th
+                  className="
+                    px-5
+                    py-4
+                    text-right
+                    text-xs
+                    font-semibold
+                    tracking-wide
+                    text-gray-500
+                  "
+                >
+                  الاسم الكامل بالعربية
                 </th>
 
-                <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  File
+                <th
+                  className="
+                    px-5
+                    py-4
+                    text-right
+                    text-xs
+                    font-semibold
+                    tracking-wide
+                    text-gray-500
+                  "
+                >
+                  الاسم الكامل بالفرنسية
                 </th>
 
-                <th className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Status
+                <th
+                  className="
+                    px-5
+                    py-4
+                    text-right
+                    text-xs
+                    font-semibold
+                    tracking-wide
+                    text-gray-500
+                  "
+                >
+                  رقم جواز السفر
                 </th>
 
-                <th className="px-5 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Actions
+                <th
+                  className="
+                    px-5
+                    py-4
+                    text-right
+                    text-xs
+                    font-semibold
+                    tracking-wide
+                    text-gray-500
+                  "
+                >
+                  الحالة
+                </th>
+
+                <th
+                  className="
+                    px-5
+                    py-4
+                    text-right
+                    text-xs
+                    font-semibold
+                    tracking-wide
+                    text-gray-500
+                  "
+                >
+                  ملاحظات العميل
+                </th>
+
+                <th
+                  className="
+                    px-5
+                    py-4
+                    text-left
+                    text-xs
+                    font-semibold
+                    tracking-wide
+                    text-gray-500
+                  "
+                >
+                  الإجراءات
                 </th>
               </tr>
             </thead>
 
-            {/* =================================================
-                BODY
-            ================================================= */}
-
             <tbody className="divide-y divide-gray-100">
               {customers.map((customer) => {
-                const document = getCustomerDocument(customer);
+                const document =
+                  getCustomerDocument(customer);
 
                 const status = getStatus(customer);
 
-                const required = status?.required === true;
+                const customerNotes =
+                  getCustomerNotes(customer);
 
-                const documentHasFile = hasFile(document);
+                const required =
+                  status?.required === true;
 
-                const hasDocument = Boolean(document);
+                const documentHasFile =
+                  hasFile(document);
+
+                const documentId = document?._id
+                  ? String(document._id)
+                  : null;
 
                 const isDownloading =
-                  document &&
-                  downloadingId === String(document._id);
+                  documentId &&
+                  downloadingId === documentId;
 
                 const isDeleting =
-                  document &&
-                  deletingId === String(document._id);
-
-                // =================================================
-                // REAL ACTION LOGIC
-                // =================================================
-
-                /*
-                  CASE 1:
-                  Document is NOT required.
-
-                  => NO ACTIONS AT ALL.
-                */
+                  documentId &&
+                  deletingId === documentId;
 
                 const showNoActions = !required;
 
-                /*
-                  CASE 2:
-                  Document IS required but there is NO FILE.
+                const showAdd =
+                  required &&
+                  document &&
+                  !documentHasFile;
 
-                  This includes:
-                  - no document record
-                  - document record exists but image is empty
-
-                  => ADD
-                */
-
-                const showAdd = required && !documentHasFile;
-
-                /*
-                  CASE 3:
-                  Required document HAS a real file.
-
-                  => DOWNLOAD / EDIT / DELETE
-                */
-
-                const showDocumentActions = required && documentHasFile;
+                const showDocumentActions =
+                  required &&
+                  document &&
+                  documentHasFile;
 
                 return (
                   <tr
                     key={customer._id}
                     className="transition hover:bg-gray-50"
                   >
-                    {/* =================================================
-                        CUSTOMER
-                    ================================================= */}
+                    {/* ARABIC NAME */}
 
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -365,53 +702,89 @@ export default function DocumentTable({
                         </div>
 
                         <div className="min-w-0">
-                          <span className="block truncate text-sm font-medium text-gray-800">
-                            {getCustomerName(customer)}
+                          <span
+                            dir="rtl"
+                            className="
+                              block
+                              truncate
+                              text-sm
+                              font-medium
+                              text-gray-800
+                            "
+                          >
+                            {getArabicName(customer)}
                           </span>
 
                           {customer._id && (
-                            <span className="block text-[10px] text-gray-400">
-                              #{String(customer._id).slice(-6)}
+                            <span
+                              dir="ltr"
+                              className="
+                                block
+                                text-[10px]
+                                text-gray-400
+                              "
+                            >
+                              #
+                              {String(
+                                customer._id,
+                              ).slice(-6)}
                             </span>
                           )}
                         </div>
                       </div>
                     </td>
 
-                    {/* =================================================
-                        FILE
-                    ================================================= */}
+                    {/* FRENCH NAME */}
 
                     <td className="px-5 py-4">
-                      {documentHasFile ? (
-                        <div className="flex items-center gap-2">
-                          <FileText
-                            size={17}
-                            className="shrink-0 text-gray-500"
-                          />
-
-                          <span
-                            className="max-w-[300px] truncate text-sm text-gray-700"
-                            title={getFileName(document)}
-                          >
-                            {getFileName(document)}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-gray-400">
-                          No file
-                        </span>
-                      )}
+                      <span
+                        dir="ltr"
+                        className="
+                          block
+                          max-w-[220px]
+                          truncate
+                          text-right
+                          text-sm
+                          font-medium
+                          text-gray-800
+                        "
+                        title={getFrenchName(customer)}
+                      >
+                        {getFrenchName(customer)}
+                      </span>
                     </td>
 
-                    {/* =================================================
-                        STATUS
-                    ================================================= */}
+                    {/* PASSPORT NUMBER */}
+
+                    <td className="px-5 py-4">
+                      <span
+                        dir="ltr"
+                        className="
+                          inline-flex
+                          rounded-lg
+                          border
+                          border-gray-200
+                          bg-gray-50
+                          px-3
+                          py-1.5
+                          font-mono
+                          text-xs
+                          font-semibold
+                          text-gray-700
+                        "
+                      >
+                        {getPassportNumber(customer)}
+                      </span>
+                    </td>
+
+                    {/* STATUS */}
 
                     <td className="px-5 py-4">
                       <span
                         className={`
                           inline-flex
+                          max-w-[180px]
+                          truncate
                           rounded-full
                           border
                           px-3
@@ -420,22 +793,51 @@ export default function DocumentTable({
                           font-medium
                           ${status.className}
                         `}
+                        title={status.text}
                       >
                         {status.text}
                       </span>
                     </td>
 
-                    {/* =================================================
-                        ACTIONS
-                    ================================================= */}
+                    {/* CUSTOMER NOTES */}
 
                     <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-2">
+                      {customerNotes.length > 0 ? (
+                        <ul
+                          className="
+                            max-w-[300px]
+                            list-disc
+                            space-y-1
+                            pr-5
+                          "
+                        >
+                          {customerNotes.map(
+                            (note, index) => (
+                              <li
+                                key={`${customer._id}-note-${index}`}
+                                className="
+                                  text-xs
+                                  leading-5
+                                  text-gray-600
+                                "
+                              >
+                                {note}
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      ) : (
+                        <span className="text-xs text-gray-300">
+                          لا توجد ملاحظات
+                        </span>
+                      )}
+                    </td>
 
-                        {/* =================================================
-                            NOT REQUIRED
-                            NOTHING
-                        ================================================= */}
+                    {/* ACTIONS */}
+
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-start gap-2">
+                        {/* NOT REQUIRED */}
 
                         {showNoActions && (
                           <span className="text-xs text-gray-300">
@@ -443,15 +845,22 @@ export default function DocumentTable({
                           </span>
                         )}
 
-                        {/* =================================================
-                            REQUIRED BUT NOT ISSUED
-                            ADD
-                        ================================================= */}
+                        {/* ADD */}
 
-                        {showAdd && (
+                        {showAdd && canCreate && (
                           <button
                             type="button"
-                            onClick={() => onAdd?.(customer)}
+                            onClick={() =>
+                              onAdd?.(
+                                customer,
+                                document,
+                              )
+                            }
+                            disabled={
+                              !document?._id ||
+                              isDeleting
+                            }
+                            title={`إضافة ${documentLabel}`}
                             className="
                               inline-flex
                               items-center
@@ -466,132 +875,178 @@ export default function DocumentTable({
                               transition
                               hover:bg-blue-700
                               active:scale-[0.98]
+                              disabled:cursor-not-allowed
+                              disabled:opacity-40
                             "
                           >
                             <Plus size={14} />
-                            Add
+                            إضافة
                           </button>
                         )}
 
-                        {/* =================================================
-                            ISSUED DOCUMENT
-                            EDIT
-                        ================================================= */}
+                        {/* EDIT */}
 
-                        {showDocumentActions && (
-                          <button
-                            type="button"
-                            onClick={() => onEdit?.(document)}
-                            disabled={isDeleting}
-                            title={`Edit ${documentType}`}
-                            className="
-                              inline-flex
-                              h-9
-                              w-9
-                              items-center
-                              justify-center
-                              rounded-lg
-                              border
-                              border-gray-200
-                              bg-white
-                              text-gray-500
-                              transition
-                              hover:border-blue-200
-                              hover:bg-blue-50
-                              hover:text-blue-600
-                              disabled:cursor-not-allowed
-                              disabled:opacity-40
-                            "
-                          >
-                            <Pencil size={14} />
-                          </button>
-                        )}
+                        {showDocumentActions &&
+                          canUpdate && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onEdit?.(
+                                  customer,
+                                  document,
+                                )
+                              }
+                              disabled={isDeleting}
+                              title={`تعديل ${documentLabel}`}
+                              className="
+                                inline-flex
+                                h-9
+                                w-9
+                                items-center
+                                justify-center
+                                rounded-lg
+                                border
+                                border-gray-200
+                                bg-white
+                                text-gray-500
+                                transition
+                                hover:border-blue-200
+                                hover:bg-blue-50
+                                hover:text-blue-600
+                                disabled:cursor-not-allowed
+                                disabled:opacity-40
+                              "
+                            >
+                              <Pencil size={14} />
+                            </button>
+                          )}
 
-                        {/* =================================================
-                            ISSUED DOCUMENT
-                            DOWNLOAD / SEE
-                        ================================================= */}
+                        {/* DOWNLOAD */}
 
-                        {showDocumentActions && (
-                          <button
-                            type="button"
-                            disabled={
-                              !documentHasFile ||
-                              isDownloading ||
-                              isDeleting
-                            }
-                            onClick={() => onDownload?.(document)}
-                            title={`View / Download ${documentType}`}
-                            className="
-                              inline-flex
-                              h-9
-                              w-9
-                              items-center
-                              justify-center
-                              rounded-lg
-                              border
-                              border-gray-200
-                              bg-white
-                              text-gray-500
-                              transition
-                              hover:border-gray-300
-                              hover:bg-gray-50
-                              hover:text-gray-700
-                              disabled:cursor-not-allowed
-                              disabled:opacity-40
-                            "
-                          >
-                            {isDownloading ? (
-                              <Loader2
-                                size={14}
-                                className="animate-spin"
-                              />
-                            ) : (
-                              <Download size={14} />
-                            )}
-                          </button>
-                        )}
+                        {showDocumentActions &&
+                          canRead && (
+                            <button
+                              type="button"
+                              disabled={
+                                !documentHasFile ||
+                                isDownloading ||
+                                isDeleting
+                              }
+                              onClick={() =>
+                                onDownload?.(
+                                  document,
+                                )
+                              }
+                              title={`تحميل ${documentLabel}`}
+                              className="
+                                inline-flex
+                                h-9
+                                w-9
+                                items-center
+                                justify-center
+                                rounded-lg
+                                border
+                                border-gray-200
+                                bg-white
+                                text-gray-500
+                                transition
+                                hover:border-gray-300
+                                hover:bg-gray-50
+                                hover:text-gray-700
+                                disabled:cursor-not-allowed
+                                disabled:opacity-40
+                              "
+                            >
+                              {isDownloading ? (
+                                <Loader2
+                                  size={14}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <Download size={14} />
+                              )}
+                            </button>
+                          )}
 
-                        {/* =================================================
-                            ISSUED DOCUMENT
-                            DELETE FILE ONLY
-                        ================================================= */}
+                        {/* SHOW DOCUMENT */}
 
-                        {showDocumentActions && (
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => onDelete?.(document)}
-                            title={`Remove ${documentType} file`}
-                            className="
-                              inline-flex
-                              h-9
-                              w-9
-                              items-center
-                              justify-center
-                              rounded-lg
-                              border
-                              border-red-100
-                              bg-red-50
-                              text-red-500
-                              transition
-                              hover:border-red-200
-                              hover:bg-red-100
-                              hover:text-red-600
-                              disabled:cursor-not-allowed
-                              disabled:opacity-40
-                            "
-                          >
-                            {isDeleting ? (
-                              <Loader2
-                                size={14}
-                                className="animate-spin"
-                              />
-                            ) : (
-                              <Trash2 size={14} />
-                            )}
-                          </button>
-                        )}
+                        {showDocumentActions &&
+                          canRead && (
+                            <button
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={() =>
+                                handleShowDocument(
+                                  document,
+                                )
+                              }
+                              title={`عرض ${documentLabel}`}
+                              className="
+                                inline-flex
+                                h-9
+                                w-9
+                                items-center
+                                justify-center
+                                rounded-lg
+                                border
+                                border-blue-200
+                                bg-blue-50
+                                text-blue-600
+                                transition
+                                hover:border-blue-300
+                                hover:bg-blue-100
+                                hover:text-blue-700
+                                disabled:cursor-not-allowed
+                                disabled:opacity-40
+                              "
+                            >
+                              <FileText size={14} />
+                            </button>
+                          )}
+
+                        {/* DELETE */}
+
+                        {showDocumentActions &&
+                          onDelete &&
+                          canDelete && (
+                            <button
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={() =>
+                                onDelete?.(
+                                  document,
+                                )
+                              }
+                              title={`حذف ${documentLabel}`}
+                              className="
+                                inline-flex
+                                h-9
+                                w-9
+                                items-center
+                                justify-center
+                                rounded-lg
+                                border
+                                border-red-100
+                                bg-red-50
+                                text-red-500
+                                transition
+                                hover:border-red-200
+                                hover:bg-red-100
+                                hover:text-red-600
+                                disabled:cursor-not-allowed
+                                disabled:opacity-40
+                              "
+                            >
+                              {isDeleting ? (
+                                <Loader2
+                                  size={14}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <Trash2 size={14} />
+                              )}
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>

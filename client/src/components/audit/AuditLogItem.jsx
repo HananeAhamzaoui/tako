@@ -52,7 +52,7 @@ const ENTITY_LABELS = {
   Ticket: "التذكرة",
   Payment: "الدفعة",
   Receipt: "الإيصال",
-  Source: "المصدر",
+  Source: "العميل",
   User: "المستخدم",
 };
 

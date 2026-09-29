@@ -2,28 +2,39 @@ import { useState } from "react";
 
 import {
   BedDouble,
-  UserPlus,
-  Users,
-  AlertTriangle,
-  CheckCircle2,
-  FileText,
-  Plus,
-  UserRound,
+  ChevronDown,
   ChevronUp,
+  Edit3,
+  Plus,
+  Trash2,
+  Users,
+  StickyNote,
 } from "lucide-react";
+
+import Swal from "sweetalert2";
 
 import CustomerCard from "./CustomerCard";
 
-export default function RoomCard({ room, openCustomerModal }) {
+export default function RoomCard({
+  room,
+  hotelColors,
+  openCustomerModal,
+  openEditRoomModal,
+  onDeleteRoom,
+  canCreateCustomer,
+  canUpdateRoom,
+  canDeleteRoom,
+
   // =====================================================
-  // STATES
+  // BULK CUSTOMER SELECTION
   // =====================================================
 
-  const [isCollapsed, setIsCollapsed] = useState(true);
-
-  // =====================================================
-  // ROOM DATA
-  // =====================================================
+  selectedCustomerIds = [],
+  isCustomerSelected,
+  onToggleCustomer,
+  canSelectCustomers = false,
+}) {
+  const [collapsed, setCollapsed] = useState(true);
 
   const capacity = Number(room?.capacity || 0);
 
@@ -33,44 +44,108 @@ export default function RoomCard({ room, openCustomerModal }) {
 
   const isFull = capacity > 0 && occupied >= capacity;
 
-  const slotCount = Math.max(capacity, customers.length);
-
-  const slots = Array.from(
-    { length: slotCount },
-    (_, index) => customers[index] || null,
-  );
-
   const occupancyPercentage =
     capacity > 0 ? Math.min((occupied / capacity) * 100, 100) : 0;
 
-  // =====================================================
-  // TOGGLE COLLAPSE
-  // =====================================================
+  const colors = hotelColors || {
+    room: "from-slate-50 via-slate-50 to-white",
 
-  const toggleCollapse = () => {
-    setIsCollapsed((prev) => !prev);
+    roomHover:
+      "group-hover:from-slate-100 group-hover:via-slate-50 group-hover:to-white",
+
+    roomBorder: "border-slate-200",
+
+    icon: "bg-slate-100 text-slate-600",
+
+    progress: "from-slate-500 to-slate-600",
   };
 
   // =====================================================
-  // RETURN
+  // ADD CUSTOMER
   // =====================================================
+
+  const handleOpenCustomer = () => {
+    if (typeof openCustomerModal === "function") {
+      openCustomerModal(room);
+    }
+  };
+
+  // =====================================================
+  // EDIT ROOM
+  // =====================================================
+
+  const handleEditRoom = () => {
+    if (typeof openEditRoomModal === "function") {
+      openEditRoomModal(room);
+    }
+  };
+
+  // =====================================================
+  // DELETE ROOM
+  // =====================================================
+
+  const handleDeleteRoom = async () => {
+    if (customers.length > 0) {
+      await Swal.fire({
+        icon: "warning",
+        title: "لا يمكن حذف الغرفة",
+        text: "يجب إزالة المعتمرين من الغرفة أولاً.",
+        confirmButtonText: "حسناً",
+        confirmButtonColor: "#3b82f6",
+      });
+
+      return;
+    }
+
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "حذف الغرفة؟",
+      text: "هل أنت متأكد من حذف هذه الغرفة؟ لا يمكن التراجع عن هذا الإجراء.",
+      showCancelButton: true,
+      confirmButtonText: "نعم، حذف",
+      cancelButtonText: "إلغاء",
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#64748b",
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    if (typeof onDeleteRoom === "function") {
+      await onDeleteRoom(room);
+    }
+  };
+
+  // =====================================================
+  // TOGGLE
+  // =====================================================
+
+  const toggleCollapsed = () => {
+    setCollapsed((previous) => !previous);
+  };
 
   return (
     <div
-      className="
+      dir="rtl"
+      className={`
         group
         overflow-hidden
-        rounded-[22px]
+        rounded-2xl
         border
-        border-slate-200
-        bg-slate-50
-        shadow-[0_4px_20px_rgba(15,23,42,0.045)]
+        ${colors.roomBorder}
+        ${colors.borderHover || ""}
+        bg-gradient-to-br
+        ${colors.room}
+        shadow-sm
         transition-all
         duration-300
-        hover:border-blue-200
-        hover:bg-white
-        hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)]
-      "
+        ${colors.roomHover}
+        hover:border-3
+        hover:-translate-y-[2px]
+        hover:shadow-lg
+      `}
     >
       {/* =====================================================
           ROOM HEADER
@@ -78,387 +153,321 @@ export default function RoomCard({ room, openCustomerModal }) {
 
       <div
         className="
-          relative
-          overflow-hidden
+          flex
+          items-center
+          justify-between
+          gap-3
           border-b
-          border-blue-100
-          bg-gradient-to-br
-          from-blue-50
-          via-white
-          to-indigo-50/70
-          p-4
-          sm:p-5
+          border-white/70
+          bg-white/35
+          px-4
+          py-3
+          backdrop-blur-[2px]
+          transition-all
+          duration-300
+          group-hover:bg-white/20
         "
       >
-        {/* DECORATIVE CIRCLES */}
+        {/* ROOM INFO */}
 
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -left-14
-            -top-14
-            h-32
-            w-32
-            rounded-full
-            bg-blue-200/30
-            blur-3xl
-          "
-        />
+        <div className="flex min-w-0 items-center gap-3">
+          {/* ICON */}
 
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -bottom-16
-            -right-16
-            h-36
-            w-36
-            rounded-full
-            bg-indigo-200/25
-            blur-3xl
-          "
-        />
+          <div
+            className={`
+              flex
+              h-10
+              w-10
+              shrink-0
+              items-center
+              justify-center
+              rounded-xl
+              ${colors.icon}
+            `}
+          >
+            <BedDouble className="h-5 w-5" />
+          </div>
 
-        <div className="relative">
+          {/* NAME */}
+
+          <div className="min-w-0">
+            <h4 className="truncate text-sm font-black text-slate-800">
+              غرفة رقم {room?.roomNumber || room?.number || room?.name || "—"}
+            </h4>
+
+            {room?.description && (
+              <p className="mt-0.5 truncate text-[10px] font-medium text-slate-400">
+                {room.description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* ACTIONS */}
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {/* ADD CUSTOMER */}
+
+          {canCreateCustomer && (
+            <button
+              type="button"
+              onClick={handleOpenCustomer}
+              title="إضافة معتمر"
+              className="
+                flex
+                h-8
+                w-8
+                items-center
+                justify-center
+                rounded-lg
+                bg-blue-50
+                text-blue-600
+                transition-all
+                duration-200
+                hover:-translate-y-0.5
+                hover:bg-blue-100
+                hover:shadow-sm
+                active:scale-95
+              "
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          )}
+
+          {/* EDIT */}
+
+          {canUpdateRoom && (
+            <button
+              type="button"
+              onClick={handleEditRoom}
+              title="تعديل الغرفة"
+              className="
+                flex
+                h-8
+                w-8
+                items-center
+                justify-center
+                rounded-lg
+                bg-amber-50
+                text-amber-600
+                transition-all
+                duration-200
+                hover:-translate-y-0.5
+                hover:bg-amber-100
+                hover:shadow-sm
+                active:scale-95
+              "
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+            </button>
+          )}
+
+          {/* DELETE */}
+
+          {canDeleteRoom && (
+            <button
+              type="button"
+              onClick={handleDeleteRoom}
+              title="حذف الغرفة"
+              className="
+                flex
+                h-8
+                w-8
+                items-center
+                justify-center
+                rounded-lg
+                bg-red-50
+                text-red-500
+                transition-all
+                duration-200
+                hover:-translate-y-0.5
+                hover:bg-red-100
+                hover:shadow-sm
+                active:scale-95
+              "
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+
+          {/* COLLAPSE */}
+
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            title={collapsed ? "عرض التفاصيل" : "تصغير"}
+            className="
+              flex
+              h-8
+              w-8
+              items-center
+              justify-center
+              rounded-lg
+              bg-slate-100
+              text-slate-500
+              transition-all
+              duration-200
+              hover:-translate-y-0.5
+              hover:bg-slate-200
+              hover:text-slate-700
+              hover:shadow-sm
+              active:scale-95
+            "
+          >
+            {collapsed ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronUp className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* =====================================================
+          ALWAYS VISIBLE ROOM SUMMARY
+      ===================================================== */}
+
+      <div className="px-4 pb-4 pt-3">
+        <div className="grid grid-cols-3 gap-2.5">
           {/* =================================================
-              TOP ROW
+              CAPACITY
           ================================================= */}
 
           <div
             className="
-              flex
-              flex-col
-              gap-4
-              sm:flex-row
-              sm:items-center
-              sm:justify-between
+              rounded-xl
+              border
+              border-white/70
+              bg-white/55
+              px-3
+              py-3
+              shadow-sm
             "
           >
-            {/* ROOM INFO */}
+            <div className="flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-slate-500" />
 
-            <div className="flex min-w-0 items-center gap-3">
-              {/* ICON */}
-
-              <div
-                className="
-                  flex
-                  h-12
-                  w-12
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-2xl
-                  bg-gradient-to-br
-                  from-blue-600
-                  to-indigo-600
-                  text-white
-                  shadow-[0_8px_20px_rgba(37,99,235,0.22)]
-                  transition-transform
-                  duration-300
-                  group-hover:scale-105
-                "
-              >
-                <BedDouble size={23} strokeWidth={2} />
-              </div>
-
-              {/* DETAILS */}
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-slate-900">
-                    غرفة {room?.number || "-"}
-                  </h3>
-
-                  {room?.type && (
-                    <span
-                      className="
-                        rounded-full
-                        border
-                        border-blue-100
-                        bg-white/90
-                        px-2.5
-                        py-1
-                        text-[9px]
-                        font-bold
-                        text-blue-600
-                        shadow-sm
-                      "
-                    >
-                      {room.type}
-                    </span>
-                  )}
-                </div>
-
-                {/* OCCUPANCY */}
-
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span
-                    className={`
-                      inline-flex
-                      items-center
-                      gap-1.5
-                      rounded-full
-                      px-2.5
-                      py-1
-                      text-[9px]
-                      font-extrabold
-                      ring-1
-                      ${
-                        isFull
-                          ? "bg-orange-100 text-orange-700 ring-orange-200"
-                          : "bg-emerald-100 text-emerald-700 ring-emerald-200"
-                      }
-                    `}
-                  >
-                    {isFull ? (
-                      <AlertTriangle size={11} />
-                    ) : (
-                      <CheckCircle2 size={11} />
-                    )}
-                    {occupied} / {capacity}
-                  </span>
-
-                  <span
-                    className="
-                      flex
-                      items-center
-                      gap-1
-                      text-[9px]
-                      font-semibold
-                      text-slate-400
-                    "
-                  >
-                    <Users size={11} />
-                    معتمرون
-                  </span>
-                </div>
-              </div>
+              <p className="text-[11px] font-bold text-slate-500">السعة</p>
             </div>
 
-            {/* =================================================
-                ACTIONS
-            ================================================= */}
-
-            <div className="flex shrink-0 items-center gap-2">
-              {/* COLLAPSE */}
-
-              <button
-                type="button"
-                onClick={toggleCollapse}
-                title={isCollapsed ? "فتح الغرفة" : "تصغير الغرفة"}
-                aria-label={isCollapsed ? "فتح الغرفة" : "تصغير الغرفة"}
-                className="
-                  flex
-                  h-10
-                  w-10
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-xl
-                  border
-                  border-slate-200
-                  bg-white
-                  text-slate-500
-                  shadow-sm
-                  transition-all
-                  duration-200
-                  hover:border-blue-200
-                  hover:bg-blue-50
-                  hover:text-blue-600
-                  active:scale-95
-                "
-              >
-                <ChevronUp
-                  size={17}
-                  strokeWidth={2.5}
-                  className={`
-                    transition-transform
-                    duration-300
-                    ${isCollapsed ? "rotate-180" : "rotate-0"}
-                  `}
-                />
-              </button>
-
-              {/* ADD CUSTOMER */}
-
-              <button
-                type="button"
-                onClick={() => openCustomerModal(room)}
-                className="
-                  group/button
-                  flex
-                  shrink-0
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  bg-gradient-to-l
-                  from-blue-600
-                  to-indigo-600
-                  px-4
-                  py-2.5
-                  text-[10px]
-                  font-extrabold
-                  text-white
-                  shadow-[0_6px_18px_rgba(37,99,235,0.20)]
-                  transition-all
-                  duration-200
-                  hover:-translate-y-0.5
-                  hover:from-blue-700
-                  hover:to-indigo-700
-                  hover:shadow-[0_10px_25px_rgba(37,99,235,0.25)]
-                  active:translate-y-0
-                "
-              >
-                <UserPlus
-                  size={15}
-                  className="
-                    transition-transform
-                    duration-200
-                    group-hover/button:scale-110
-                  "
-                />
-                إضافة معتمر
-              </button>
-            </div>
+            <p className="mt-1 text-lg font-black tracking-tight text-slate-800">
+              {occupied}/{capacity}
+            </p>
           </div>
 
           {/* =================================================
-              COLLAPSIBLE HEADER CONTENT
+              CATEGORY
+          ================================================= */}
+
+          <div
+            className="
+              rounded-xl
+              border
+              border-white/70
+              bg-white/55
+              px-3
+              py-3
+              shadow-sm
+            "
+          >
+            <p className="text-[11px] font-bold text-slate-500">الفئة</p>
+
+            <p className="mt-1 truncate text-base font-black text-slate-800">
+              {room?.type || "—"}
+            </p>
+          </div>
+
+          {/* =================================================
+              STATUS
           ================================================= */}
 
           <div
             className={`
-              grid
-              transition-all
-              duration-300
-              ease-in-out
+              rounded-xl
+              border
+              px-3
+              py-3
+              shadow-sm
               ${
-                isCollapsed
-                  ? "grid-rows-[0fr] opacity-0"
-                  : "grid-rows-[1fr] opacity-100"
+                isFull
+                  ? "border-emerald-200 bg-emerald-50/80"
+                  : "border-red-200 bg-red-50/80"
               }
             `}
           >
-            <div className="min-h-0 overflow-hidden">
-              {/* OCCUPANCY BAR */}
+            <p className="text-[11px] font-bold text-slate-500">الحالة</p>
 
-              <div className="relative mt-5">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[9px] font-semibold text-slate-400">
-                    إشغال الغرفة
-                  </span>
+            <p
+              className={`
+                mt-1
+                truncate
+                text-base
+                font-black
+                ${isFull ? "text-emerald-600" : "text-red-600"}
+              `}
+            >
+              {isFull ? "ممتلئة" : "غير ممتلئة"}
+            </p>
+          </div>
+        </div>
 
-                  <span
-                    className={`
-                      text-[9px]
-                      font-extrabold
-                      ${isFull ? "text-orange-600" : "text-blue-600"}
-                    `}
-                  >
-                    {capacity > 0
-                      ? `${Math.round(occupancyPercentage)}%`
-                      : "غير محدد"}
-                  </span>
-                </div>
+        {/* =================================================
+            OCCUPANCY BAR
+        ================================================= */}
 
-                <div
-                  className="
-                    h-2
-                    overflow-hidden
-                    rounded-full
-                    bg-white/80
-                    ring-1
-                    ring-slate-100
-                  "
-                >
-                  <div
-                    className={`
-                      h-full
-                      rounded-full
-                      transition-all
-                      duration-500
-                      ${
-                        isFull
-                          ? "bg-gradient-to-l from-orange-500 to-amber-400"
-                          : "bg-gradient-to-l from-blue-700 to-indigo-500"
-                      }
-                    `}
-                    style={{
-                      width: `${occupancyPercentage}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+        <div className="mt-3">
+          <div className="h-2.5 overflow-hidden rounded-full bg-white/70">
+            <div
+              className={`
+                h-full
+                rounded-full
+                bg-gradient-to-l
+                ${colors.progress}
+                transition-all
+                duration-500
+              `}
+              style={{
+                width: `${occupancyPercentage}%`,
+              }}
+            />
           </div>
         </div>
       </div>
 
       {/* =====================================================
-          COLLAPSIBLE BODY
+          COLLAPSIBLE DETAILS
       ===================================================== */}
 
-      <div
-        className={`
-          grid
-          transition-all
-          duration-300
-          ease-in-out
-          ${
-            isCollapsed
-              ? "grid-rows-[0fr] opacity-0"
-              : "grid-rows-[1fr] opacity-100"
-          }
-        `}
-      >
-        <div className="min-h-0 overflow-hidden">
+      {!collapsed && (
+        <div className="border-t border-white/70">
           {/* =================================================
-              ROOM NOTE
+              NOTES
           ================================================= */}
 
-          {room?.note && (
-            <div className="px-4 pt-4 sm:px-5">
+          {room?.notes && (
+            <div className="px-4 pt-3">
               <div
                 className="
                   flex
                   items-start
-                  gap-3
-                  rounded-2xl
+                  gap-2
+                  rounded-xl
                   border
-                  border-orange-200
-                  bg-gradient-to-l
-                  from-orange-50
-                  to-amber-50/50
-                  px-3.5
-                  py-3
-                  shadow-sm
+                  border-amber-200/70
+                  bg-amber-50/70
+                  px-3
+                  py-2.5
                 "
               >
-                <div
-                  className="
-                    flex
-                    h-8
-                    w-8
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-xl
-                    bg-orange-100
-                    text-orange-600
-                  "
-                >
-                  <FileText size={15} />
-                </div>
+                <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
 
                 <div className="min-w-0">
-                  <p className="text-[9px] font-extrabold text-orange-700">
-                    ملاحظة الغرفة
+                  <p className="text-[10px] font-black text-amber-700">
+                    ملاحظات
                   </p>
 
-                  <p className="mt-1 text-[10px] leading-5 text-orange-700/80">
-                    {room.note}
+                  <p className="mt-0.5 text-[11px] font-medium leading-5 text-amber-800">
+                    {room.notes}
                   </p>
                 </div>
               </div>
@@ -469,290 +478,75 @@ export default function RoomCard({ room, openCustomerModal }) {
               CUSTOMERS
           ================================================= */}
 
-          <div className="space-y-2.5 p-4 sm:p-5">
-            {slots.length > 0 ? (
-              slots.map((customer, index) => {
-                {
-                  /* CUSTOMER */
-                }
-
-                if (customer) {
-                  return (
-                    <div
-                      key={customer._id || `customer-${index}`}
-                      className="relative"
-                    >
-                      <CustomerCard customer={customer} />
-                    </div>
-                  );
-                }
-
-                {
-                  /* EMPTY SLOT */
-                }
-
-                return (
-                  <div
-                    key={`empty-${room?._id}-${index}`}
-                    className="
-                      group/empty
-                      relative
-                      overflow-hidden
-                      rounded-2xl
-                      border
-                      border-dashed
-                      border-blue-200
-                      bg-gradient-to-l
-                      from-blue-50/60
-                      via-white
-                      to-slate-50
-                      px-4
-                      py-3
-                      transition-all
-                      hover:border-blue-300
-                      hover:bg-blue-50
-                      hover:shadow-sm
-                    "
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      {/* SLOT INFO */}
-
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className="
-                            flex
-                            h-9
-                            w-9
-                            shrink-0
-                            items-center
-                            justify-center
-                            rounded-xl
-                            border
-                            border-blue-100
-                            bg-white
-                            text-[10px]
-                            font-extrabold
-                            text-blue-400
-                            shadow-sm
-                          "
-                        >
-                          {index + 1}
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <UserRound size={13} className="text-blue-400" />
-
-                            <p className="text-[10px] font-extrabold text-slate-600">
-                              مكان شاغر
-                            </p>
-                          </div>
-
-                          <p className="mt-0.5 text-[9px] text-slate-400">
-                            لم يتم تعيين معتمر لهذا المكان
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* ADD */}
-
-                      <button
-                        type="button"
-                        onClick={() => openCustomerModal(room)}
-                        className="
-                          flex
-                          shrink-0
-                          items-center
-                          gap-1.5
-                          rounded-xl
-                          border
-                          border-blue-100
-                          bg-white
-                          px-3
-                          py-2
-                          text-[9px]
-                          font-extrabold
-                          text-blue-600
-                          shadow-sm
-                          transition-all
-                          hover:border-blue-200
-                          hover:bg-blue-50
-                          hover:shadow
-                        "
-                      >
-                        <Plus size={12} />
-                        إضافة
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
+          <div className="px-4 pb-4 pt-3">
+            {customers.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {customers.map((customer) => (
+                  <CustomerCard
+                    key={customer?._id}
+                    customer={customer}
+                    room={room}
+                    hotelColors={hotelColors}
+                    isSelected={
+                      typeof isCustomerSelected === "function"
+                        ? isCustomerSelected(customer)
+                        : selectedCustomerIds.some(
+                            (id) => String(id) === String(customer?._id),
+                          )
+                    }
+                    onToggleSelect={onToggleCustomer}
+                    canSelect={canSelectCustomers}
+                  />
+                ))}
+              </div>
             ) : (
-              /* =================================================
-                 NO CAPACITY
-              ================================================= */
-
               <div
                 className="
-                  flex
-                  flex-col
-                  items-center
-                  justify-center
-                  rounded-2xl
+                  rounded-xl
                   border
                   border-dashed
-                  border-slate-200
-                  bg-white
-                  px-5
-                  py-8
+                  border-white/80
+                  bg-white/30
+                  px-4
+                  py-7
                   text-center
                 "
               >
-                <div
-                  className="
-                    flex
-                    h-12
-                    w-12
-                    items-center
-                    justify-center
-                    rounded-2xl
-                    bg-slate-100
-                    text-slate-300
-                  "
-                >
-                  <BedDouble size={22} />
-                </div>
+                <Users className="mx-auto h-6 w-6 text-slate-300" />
 
-                <p className="mt-3 text-[10px] font-extrabold text-slate-500">
-                  سعة الغرفة غير محددة
+                <p className="mt-2 text-xs font-bold text-slate-500">
+                  لا يوجد معتمرون في هذه الغرفة
                 </p>
 
-                <p className="mt-1 text-[9px] text-slate-400">
-                  لم يتم تحديد عدد الأماكن المتاحة في هذه الغرفة
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => openCustomerModal(room)}
-                  className="
-                    mt-4
-                    flex
-                    items-center
-                    gap-1.5
-                    rounded-xl
-                    bg-blue-50
-                    px-3.5
-                    py-2
-                    text-[9px]
-                    font-extrabold
-                    text-blue-700
-                    transition
-                    hover:bg-blue-100
-                  "
-                >
-                  <UserPlus size={12} />
-                  إضافة معتمر
-                </button>
+                {canCreateCustomer && (
+                  <button
+                    type="button"
+                    onClick={handleOpenCustomer}
+                    className="
+                      mt-3
+                      inline-flex
+                      items-center
+                      gap-1.5
+                      rounded-lg
+                      bg-white/70
+                      px-3
+                      py-2
+                      text-[10px]
+                      font-bold
+                      text-slate-600
+                      shadow-sm
+                      transition-all
+                      hover:bg-white
+                      hover:shadow
+                    "
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    إضافة معتمر
+                  </button>
+                )}
               </div>
             )}
           </div>
-
-          {/* =================================================
-              FOOTER SUMMARY
-          ================================================= */}
-
-          {capacity > 0 && (
-            <div
-              className="
-                border-t
-                border-slate-200
-                bg-white
-                px-4
-                py-3
-                sm:px-5
-              "
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`
-                      flex
-                      h-8
-                      w-8
-                      items-center
-                      justify-center
-                      rounded-xl
-                      ${
-                        isFull
-                          ? "bg-orange-100 text-orange-600"
-                          : "bg-emerald-100 text-emerald-600"
-                      }
-                    `}
-                  >
-                    <Users size={14} />
-                  </div>
-
-                  <div>
-                    <p className="text-[9px] font-bold text-slate-400">
-                      حالة الغرفة
-                    </p>
-
-                    <p
-                      className={`
-                        text-[9px]
-                        font-extrabold
-                        ${isFull ? "text-orange-600" : "text-emerald-600"}
-                      `}
-                    >
-                      {isFull
-                        ? "الغرفة ممتلئة"
-                        : `متبقي ${capacity - occupied} مكان`}
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className={`
-                    rounded-full
-                    px-3
-                    py-1
-                    text-[8px]
-                    font-extrabold
-                    ${
-                      isFull
-                        ? "bg-orange-100 text-orange-700"
-                        : "bg-emerald-100 text-emerald-700"
-                    }
-                  `}
-                >
-                  {isFull ? "ممتلئة" : "متاحة"}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* =====================================================
-          COLLAPSED INDICATOR
-      ===================================================== */}
-
-      {isCollapsed && (
-        <div
-          className="
-            border-t
-            border-blue-100
-            bg-gradient-to-l
-            from-blue-50/70
-            to-slate-50
-            px-4
-            py-2.5
-            text-center
-          "
-        >
-          <span className="text-[9px] font-semibold text-blue-400">
-            الغرفة مصغّرة — اضغط على الزر لعرض المعتمرين
-          </span>
         </div>
       )}
     </div>

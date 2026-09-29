@@ -17,6 +17,25 @@ export const getId = (value) => {
 };
 
 // =====================================================
+// GET DOCUMENT FILE
+// =====================================================
+
+export const getDocumentFile = (document) => {
+  if (!document) {
+    return "";
+  }
+
+  return (
+    document.image ||
+    document.file ||
+    document.fileUrl ||
+    document.url ||
+    document.path ||
+    ""
+  );
+};
+
+// =====================================================
 // GET FILE URL
 // =====================================================
 
@@ -57,14 +76,12 @@ const hasFile = (document) => {
 // VISA STATUS
 // =====================================================
 
-export const getVisaStatus = (customer) => {
-  const visa = customer?.visaId;
-
+export const getVisaStatus = (visa) => {
   // ===================================================
-  // NOT REQUIRED
+  // NO VISA DOCUMENT
   // ===================================================
 
-  if (customer?.visaRequired === false) {
+  if (!visa) {
     return {
       text: "غير مطلوبة",
       color: "gray",
@@ -73,10 +90,10 @@ export const getVisaStatus = (customer) => {
   }
 
   // ===================================================
-  // REQUIRED BUT NO FILE
+  // VISA EXISTS BUT NO FILE
   // ===================================================
 
-  if (!visa || !hasFile(visa)) {
+  if (!hasFile(visa)) {
     return {
       text: "في الانتظار",
       color: "red",
@@ -85,7 +102,7 @@ export const getVisaStatus = (customer) => {
   }
 
   // ===================================================
-  // FILE EXISTS = ISSUED
+  // VISA FILE EXISTS
   // ===================================================
 
   return {
@@ -99,14 +116,12 @@ export const getVisaStatus = (customer) => {
 // TICKET STATUS
 // =====================================================
 
-export const getTicketStatus = (customer) => {
-  const ticket = customer?.ticketId;
-
+export const getTicketStatus = (ticket) => {
   // ===================================================
-  // NOT REQUIRED
+  // NO TICKET DOCUMENT
   // ===================================================
 
-  if (customer?.ticketRequired === false) {
+  if (!ticket) {
     return {
       text: "غير مطلوب",
       color: "gray",
@@ -115,10 +130,10 @@ export const getTicketStatus = (customer) => {
   }
 
   // ===================================================
-  // REQUIRED BUT NO FILE
+  // TICKET EXISTS BUT NO FILE
   // ===================================================
 
-  if (!ticket || !hasFile(ticket)) {
+  if (!hasFile(ticket)) {
     return {
       text: "في الانتظار",
       color: "red",
@@ -127,7 +142,7 @@ export const getTicketStatus = (customer) => {
   }
 
   // ===================================================
-  // FILE EXISTS = ISSUED
+  // TICKET FILE EXISTS
   // ===================================================
 
   return {
@@ -141,11 +156,9 @@ export const getTicketStatus = (customer) => {
 // PASSPORT STATUS
 // =====================================================
 
-export const getPassportStatus = (customer) => {
-  const passport = customer?.passportId;
-
+export const getPassportStatus = (passport) => {
   // ===================================================
-  // NO PASSPORT RECORD
+  // NO PASSPORT DOCUMENT
   // ===================================================
 
   if (!passport) {
@@ -169,11 +182,12 @@ export const getPassportStatus = (customer) => {
   }
 
   // ===================================================
-  // FILE EXISTS = ISSUED
+  // PASSPORT FILE EXISTS
+  // SHOW PASSPORT NUMBER
   // ===================================================
 
   return {
-    text: "تم الإصدار",
+    text: passport.number || "في الانتظار",
     color: "green",
     required: true,
   };
@@ -201,3 +215,5 @@ export const getStatusClass = (color) => {
       return "bg-gray-50 text-gray-500 border-gray-100";
   }
 };
+
+

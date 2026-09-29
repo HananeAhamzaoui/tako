@@ -3,12 +3,14 @@ import { Upload, Pencil } from "lucide-react";
 export default function DocumentStatus({
   type,
   label,
-  status,
+  required,
   image,
   number,
   isSaving,
   onAdd,
   onPreview,
+  canUpdate,
+  needsHousing,
 }) {
   const hasImage = !!image;
 
@@ -18,10 +20,26 @@ export default function DocumentStatus({
 
   const getStatus = () => {
     // ===================================================
+    // HOUSING
+    // ===================================================
+
+    if (type === "housing") {
+      return needsHousing
+        ? {
+            text: "مع السكن",
+            color: "green",
+          }
+        : {
+            text: "بلا سكن",
+            color: "red",
+          };
+    }
+
+    // ===================================================
     // NOT REQUIRED
     // ===================================================
 
-    if (status?.required === false) {
+    if (required === false) {
       if (type === "visa") {
         return {
           text: "التأشيرة غير مطلوبة",
@@ -150,19 +168,24 @@ export default function DocumentStatus({
   // =====================================================
 
   const handlePreview = () => {
-    if (!hasImage || !onPreview) return;
+    if (!hasImage || !onPreview) {
+      return;
+    }
 
     onPreview(type, image);
   };
 
   // =====================================================
   // ADD / EDIT
+  // ONLY PASSPORT
   // =====================================================
 
   const handleAction = (event) => {
     event.stopPropagation();
 
-    if (isSaving) return;
+    if (isSaving) {
+      return;
+    }
 
     onAdd?.();
   };
@@ -232,7 +255,7 @@ export default function DocumentStatus({
               min-w-0
               flex-1
               truncate
-              text-[7px]
+              text-[11px]
               font-bold
               leading-3
               ${colors.text}
@@ -244,42 +267,45 @@ export default function DocumentStatus({
 
         {/* =================================================
             ADD / EDIT
+            PASSPORT ONLY
         ================================================= */}
 
-        <button
-          type="button"
-          onClick={handleAction}
-          disabled={isSaving || status?.required === false}
-          aria-label={hasImage ? "Modifier" : "Ajouter"}
-          title={hasImage ? "Modifier" : "Ajouter"}
-          className="
-            flex
-            h-7
-            w-7
-            shrink-0
-            items-center
-            justify-center
-            rounded-lg
-            border
-            border-slate-200
-            bg-slate-50
-            text-slate-500
-            transition-all
-            duration-200
-            hover:border-blue-200
-            hover:bg-blue-50
-            hover:text-blue-600
-            active:scale-95
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-          "
-        >
-          {hasImage ? (
-            <Pencil size={11} strokeWidth={2} />
-          ) : (
-            <Upload size={11} strokeWidth={2} />
-          )}
-        </button>
+        {type === "passport" && canUpdate && (
+          <button
+            type="button"
+            onClick={handleAction}
+            disabled={isSaving}
+            aria-label={hasImage ? "Modifier" : "Ajouter"}
+            title={hasImage ? "Modifier" : "Ajouter"}
+            className="
+              flex
+              h-7
+              w-7
+              shrink-0
+              items-center
+              justify-center
+              rounded-lg
+              border
+              border-slate-200
+              bg-slate-50
+              text-slate-500
+              transition-all
+              duration-200
+              hover:border-blue-200
+              hover:bg-blue-50
+              hover:text-blue-600
+              active:scale-95
+              disabled:cursor-not-allowed
+              disabled:opacity-40
+            "
+          >
+            {hasImage ? (
+              <Pencil size={11} strokeWidth={2} />
+            ) : (
+              <Upload size={11} strokeWidth={2} />
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

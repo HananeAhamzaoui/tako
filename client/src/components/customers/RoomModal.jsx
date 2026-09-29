@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   BedDouble,
@@ -9,21 +9,74 @@ import {
   Plus,
   Loader2,
   Check,
+  Pencil,
+  Hash,
 } from "lucide-react";
 
 import api from "../../api";
 
-export default function RoomModal({ hotel, tripId, close, refresh }) {
+export default function RoomModal({
+  hotel,
+  tripId,
+  room: editingRoom = null,
+  mode = "add",
+  close,
+  refresh,
+}) {
+  const isEditMode = mode === "edit" && !!editingRoom?._id;
+
+  // =====================================================
+  // HELPERS
+  // =====================================================
+
+  const normalizeNotes = (notes) => {
+    if (Array.isArray(notes)) {
+      return notes.map((note) => String(note || "").trim()).filter(Boolean);
+    }
+
+    if (typeof notes === "string" && notes.trim()) {
+      return [notes.trim()];
+    }
+
+    return [];
+  };
+
+  const initialNotes = normalizeNotes(editingRoom?.note);
+
+  // =====================================================
+  // STATE
+  // =====================================================
+
   const [room, setRoom] = useState({
-    type: "رجال",
-    capacity: "1",
-    note: "",
+    type: editingRoom?.type || "رجال",
+    capacity: String(editingRoom?.capacity || "1"),
+    note: initialNotes.join("\n"),
   });
 
   const [saving, setSaving] = useState(false);
 
   // =====================================================
-  // UPDATE
+  // SYNC EDITING ROOM
+  // =====================================================
+
+  useEffect(() => {
+    if (isEditMode && editingRoom) {
+      setRoom({
+        type: editingRoom.type || "رجال",
+        capacity: String(editingRoom.capacity || "1"),
+        note: normalizeNotes(editingRoom.note).join("\n"),
+      });
+    } else {
+      setRoom({
+        type: "رجال",
+        capacity: "1",
+        note: "",
+      });
+    }
+  }, [editingRoom, isEditMode]);
+
+  // =====================================================
+  // UPDATE ROOM STATE
   // =====================================================
 
   const updateRoom = (field, value) => {
@@ -40,13 +93,28 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
   const save = async () => {
     if (saving) return;
 
-    if (!tripId) {
-      alert("الرحلة غير موجودة");
-      return;
+    // -----------------------------------------------------
+    // ADD VALIDATION
+    // -----------------------------------------------------
+
+    if (!isEditMode) {
+      if (!tripId) {
+        alert("الرحلة غير موجودة");
+        return;
+      }
+
+      if (!hotel?._id) {
+        alert("الفندق غير موجود");
+        return;
+      }
     }
 
-    if (!hotel?._id) {
-      alert("الفندق غير موجود");
+    // -----------------------------------------------------
+    // EDIT VALIDATION
+    // -----------------------------------------------------
+
+    if (isEditMode && !editingRoom?._id) {
+      alert("الغرفة غير موجودة");
       return;
     }
 
@@ -57,22 +125,60 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
       return;
     }
 
+    // -----------------------------------------------------
+    // NOTES
+    // -----------------------------------------------------
+
+    const notes = room.note
+      .split("\n")
+      .map((note) => note.trim())
+      .filter(Boolean);
+
     try {
       setSaving(true);
+
+      // ===================================================
+      // EDIT
+      // ===================================================
+
+      if (isEditMode) {
+        await api.put(`/rooms/${editingRoom._id}`, {
+          type: room.type,
+          capacity,
+          note: notes,
+        });
+
+        await refresh();
+
+        close();
+
+        return;
+      }
+
+      // ===================================================
+      // ADD
+      // ===================================================
 
       await api.post("/rooms", {
         tripId,
         hotelId: hotel._id,
         type: room.type,
         capacity,
-        note: room.note.trim(),
+        note: notes,
       });
 
       await refresh();
 
       close();
     } catch (error) {
-      alert(error.response?.data?.message || "حدث خطأ أثناء إضافة الغرفة");
+      console.error("Room save error:", error);
+
+      alert(
+        error.response?.data?.message ||
+          (isEditMode
+            ? "حدث خطأ أثناء تعديل الغرفة"
+            : "حدث خطأ أثناء إضافة الغرفة"),
+      );
     } finally {
       setSaving(false);
     }
@@ -135,6 +241,10 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
     },
   ];
 
+  // =====================================================
+  // RETURN
+  // =====================================================
+
   return (
     <div
       dir="rtl"
@@ -149,7 +259,13 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
             TOP ACCENT
         ================================================= */}
 
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-orange-500 via-orange-400 to-blue-500" />
+        <div
+          className={`absolute inset-x-0 top-0 h-1.5 ${
+            isEditMode
+              ? "bg-gradient-to-l from-blue-600 via-indigo-500 to-orange-500"
+              : "bg-gradient-to-l from-orange-500 via-orange-400 to-blue-500"
+          }`}
+        />
 
         {/* =================================================
             HEADER
@@ -160,17 +276,29 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
             {/* TITLE */}
 
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-200">
-                <BedDouble size={27} strokeWidth={2.2} />
+              <div
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg ${
+                  isEditMode
+                    ? "bg-gradient-to-br from-indigo-600 to-blue-700 shadow-blue-200"
+                    : "bg-gradient-to-br from-blue-600 to-blue-700 shadow-blue-200"
+                }`}
+              >
+                {isEditMode ? (
+                  <Pencil size={25} strokeWidth={2.2} />
+                ) : (
+                  <BedDouble size={27} strokeWidth={2.2} />
+                )}
               </div>
 
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
-                  إضافة غرفة جديدة
+                  {isEditMode ? "تعديل الغرفة" : "إضافة غرفة جديدة"}
                 </h2>
 
                 <p className="mt-1 text-xs font-medium text-slate-400">
-                  أضف غرفة إلى الفندق وحدد نوعها وسعتها
+                  {isEditMode
+                    ? "تعديل نوع الغرفة وسعتها وملاحظاتها"
+                    : "أضف غرفة إلى الفندق وحدد نوعها وسعتها"}
                 </p>
               </div>
             </div>
@@ -189,37 +317,61 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
           </div>
 
           {/* =================================================
-              HOTEL
+              ROOM / HOTEL INFO
           ================================================= */}
 
-          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
-              <Building2 size={18} />
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+            {/* HOTEL */}
+
+            <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+                <Building2 size={18} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold text-blue-400">الفندق</p>
+
+                <p className="mt-0.5 truncate text-sm font-bold text-slate-800">
+                  {hotel?.name || "فندق غير محدد"}
+                </p>
+              </div>
             </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-blue-400">الفندق</p>
+            {/* ROOM NUMBER */}
 
-              <p className="mt-0.5 truncate text-sm font-bold text-slate-800">
-                {hotel?.name || "فندق غير محدد"}
-              </p>
-            </div>
+            {isEditMode && (
+              <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm">
+                  <Hash size={18} />
+                </div>
 
-            <div className="hidden items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[9px] font-semibold text-slate-400 shadow-sm sm:flex">
-              <BedDouble size={13} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold text-indigo-400">
+                    رقم الغرفة
+                  </p>
 
-              <span>غرفة جديدة</span>
-            </div>
+                  <p className="mt-0.5 text-sm font-black text-slate-800">
+                    غرفة {editingRoom?.number || "-"}
+                  </p>
+                </div>
+
+                <span className="rounded-lg bg-white px-2 py-1 text-[8px] font-bold text-slate-400 shadow-sm">
+                  ثابت
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* =================================================
-              INFO
-          ================================================= */}
+          {/* INFO */}
 
           <div className="mt-3 flex items-center gap-2 text-[10px] text-slate-400">
             <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
 
-            <span>رقم الغرفة سيتم إنشاؤه تلقائياً</span>
+            <span>
+              {isEditMode
+                ? "رقم الغرفة والفندق والرحلة لا يمكن تغييرها"
+                : "رقم الغرفة سيتم إنشاؤه تلقائياً"}
+            </span>
           </div>
         </div>
 
@@ -299,9 +451,7 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
             </div>
           </section>
 
-          {/* =================================================
-              DIVIDER
-          ================================================= */}
+          {/* DIVIDER */}
 
           <div className="my-6 h-px bg-slate-100" />
 
@@ -373,7 +523,7 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
                 </h3>
 
                 <p className="text-[10px] text-slate-400">
-                  معلومات إضافية اختيارية
+                  كل سطر يعتبر ملاحظة مستقلة
                 </p>
               </div>
 
@@ -383,7 +533,10 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
             </div>
 
             <textarea
-              placeholder="اكتب أي ملاحظة خاصة بالغرفة..."
+              placeholder={`مثال:
+قريبة من المصعد
+تحتاج سرير إضافي
+إطلالة جيدة`}
               value={room.note}
               onChange={(e) => updateRoom("note", e.target.value)}
               disabled={saving}
@@ -424,13 +577,21 @@ export default function RoomModal({ hotel, tripId, close, refresh }) {
                 <>
                   <Loader2 size={17} className="animate-spin" />
 
-                  <span>جاري إضافة الغرفة...</span>
+                  <span>
+                    {isEditMode
+                      ? "جاري حفظ التعديلات..."
+                      : "جاري إضافة الغرفة..."}
+                  </span>
                 </>
               ) : (
                 <>
-                  <Plus size={17} strokeWidth={2.5} />
+                  {isEditMode ? (
+                    <Pencil size={17} strokeWidth={2.5} />
+                  ) : (
+                    <Plus size={17} strokeWidth={2.5} />
+                  )}
 
-                  <span>إضافة الغرفة</span>
+                  <span>{isEditMode ? "حفظ التعديلات" : "إضافة الغرفة"}</span>
                 </>
               )}
             </button>
