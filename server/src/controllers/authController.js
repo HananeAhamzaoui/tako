@@ -50,6 +50,7 @@ exports.login = async (req, res) => {
       token,
 
       user: {
+        _id: user._id,
         username: user.username,
         role: user.role.name,
         permissions: user.role.permissions.map((p) => p.key),

@@ -4,6 +4,7 @@ const {
   getPayments,
   getPayment,
   getAccountPayments,
+  checkAccountPayments,
   createPayment,
   updatePayment,
   deletePayment,
@@ -23,6 +24,12 @@ router.get(
   auth,
   permission("payments.read"),
   getAccountPayments,
+);
+
+// Check whether an account has payments
+router.get(
+  "/account/:accountId/check",
+  checkAccountPayments
 );
 
 // GET ONE

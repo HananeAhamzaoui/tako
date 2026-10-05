@@ -9,8 +9,6 @@ const Visa = require("../../models/Visa");
 const Ticket = require("../../models/Ticket");
 const Source = require("../../models/Source");
 
-const logAudit = require("../../utils/auditLogger");
-
 const {
   createPassport,
   createManyEmptyPassports,
@@ -25,6 +23,17 @@ const {
   recalculateAccountPrices,
   populateCustomer,
 } = require("./customerHelpers");
+
+const {
+  auditSourceCreated,
+  auditAccountCreated,
+  auditCustomerCreated,
+  auditVisaCreated,
+  auditTicketCreated,
+  auditHotelCreated,
+  auditTripHotelCreated,
+  auditRoomCreated,
+} = require("./customerAudit");
 
 // =====================================================
 // SOURCE HELPER
@@ -155,36 +164,6 @@ const resolveSource = async ({ sourceId, newSource }) => {
     finalSourceId,
     newSourceDocument,
   };
-};
-
-// =====================================================
-// SOURCE AUDIT
-// =====================================================
-
-const auditCreatedSource = async ({
-  source,
-  userId,
-  description,
-}) => {
-  if (!source) {
-    return;
-  }
-
-  await logAudit({
-    action: "CREATE",
-
-    entity: "Source",
-
-    entityId: source._id,
-
-    userId,
-
-    description,
-
-    oldData: null,
-
-    newData: source.toObject(),
-  });
 };
 
 // =====================================================
@@ -613,9 +592,11 @@ exports.createCustomer = async (req, res) => {
         userId: req.user.id,
 
         auditDescription:
-          `تم إنشاء بيانات جواز سفر للعميل ${getCustomerName(
-            customer,
-          )}.`,
+          `تم إنشاء بيانات جواز سفر للعميل ${
+  getCustomerName(
+    customer,
+  )
+}.`,
       });
 
     // =====================================================
@@ -732,15 +713,17 @@ exports.createCustomer = async (req, res) => {
     // AUDIT - SOURCE
     // =====================================================
 
-    await auditCreatedSource({
+    await auditSourceCreated({
       source: newSourceDocument,
 
       userId: req.user.id,
 
       description:
-        `تم إنشاء مصدر جديد "${newSourceDocument?.name}" وإضافته إلى العميل ${getCustomerName(
-          customer,
-        )}.`,
+        `تم إنشاء مصدر جديد "${newSourceDocument?.name}" وإضافته إلى العميل ${
+  getCustomerName(
+    customer,
+  )
+}.`,
     });
 
     // =====================================================
@@ -753,23 +736,14 @@ exports.createCustomer = async (req, res) => {
           ? "فردي"
           : "عائلي";
 
-      await logAudit({
-        action: "CREATE",
-
-        entity: "Account",
-
-        entityId: newAccount._id,
+      await auditAccountCreated({
+        account:
+          populatedAccount || newAccount,
 
         userId: req.user.id,
 
         description:
-          `تم إنشاء حساب جديد من نوع ${accountType}. المسؤول: ${responsibleName}.`,
-
-        oldData: null,
-
-        newData: populatedAccount
-          ? populatedAccount.toObject()
-          : newAccount.toObject(),
+          `تم إنشاء حساب جديد من نوع ${ accountType }.المسؤول: ${ responsibleName }.`,
       });
     }
 
@@ -777,53 +751,35 @@ exports.createCustomer = async (req, res) => {
     // AUDIT - CUSTOMER
     // =====================================================
 
-    await logAudit({
-      action: "CREATE",
-
-      entity: "Customer",
-
-      entityId: customer._id,
+    await auditCustomerCreated({
+      customer,
 
       userId: req.user.id,
 
       description:
-        `تم إنشاء المعتمر ${getCustomerName(
-          customer,
-        )} وإضافته إلى الحساب.`,
-
-      oldData: null,
-
-      newData: customer.toObject(),
+        `تم إنشاء المعتمر ${
+  getCustomerName(
+    customer,
+  )
+} وإضافته إلى الحساب.المسؤول عن الحساب: ${ responsibleName }.`,
     });
-
-    // =====================================================
-    // NOTE:
-    // PASSPORT AUDIT IS NOW CREATED
-    // INSIDE passportService.createPassport()
-    // =====================================================
 
     // =====================================================
     // AUDIT - VISA
     // =====================================================
 
     if (newVisa) {
-      await logAudit({
-        action: "CREATE",
-
-        entity: "Visa",
-
-        entityId: newVisa._id,
+      await auditVisaCreated({
+        visa: newVisa,
 
         userId: req.user.id,
 
         description:
-          `تم إنشاء طلب تأشيرة للعميل ${getCustomerName(
-            customer,
-          )}. حالة التأشيرة: قيد الانتظار.`,
-
-        oldData: null,
-
-        newData: newVisa.toObject(),
+          `تم إنشاء طلب تأشيرة للعميل ${
+  getCustomerName(
+    customer,
+  )
+}. حالة التأشيرة: قيد الانتظار.`,
       });
     }
 
@@ -832,23 +788,17 @@ exports.createCustomer = async (req, res) => {
     // =====================================================
 
     if (newTicket) {
-      await logAudit({
-        action: "CREATE",
-
-        entity: "Ticket",
-
-        entityId: newTicket._id,
+      await auditTicketCreated({
+        ticket: newTicket,
 
         userId: req.user.id,
 
         description:
-          `تم إنشاء طلب تذكرة للعميل ${getCustomerName(
-            customer,
-          )}. حالة التذكرة: قيد الانتظار.`,
-
-        oldData: null,
-
-        newData: newTicket.toObject(),
+          `تم إنشاء طلب تذكرة للعميل ${
+  getCustomerName(
+    customer,
+  )
+}. حالة التذكرة: قيد الانتظار.`,
       });
     }
 
@@ -1037,22 +987,13 @@ exports.reserveSeats = async (
       // AUDIT - HOTEL
       // ===================================================
 
-      await logAudit({
-        action: "CREATE",
-
-        entity: "Hotel",
-
-        entityId: pendingHotel._id,
+      await auditHotelCreated({
+        hotel: pendingHotel,
 
         userId: req.user.id,
 
         description:
           'تم إنشاء الفندق المؤقت "في الانتظار" للعملاء المحجوزين.',
-
-        oldData: null,
-
-        newData:
-          pendingHotel.toObject(),
       });
     }
 
@@ -1084,25 +1025,16 @@ exports.reserveSeats = async (
       // AUDIT - TRIP HOTEL
       // ===================================================
 
-      await logAudit({
-        action: "CREATE",
-
-        entity: "Hotel",
-
-        entityId: tripHotel._id,
+      await auditTripHotelCreated({
+        tripHotel,
 
         userId: req.user.id,
 
         description:
           `تم ربط الفندق "في الانتظار" بالرحلة ${
-            trip.name ||
-            trip._id
-          }.`,
-
-        oldData: null,
-
-        newData:
-          tripHotel.toObject(),
+  trip.name ||
+    trip._id
+}.`,
       });
     }
 
@@ -1147,7 +1079,7 @@ exports.reserveSeats = async (
         capacity: 5,
 
         note: [
-          `غرفة انتظار لحجز ${finalQuantity} مقعد.`,
+          `غرفة انتظار لحجز ${ finalQuantity } مقعد.`,
         ],
       });
 
@@ -1155,22 +1087,13 @@ exports.reserveSeats = async (
     // AUDIT - ROOM
     // =====================================================
 
-    await logAudit({
-      action: "CREATE",
-
-      entity: "Room",
-
-      entityId: pendingRoom._id,
+    await auditRoomCreated({
+      room: pendingRoom,
 
       userId: req.user.id,
 
       description:
-        `تم إنشاء غرفة انتظار رقم ${pendingRoom.number} للفندق "في الانتظار" لحجز ${finalQuantity} مقعد.`,
-
-      oldData: null,
-
-      newData:
-        pendingRoom.toObject(),
+        `تم إنشاء غرفة انتظار رقم ${ pendingRoom.number } للفندق "في الانتظار" لحجز ${ finalQuantity } مقعد.`,
     });
 
     // =====================================================
@@ -1250,16 +1173,18 @@ exports.reserveSeats = async (
 
         auditDescription:
           (customer) =>
-            `تم إنشاء جواز سفر فارغ للعميل المحجوز ${getCustomerName(
-              customer,
-            )}. حالة الجواز: قيد الانتظار.`,
+            `تم إنشاء جواز سفر فارغ للعميل المحجوز ${
+  getCustomerName(
+    customer,
+  )
+}. حالة الجواز: قيد الانتظار.`,
       });
 
     // =====================================================
     // AUDIT - SOURCE
     // =====================================================
 
-    await auditCreatedSource({
+    await auditSourceCreated({
       source:
         newSourceDocument,
 
@@ -1275,31 +1200,14 @@ exports.reserveSeats = async (
     // =====================================================
 
     for (const customer of customers) {
-      await logAudit({
-        action: "CREATE",
-
-        entity: "Customer",
-
-        entityId:
-          customer._id,
+      await auditCustomerCreated({
+        customer,
 
         userId:
           req.user.id,
 
         description:
-          `تم حجز مقعد للرحلة ووضع العميل في غرفة الانتظار رقم ${pendingRoom.number}. العميل بانتظار تسجيل البيانات.`,
-
-        oldData: null,
-
-        newData: {
-          ...customer.toObject(),
-
-          roomId:
-            pendingRoom._id,
-
-          pendingHotelId:
-            pendingHotel._id,
-        },
+          `تم حجز مقعد للرحلة ووضع العميل في غرفة الانتظار رقم ${ pendingRoom.number }. العميل بانتظار تسجيل البيانات.`,
       });
     }
 
@@ -1360,7 +1268,7 @@ exports.reserveSeats = async (
     // =====================================================
 
     return res.status(201).json({
-      message: `تم حجز ${customers.length} مقعد بنجاح.`,
+      message: `تم حجز ${ customers.length } مقعد بنجاح.`,
 
       count: customers.length,
 

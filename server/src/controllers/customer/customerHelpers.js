@@ -67,79 +67,22 @@ const getCustomerName = (customer) => {
     return name;
   }
 
-  return [cleanString(customer?.arFirstName), cleanString(customer?.arLastName)]
+  return [
+    cleanString(customer?.arFirstName),
+    cleanString(customer?.arLastName),
+  ]
     .filter(Boolean)
     .join(" ");
-};
-
-// =====================================================
-// BUILD CUSTOMER UPDATE AUDIT
-// =====================================================
-
-const buildCustomerUpdateAudit = (oldData, newData) => {
-  const changes = [];
-
-  const fieldsToCheck = [
-    "tripId",
-    "accountId",
-    "roomId",
-    "reservationId",
-    "programId",
-    "passportId",
-    "visaId",
-    "ticketId",
-
-    "arFirstName",
-    "arLastName",
-    "frFirstName",
-    "frLastName",
-
-    "phone",
-    "email",
-    "gender",
-    "birthDate",
-    "nationality",
-
-    "programPrice",
-    "agreedPrice",
-  ];
-
-  for (const field of fieldsToCheck) {
-    const oldValue = oldData?.[field];
-
-    const newValue = newData?.[field];
-
-    const oldString =
-      oldValue === null || oldValue === undefined ? "" : String(oldValue);
-
-    const newString =
-      newValue === null || newValue === undefined ? "" : String(newValue);
-
-    if (oldString !== newString) {
-      changes.push({
-        field,
-        oldValue,
-        newValue,
-      });
-    }
-  }
-
-  if (changes.length === 0) {
-    return "تم تحديث بيانات العميل.";
-  }
-
-  const descriptions = changes.map(({ field, oldValue, newValue }) => {
-    return `${field}: ${oldValue ?? "فارغ"} → ${newValue ?? "فارغ"}`;
-  });
-
-  return `تم تحديث بيانات العميل. التغييرات: ${descriptions.join("، ")}`;
 };
 
 // =====================================================
 // RECALCULATE ACCOUNT PRICES
 // =====================================================
 
-const recalculateAccountPrices = async (accountId, session = null) => {
+const recalculateAccountPrices = async (
+  accountId,
+  session = null,
+) => {
   if (!accountId || !isValidObjectId(accountId)) {
     return {
       programPrice: 0,
@@ -157,13 +100,19 @@ const recalculateAccountPrices = async (accountId, session = null) => {
 
   const customers = await query;
 
-  const programPrice = customers.reduce((total, customer) => {
-    return total + Number(customer.programPrice || 0);
-  }, 0);
+  const programPrice = customers.reduce(
+    (total, customer) => {
+      return total + Number(customer.programPrice || 0);
+    },
+    0,
+  );
 
-  const agreedPrice = customers.reduce((total, customer) => {
-    return total + Number(customer.agreedPrice || 0);
-  }, 0);
+  const agreedPrice = customers.reduce(
+    (total, customer) => {
+      return total + Number(customer.agreedPrice || 0);
+    },
+    0,
+  );
 
   const updateQuery = Account.findByIdAndUpdate(
     accountId,
@@ -196,13 +145,15 @@ const recalculateAccountPrices = async (accountId, session = null) => {
 const accountPopulate = {
   path: "accountId",
 
-  select: "_id type responsibleCustomerId phone programPrice agreedPrice note",
+  select:
+    "_id type responsibleCustomerId phone programPrice agreedPrice note",
 
   populate: [
     {
       path: "responsibleCustomerId",
 
-      select: "_id arFirstName arLastName frFirstName frLastName",
+      select:
+        "_id arFirstName arLastName frFirstName frLastName",
     },
   ],
 };
@@ -251,12 +202,14 @@ const customerPopulate = [
   {
     path: "reservationId",
 
-    select: "_id tripId hotelId number type capacity note",
+    select:
+      "_id tripId hotelId number type capacity note",
 
     populate: {
       path: "hotelId",
 
-      select: "_id name city type note",
+      select:
+        "_id name city type note",
     },
   },
 
@@ -290,7 +243,8 @@ const tripCustomerPopulate = [
       {
         path: "responsibleCustomerId",
 
-        select: "_id arFirstName arLastName frFirstName frLastName",
+        select:
+          "_id arFirstName arLastName frFirstName frLastName",
       },
     ],
   },
@@ -322,12 +276,14 @@ const tripCustomerPopulate = [
   {
     path: "reservationId",
 
-    select: "_id tripId hotelId number type capacity note",
+    select:
+      "_id tripId hotelId number type capacity note",
 
     populate: {
       path: "hotelId",
 
-      select: "_id name city type note",
+      select:
+        "_id name city type note",
     },
   },
 
@@ -337,10 +293,15 @@ const tripCustomerPopulate = [
 // =====================================================
 // GET TRIP CUSTOMERS
 // =====================================================
+//
 // No .sort()
 // MongoDB returns its natural/default query order.
+//
 
-const getTripCustomers = async (tripId, session = null) => {
+const getTripCustomers = async (
+  tripId,
+  session = null,
+) => {
   const query = Customer.find({
     tripId,
   }).populate(tripCustomerPopulate);
@@ -356,8 +317,13 @@ const getTripCustomers = async (tripId, session = null) => {
 // POPULATE ONE CUSTOMER
 // =====================================================
 
-const populateCustomer = async (customerId, session = null) => {
-  const query = Customer.findById(customerId).populate(customerPopulate);
+const populateCustomer = async (
+  customerId,
+  session = null,
+) => {
+  const query = Customer.findById(
+    customerId,
+  ).populate(customerPopulate);
 
   if (session) {
     query.session(session);
@@ -416,13 +382,21 @@ const updateCustomerDocumentsTrip = async (
 // MOVE CUSTOMER TO TRIP
 // =====================================================
 
-const moveCustomerToTrip = async (customer, newTripId, session = null) => {
+const moveCustomerToTrip = async (
+  customer,
+  newTripId,
+  session = null,
+) => {
   customer.tripId = newTripId;
 
   customer.roomId = null;
   customer.reservationId = null;
 
-  await updateCustomerDocumentsTrip(customer, newTripId, session);
+  await updateCustomerDocumentsTrip(
+    customer,
+    newTripId,
+    session,
+  );
 
   await customer.save(
     session
@@ -439,7 +413,11 @@ const moveCustomerToTrip = async (customer, newTripId, session = null) => {
 // MOVE ENTIRE ACCOUNT
 // =====================================================
 
-const moveEntireAccountToTrip = async (account, newTripId, session = null) => {
+const moveEntireAccountToTrip = async (
+  account,
+  newTripId,
+  session = null,
+) => {
   const oldTripId = account.tripId;
 
   const customersQuery = Customer.find({
@@ -463,10 +441,17 @@ const moveEntireAccountToTrip = async (account, newTripId, session = null) => {
   );
 
   for (const customer of customers) {
-    await moveCustomerToTrip(customer, newTripId, session);
+    await moveCustomerToTrip(
+      customer,
+      newTripId,
+      session,
+    );
   }
 
-  await recalculateAccountPrices(account._id, session);
+  await recalculateAccountPrices(
+    account._id,
+    session,
+  );
 
   return {
     oldTripId,
@@ -480,13 +465,21 @@ const moveEntireAccountToTrip = async (account, newTripId, session = null) => {
 // CLEAN OLD ACCOUNT
 // =====================================================
 
-const cleanupOldAccount = async (oldAccountId, session = null) => {
+const cleanupOldAccount = async (
+  oldAccountId,
+  session = null,
+) => {
   if (!oldAccountId) {
     return;
   }
 
+  // ===================================================
+  // GET REMAINING CUSTOMERS
+  // ===================================================
+  //
   // No .sort()
   // Use MongoDB's normal/default order.
+  //
 
   const customersQuery = Customer.find({
     accountId: oldAccountId,
@@ -496,7 +489,8 @@ const cleanupOldAccount = async (oldAccountId, session = null) => {
     customersQuery.session(session);
   }
 
-  const remainingCustomers = await customersQuery;
+  const remainingCustomers =
+    await customersQuery;
 
   // ===================================================
   // NO CUSTOMERS LEFT
@@ -514,7 +508,10 @@ const cleanupOldAccount = async (oldAccountId, session = null) => {
     const payments = await paymentsQuery;
 
     if (payments.length === 0) {
-      const deleteQuery = Account.findByIdAndDelete(oldAccountId);
+      const deleteQuery =
+        Account.findByIdAndDelete(
+          oldAccountId,
+        );
 
       if (session) {
         deleteQuery.session(session);
@@ -530,7 +527,8 @@ const cleanupOldAccount = async (oldAccountId, session = null) => {
   // GET ACCOUNT
   // ===================================================
 
-  const accountQuery = Account.findById(oldAccountId);
+  const accountQuery =
+    Account.findById(oldAccountId);
 
   if (session) {
     accountQuery.session(session);
@@ -550,11 +548,18 @@ const cleanupOldAccount = async (oldAccountId, session = null) => {
     account.responsibleCustomerId &&
     remainingCustomers.some(
       (customer) =>
-        String(customer._id) === String(account.responsibleCustomerId),
+        String(customer._id) ===
+        String(
+          account.responsibleCustomerId,
+        ),
     );
 
-  if (remainingCustomers.length > 0 && !responsibleStillExists) {
-    account.responsibleCustomerId = remainingCustomers[0]._id;
+  if (
+    remainingCustomers.length > 0 &&
+    !responsibleStillExists
+  ) {
+    account.responsibleCustomerId =
+      remainingCustomers[0]._id;
 
     await account.save(
       session
@@ -569,7 +574,10 @@ const cleanupOldAccount = async (oldAccountId, session = null) => {
   // RECALCULATE ACCOUNT PRICES
   // ===================================================
 
-  await recalculateAccountPrices(oldAccountId, session);
+  await recalculateAccountPrices(
+    oldAccountId,
+    session,
+  );
 };
 
 // =====================================================
@@ -586,8 +594,6 @@ module.exports = {
   cleanNotes,
 
   getCustomerName,
-
-  buildCustomerUpdateAudit,
 
   recalculateAccountPrices,
 

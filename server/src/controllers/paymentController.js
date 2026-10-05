@@ -4,6 +4,7 @@ const Account = require("../models/Account");
 const Customer = require("../models/Customer");
 
 const logAudit = require("../utils/auditLogger");
+const generateReceiptPdf = require("../utils/generateReceiptPdf");
 
 // =====================================================
 // HELPERS
@@ -374,6 +375,15 @@ exports.createPayment = async (req, res) => {
     await payment.save();
 
     // =================================================
+    // GENERATE RECEIPT PDF
+    // =================================================
+
+    await generateReceiptPdf(
+      receipt._id,
+      req.user.id
+    );
+
+    // =================================================
     // POPULATED PAYMENT
     // =================================================
 
@@ -680,6 +690,36 @@ exports.updatePayment = async (req, res) => {
     res.json(populatedPayment);
   } catch (error) {
     console.error("UPDATE PAYMENT ERROR:", error);
+
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+
+exports.checkAccountPayments = async (req, res) => {
+  try {
+    const { accountId } = req.params;
+
+    const account = await Account.findById(accountId).select("_id");
+
+    if (!account) {
+      return res.status(404).json({
+        message: "Account not found",
+      });
+    }
+
+    const paymentCount = await Payment.countDocuments({
+      accountId: account._id,
+    });
+
+    res.json({
+      hasPayments: paymentCount > 0,
+      paymentCount,
+    });
+  } catch (error) {
+    console.error("CHECK ACCOUNT PAYMENTS ERROR:", error);
 
     res.status(500).json({
       message: error.message,

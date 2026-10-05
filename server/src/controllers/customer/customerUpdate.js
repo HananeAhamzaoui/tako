@@ -7,8 +7,6 @@ const Visa = require("../../models/Visa");
 const Ticket = require("../../models/Ticket");
 const Source = require("../../models/Source");
 
-const logAudit = require("../../utils/auditLogger");
-
 const {
   isValidObjectId,
   normalizePrice,
@@ -18,11 +16,15 @@ const {
   populateCustomer,
 } = require("./customerHelpers");
 
+const {
+  auditSourceCreated,
+  auditCustomerUpdated,
+} = require("./customerAudit");
+
 // =====================================================
 // HELPERS
 // =====================================================
 
-// Properly convert boolean values coming from frontend
 const normalizeBoolean = (
   value,
   defaultValue = false,
@@ -226,28 +228,6 @@ const resolveSource = async ({
 };
 
 // =====================================================
-// AUDIT CREATED SOURCE
-// =====================================================
-
-const auditCreatedSource = async ({
-  source,
-  userId,
-  description,
-}) => {
-  if (!source) return;
-
-  await logAudit({
-    action: "CREATE",
-    entity: "Source",
-    entityId: source._id,
-    userId,
-    description,
-    oldData: null,
-    newData: source.toObject(),
-  });
-};
-
-// =====================================================
 // UPDATE CUSTOMER
 // =====================================================
 
@@ -297,7 +277,7 @@ exports.updateCustomer = async (
     // OLD SNAPSHOT
     // ===================================================
 
-    const oldData =
+    const oldCustomer =
       customer.toObject();
 
     const oldAccountId =
@@ -352,7 +332,7 @@ exports.updateCustomer = async (
 
       // Audit newly created source
       if (newSourceDocument) {
-        await auditCreatedSource({
+        await auditSourceCreated({
           source:
             newSourceDocument,
 
@@ -360,7 +340,7 @@ exports.updateCustomer = async (
             req.user.id,
 
           description:
-            `Created source "${newSourceDocument.name}" while updating customer ${getCustomerName(customer)}.`,
+            `Created source "${newSourceDocument.name}" while updating customer ${ getCustomerName(customer) }.`,
         });
       }
     }
@@ -1156,30 +1136,15 @@ exports.updateCustomer = async (
     }
 
     // =====================================================
-    // NEW SNAPSHOT
-    // =====================================================
-
-    const newData =
-      customer.toObject();
-
-    // =====================================================
     // AUDIT
     // =====================================================
 
-    await logAudit({
-      action: "UPDATE",
-
-      entity: "Customer",
-
-      entityId: customer._id,
-
+    await auditCustomerUpdated({
+      oldCustomer,
+      newCustomer: customer,
       userId: req.user.id,
-
-      description: `تم تحديث بيانات المعتمر ${getCustomerName(customer)}.`,
-
-      oldData,
-
-      newData,
+      description:
+        `تم تحديث بيانات المعتمر ${ getCustomerName(customer) }.`,
     });
 
     // =====================================================

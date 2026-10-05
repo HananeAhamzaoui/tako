@@ -18,7 +18,6 @@ const {
   updateCustomer,
 
   moveCustomerTrip,
-  moveCustomersMany,
 
   deleteCustomer,
   deleteCustomersMany,
@@ -85,18 +84,6 @@ router.post(
   reserveSeats,
 );
 
-// =====================================================
-// MOVE MANY
-// IMPORTANT: MUST BE BEFORE /:id
-// =====================================================
-
-router.put(
-  "/move-many",
-  auth,
-  permission("customers.update"),
-  customerBulkPermission("customers.updateAny"),
-  moveCustomersMany,
-);
 
 // =====================================================
 // MOVE SINGLE CUSTOMER TO ANOTHER TRIP

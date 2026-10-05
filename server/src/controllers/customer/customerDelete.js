@@ -1,4 +1,3 @@
-
 const Customer = require("../../models/Customer");
 const Account = require("../../models/Account");
 const Payment = require("../../models/Payment");
@@ -6,12 +5,19 @@ const Passport = require("../../models/Passport");
 const Visa = require("../../models/Visa");
 const Ticket = require("../../models/Ticket");
 
-const logAudit = require("../../utils/auditLogger");
-
 const {
   getCustomerName,
   recalculateAccountPrices,
 } = require("./customerHelpers");
+
+const {
+  auditCustomerDeleted,
+  auditPassportDeleted,
+  auditVisaDeleted,
+  auditTicketDeleted,
+  auditAccountDeleted,
+  auditAccountResponsibleChanged,
+} = require("./customerAudit");
 
 // =====================================================
 // DELETE CUSTOMER
@@ -32,8 +38,6 @@ exports.deleteCustomer = async (req, res) => {
         message: "Customer not found",
       });
     }
-
-    const oldData = customer.toObject();
 
     const accountId = customer.accountId;
 
@@ -100,8 +104,6 @@ exports.deleteCustomer = async (req, res) => {
     // =====================================================
 
     let deletedAccount = null;
-    let responsibleCustomerChanged = false;
-    let newResponsibleCustomer = null;
 
     if (accountId) {
       const remaining = await Customer.countDocuments({
@@ -118,62 +120,68 @@ exports.deleteCustomer = async (req, res) => {
         });
 
         if (paymentCount === 0) {
-          deletedAccount = await Account.findByIdAndDelete(accountId);
+          deletedAccount = await Account.findByIdAndDelete(
+            accountId,
+          );
         }
       }
 
       // =====================================================
       // UPDATE ACCOUNT
       // =====================================================
+
       else {
         const account = await Account.findById(accountId);
 
         if (
           account &&
-          String(account.responsibleCustomerId) === String(customer._id)
+          String(account.responsibleCustomerId) ===
+          String(customer._id)
         ) {
-          newResponsibleCustomer = await Customer.findOne({
+          const newResponsibleCustomer = await Customer.findOne({
             accountId,
           }).sort({
             createdAt: 1,
           });
 
-          const oldResponsibleCustomerId = account.responsibleCustomerId;
+          const oldResponsibleCustomerId =
+            account.responsibleCustomerId;
 
-          account.responsibleCustomerId = newResponsibleCustomer
-            ? newResponsibleCustomer._id
-            : null;
+          account.responsibleCustomerId =
+            newResponsibleCustomer
+              ? newResponsibleCustomer._id
+              : null;
 
           await account.save();
-
-          responsibleCustomerChanged = true;
 
           // =====================================================
           // AUDIT - RESPONSIBLE CUSTOMER CHANGED
           // =====================================================
 
-          await logAudit({
-            action: "UPDATE",
+          await auditAccountResponsibleChanged({
+            oldAccount: {
+              ...account.toObject(),
+              responsibleCustomerId:
+                oldResponsibleCustomerId,
+            },
 
-            entity: "Account",
+            newAccount: account,
 
-            entityId: account._id,
+            oldResponsibleCustomerName:
+              customerName || null,
+
+            newResponsibleCustomerName:
+              newResponsibleCustomer
+                ? getCustomerName(newResponsibleCustomer)
+                : null,
 
             userId: req.user.id,
 
             description: newResponsibleCustomer
               ? `تم حذف المعتمر المسؤول ${customerName} من الحساب، وتم تعيين المعتمر ${getCustomerName(
-                  newResponsibleCustomer,
-                )} كمسؤول جديد عن الحساب.`
+                newResponsibleCustomer,
+              )} كمسؤول جديد عن الحساب.`
               : `تم حذف المعتمر المسؤول ${customerName} من الحساب، ولم يعد للحساب عميل مسؤول.`,
-
-            oldData: {
-              responsibleCustomerId: oldResponsibleCustomerId,
-            },
-
-            newData: {
-              responsibleCustomerId: account.responsibleCustomerId,
-            },
           });
         }
 
@@ -186,20 +194,12 @@ exports.deleteCustomer = async (req, res) => {
     // =====================================================
 
     for (const passport of passportDocs) {
-      await logAudit({
-        action: "DELETE",
-
-        entity: "Passport",
-
-        entityId: passport._id,
+      await auditPassportDeleted({
+        passport,
 
         userId: req.user.id,
 
         description: `تم حذف بيانات جواز سفر المعتمر ${customerName}.`,
-
-        oldData: passport.toObject(),
-
-        newData: null,
       });
     }
 
@@ -208,20 +208,12 @@ exports.deleteCustomer = async (req, res) => {
     // =====================================================
 
     for (const visa of visaDocs) {
-      await logAudit({
-        action: "DELETE",
-
-        entity: "Visa",
-
-        entityId: visa._id,
+      await auditVisaDeleted({
+        visa,
 
         userId: req.user.id,
 
         description: `تم حذف طلب تأشيرة المعتمر ${customerName}.`,
-
-        oldData: visa.toObject(),
-
-        newData: null,
       });
     }
 
@@ -230,20 +222,12 @@ exports.deleteCustomer = async (req, res) => {
     // =====================================================
 
     for (const ticket of ticketDocs) {
-      await logAudit({
-        action: "DELETE",
-
-        entity: "Ticket",
-
-        entityId: ticket._id,
+      await auditTicketDeleted({
+        ticket,
 
         userId: req.user.id,
 
         description: `تم حذف طلب تذكرة المعتمر ${customerName}.`,
-
-        oldData: ticket.toObject(),
-
-        newData: null,
       });
     }
 
@@ -251,12 +235,8 @@ exports.deleteCustomer = async (req, res) => {
     // AUDIT - CUSTOMER DELETE
     // =====================================================
 
-    await logAudit({
-      action: "DELETE",
-
-      entity: "Customer",
-
-      entityId: customer._id,
+    await auditCustomerDeleted({
+      customer,
 
       userId: req.user.id,
 
@@ -265,33 +245,21 @@ exports.deleteCustomer = async (req, res) => {
           ? `تم حذف المعتمر ${customerName} من الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName}.`
           : `تم حذف المعتمر ${customerName} من الحساب الذي لم يعد له معتمر مسؤول.`
         : `تم حذف المعتمر ${customerName}.`,
-
-      oldData,
-
-      newData: null,
     });
-    
+
     // =====================================================
     // AUDIT - ACCOUNT DELETE
     // =====================================================
 
     if (deletedAccount) {
-      await logAudit({
-        action: "DELETE",
-
-        entity: "Account",
-
-        entityId: deletedAccount._id,
+      await auditAccountDeleted({
+        account: deletedAccount,
 
         userId: req.user.id,
 
         description: accountResponsibleCustomerName
           ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
           : `تم حذف الحساب لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`,
-
-        oldData: deletedAccount.toObject(),
-
-        newData: null,
       });
     }
 
@@ -375,8 +343,6 @@ exports.deleteCustomersMany = async (req, res) => {
     const deletedAccountIds = [];
 
     for (const customer of customers) {
-      const oldData = customer.toObject();
-
       const accountId = customer.accountId;
 
       const customerName = getCustomerName(customer);
@@ -477,13 +443,14 @@ exports.deleteCustomersMany = async (req, res) => {
           if (
             account &&
             String(account.responsibleCustomerId) ===
-              String(customer._id)
+            String(customer._id)
           ) {
-            const newResponsibleCustomer = await Customer.findOne({
-              accountId,
-            }).sort({
-              createdAt: 1,
-            });
+            const newResponsibleCustomer =
+              await Customer.findOne({
+                accountId,
+              }).sort({
+                createdAt: 1,
+              });
 
             const oldResponsibleCustomerId =
               account.responsibleCustomerId;
@@ -499,30 +466,30 @@ exports.deleteCustomersMany = async (req, res) => {
             // AUDIT - RESPONSIBLE CUSTOMER CHANGED
             // =====================================================
 
-            await logAudit({
-              action: "UPDATE",
+            await auditAccountResponsibleChanged({
+              oldAccount: {
+                ...account.toObject(),
+                responsibleCustomerId:
+                  oldResponsibleCustomerId,
+              },
 
-              entity: "Account",
+              newAccount: account,
 
-              entityId: account._id,
+              oldResponsibleCustomerName:
+                customerName || null,
+
+              newResponsibleCustomerName:
+                newResponsibleCustomer
+                  ? getCustomerName(newResponsibleCustomer)
+                  : null,
 
               userId: req.user.id,
 
               description: newResponsibleCustomer
                 ? `تم حذف المعتمر المسؤول ${customerName} من الحساب، وتم تعيين المعتمر ${getCustomerName(
-                    newResponsibleCustomer,
-                  )} كمسؤول جديد عن الحساب.`
+                  newResponsibleCustomer,
+                )} كمسؤول جديد عن الحساب.`
                 : `تم حذف المعتمر المسؤول ${customerName} من الحساب، ولم يعد للحساب عميل مسؤول.`,
-
-              oldData: {
-                responsibleCustomerId:
-                  oldResponsibleCustomerId,
-              },
-
-              newData: {
-                responsibleCustomerId:
-                  account.responsibleCustomerId,
-              },
             });
           }
 
@@ -535,20 +502,12 @@ exports.deleteCustomersMany = async (req, res) => {
       // =====================================================
 
       for (const passport of passportDocs) {
-        await logAudit({
-          action: "DELETE",
-
-          entity: "Passport",
-
-          entityId: passport._id,
+        await auditPassportDeleted({
+          passport,
 
           userId: req.user.id,
 
           description: `تم حذف بيانات جواز سفر المعتمر ${customerName}.`,
-
-          oldData: passport.toObject(),
-
-          newData: null,
         });
       }
 
@@ -557,20 +516,12 @@ exports.deleteCustomersMany = async (req, res) => {
       // =====================================================
 
       for (const visa of visaDocs) {
-        await logAudit({
-          action: "DELETE",
-
-          entity: "Visa",
-
-          entityId: visa._id,
+        await auditVisaDeleted({
+          visa,
 
           userId: req.user.id,
 
           description: `تم حذف طلب تأشيرة المعتمر ${customerName}.`,
-
-          oldData: visa.toObject(),
-
-          newData: null,
         });
       }
 
@@ -579,20 +530,12 @@ exports.deleteCustomersMany = async (req, res) => {
       // =====================================================
 
       for (const ticket of ticketDocs) {
-        await logAudit({
-          action: "DELETE",
-
-          entity: "Ticket",
-
-          entityId: ticket._id,
+        await auditTicketDeleted({
+          ticket,
 
           userId: req.user.id,
 
           description: `تم حذف طلب تذكرة المعتمر ${customerName}.`,
-
-          oldData: ticket.toObject(),
-
-          newData: null,
         });
       }
 
@@ -604,23 +547,14 @@ exports.deleteCustomersMany = async (req, res) => {
         deletedAccountsCount++;
         deletedAccountIds.push(deletedAccount._id);
 
-        await logAudit({
-          action: "DELETE",
-
-          entity: "Account",
-
-          entityId: deletedAccount._id,
+        await auditAccountDeleted({
+          account: deletedAccount,
 
           userId: req.user.id,
 
-          description:
-            accountResponsibleCustomerName
-              ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
-              : `تم حذف الحساب لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`,
-
-          oldData: deletedAccount.toObject(),
-
-          newData: null,
+          description: accountResponsibleCustomerName
+            ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
+            : `تم حذف الحساب لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`,
         });
       }
 
@@ -628,12 +562,8 @@ exports.deleteCustomersMany = async (req, res) => {
       // AUDIT - CUSTOMER DELETE
       // =====================================================
 
-      await logAudit({
-        action: "DELETE",
-
-        entity: "Customer",
-
-        entityId: customer._id,
+      await auditCustomerDeleted({
+        customer,
 
         userId: req.user.id,
 
@@ -642,10 +572,6 @@ exports.deleteCustomersMany = async (req, res) => {
             ? `تم حذف المعتمر ${customerName} من الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName}.`
             : `تم حذف المعتمر ${customerName} من الحساب الذي لم يعد له معتمر مسؤول.`
           : `تم حذف المعتمر ${customerName}.`,
-
-        oldData,
-
-        newData: null,
       });
     }
 
