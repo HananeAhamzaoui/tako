@@ -6,6 +6,7 @@ export default function DocumentStatus({
   required,
   image,
   number,
+  expiryInfo,
   isSaving,
   onAdd,
   onPreview,
@@ -26,13 +27,13 @@ export default function DocumentStatus({
     if (type === "housing") {
       return needsHousing
         ? {
-            text: "مع السكن",
-            color: "green",
-          }
+          text: "مع السكن",
+          color: "green",
+        }
         : {
-            text: "بلا سكن",
-            color: "red",
-          };
+          text: "بلا سكن",
+          color: "red",
+        };
     }
 
     // ===================================================
@@ -66,9 +67,28 @@ export default function DocumentStatus({
 
     if (type === "passport") {
       if (hasImage) {
+        let color = "green";
+
+        if (expiryInfo?.className === "text-red-500") {
+          color = "red";
+        } else if (expiryInfo?.className === "text-amber-500") {
+          color = "yellow";
+        } else if (expiryInfo?.className === "text-emerald-500") {
+          color = "green";
+        }
+
         return {
-          text: number || "مكتملة",
-          color: "green",
+          text: (
+            <>
+              {number || "مكتملة"}
+              {expiryInfo?.date && (
+                <span className={`mr-1 ${expiryInfo.className}`}>
+                  ({expiryInfo.date})
+                </span>
+              )}
+            </>
+          ),
+          color,
         };
       }
 
@@ -235,8 +255,9 @@ export default function DocumentStatus({
             transition-all
             duration-200
             ${colors.wrapper}
-            ${
-              hasImage ? "cursor-pointer active:scale-[0.99]" : "cursor-default"
+            ${hasImage
+              ? "cursor-pointer active:scale-[0.99]"
+              : "cursor-default"
             }
           `}
         >

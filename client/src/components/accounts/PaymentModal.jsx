@@ -1,5 +1,25 @@
 import { useEffect, useState } from "react";
+import {
+  Banknote,
+  CalendarDays,
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  Landmark,
+  ReceiptText,
+  UserRound,
+  Wallet,
+  X,
+} from "lucide-react";
+
 import api from "../../api";
+
+// =====================================================
+// BRAND COLORS
+// =====================================================
+
+const ORANGE = "#d17146";
+const BLUE = "#2e72a8";
 
 // =====================================================
 // BANKS
@@ -25,19 +45,19 @@ const BANKS = [
 const METHODS = [
   {
     value: "espece",
-    label: "Espèce",
+    label: "نقدًا",
   },
   {
     value: "cheque",
-    label: "Chèque",
+    label: "شيك",
   },
   {
     value: "virement",
-    label: "Virement",
+    label: "تحويل بنكي",
   },
   {
     value: "versement",
-    label: "Versement",
+    label: "إيداع بنكي",
   },
 ];
 
@@ -126,7 +146,8 @@ function numberToFrenchWords(number) {
     const hundreds = Math.floor(n / 100);
     const rest = n % 100;
 
-    let result = hundreds === 1 ? "cent" : `${units[hundreds]} cent`;
+    let result =
+      hundreds === 1 ? "cent" : `${units[hundreds]} cent`;
 
     if (rest === 0 && hundreds > 1) {
       result += "s";
@@ -148,7 +169,10 @@ function numberToFrenchWords(number) {
       const thousands = Math.floor(n / 1000);
       const rest = n % 1000;
 
-      let result = thousands === 1 ? "mille" : `${convert(thousands)} mille`;
+      let result =
+        thousands === 1
+          ? "mille"
+          : `${convert(thousands)} mille`;
 
       if (rest > 0) {
         result += ` ${underThousand(rest)}`;
@@ -162,7 +186,9 @@ function numberToFrenchWords(number) {
       const rest = n % 1000000;
 
       let result =
-        millions === 1 ? "un million" : `${convert(millions)} millions`;
+        millions === 1
+          ? "un million"
+          : `${convert(millions)} millions`;
 
       if (rest > 0) {
         result += ` ${convert(rest)}`;
@@ -208,8 +234,7 @@ export default function PaymentModal({
   const customer = account?.responsibleCustomerId;
 
   const customerName = customer
-    ? `${customer.frFirstName || customer.arFirstName || ""} ${
-        customer.frLastName || customer.arLastName || ""
+    ? `${customer.frFirstName || customer.arFirstName || ""} ${customer.frLastName || customer.arLastName || ""
       }`.trim()
     : "";
 
@@ -217,13 +242,21 @@ export default function PaymentModal({
   // STATE
   // =====================================================
 
-  const [paidBy, setPaidBy] = useState(payment?.paidBy || customerName || "");
+  const [paidBy, setPaidBy] = useState(
+    payment?.paidBy || customerName || "",
+  );
 
-  const [receivedBy, setReceivedBy] = useState(payment?.receivedBy || "");
+  const [receivedBy, setReceivedBy] = useState(
+    payment?.receivedBy || "",
+  );
 
-  const [method, setMethod] = useState(payment?.method || "");
+  const [method, setMethod] = useState(
+    payment?.method || "",
+  );
 
-  const [amount, setAmount] = useState(payment?.amount ?? "");
+  const [amount, setAmount] = useState(
+    payment?.amount ?? "",
+  );
 
   const [amountInWords, setAmountInWords] = useState(
     payment?.amountInWords || "",
@@ -231,17 +264,27 @@ export default function PaymentModal({
 
   const [paymentDate, setPaymentDate] = useState(
     payment?.paymentDate
-      ? new Date(payment.paymentDate).toISOString().split("T")[0]
+      ? new Date(payment.paymentDate)
+        .toISOString()
+        .split("T")[0]
       : new Date().toISOString().split("T")[0],
   );
 
-  const [bank, setBank] = useState(payment?.bank || "");
+  const [bank, setBank] = useState(
+    payment?.bank || "",
+  );
 
-  const [reference, setReference] = useState(payment?.reference || "");
+  const [reference, setReference] = useState(
+    payment?.reference || "",
+  );
 
-  const [chequeNumber, setChequeNumber] = useState(payment?.chequeNumber || "");
+  const [chequeNumber, setChequeNumber] = useState(
+    payment?.chequeNumber || "",
+  );
 
-  const [note, setNote] = useState(payment?.note || "");
+  const [note, setNote] = useState(
+    payment?.note || "",
+  );
 
   const [loading, setLoading] = useState(false);
 
@@ -292,22 +335,22 @@ export default function PaymentModal({
     setError("");
 
     if (!paidBy.trim()) {
-      setError("Veuillez saisir le nom du payeur.");
+      setError("يرجى إدخال اسم الدافع.");
       return;
     }
 
     if (!receivedBy.trim()) {
-      setError("Veuillez saisir le nom de la personne qui a reçu le paiement.");
+      setError("يرجى إدخال اسم الشخص الذي استلم الدفعة.");
       return;
     }
 
     if (!method) {
-      setError("Veuillez sélectionner le mode de paiement.");
+      setError("يرجى اختيار طريقة الدفع.");
       return;
     }
 
     if (!amount || Number(amount) <= 0) {
-      setError("Veuillez saisir un montant valide.");
+      setError("يرجى إدخال مبلغ صحيح.");
       return;
     }
 
@@ -317,26 +360,27 @@ export default function PaymentModal({
       method === "versement"
     ) {
       if (!bank) {
-        setError("Veuillez sélectionner une banque.");
+        setError("يرجى اختيار البنك.");
         return;
       }
     }
 
     if (method === "cheque" && !chequeNumber.trim()) {
-      setError("Veuillez saisir le numéro du chèque.");
+      setError("يرجى إدخال رقم الشيك.");
       return;
     }
 
     if (
-      (method === "virement" || method === "versement") &&
+      (method === "virement" ||
+        method === "versement") &&
       !reference.trim()
     ) {
-      setError("Veuillez saisir la référence de l'opération.");
+      setError("يرجى إدخال مرجع العملية.");
       return;
     }
 
     if (!amountInWords.trim()) {
-      setError("Le montant en lettres est obligatoire.");
+      setError("المبلغ بالحروف إجباري.");
       return;
     }
 
@@ -359,16 +403,22 @@ export default function PaymentModal({
         paymentDate,
 
         bank:
-          method === "cheque" || method === "virement" || method === "versement"
+          method === "cheque" ||
+            method === "virement" ||
+            method === "versement"
             ? bank
             : null,
 
         reference:
-          method === "virement" || method === "versement"
+          method === "virement" ||
+            method === "versement"
             ? reference.trim()
             : "",
 
-        chequeNumber: method === "cheque" ? chequeNumber.trim() : null,
+        chequeNumber:
+          method === "cheque"
+            ? chequeNumber.trim()
+            : null,
 
         note: note.trim(),
       };
@@ -376,48 +426,100 @@ export default function PaymentModal({
       let response;
 
       if (isEditing) {
-        response = await api.put(`/payments/${payment._id}`, data);
+        response = await api.put(
+          `/payments/${payment._id}`,
+          data,
+        );
       } else {
-        response = await api.post("/payments", data);
+        response = await api.post(
+          "/payments",
+          data,
+        );
       }
 
       onSaved(response.data);
     } catch (err) {
-      console.error("PAYMENT SAVE ERROR:", err);
+      console.error(
+        "PAYMENT SAVE ERROR:",
+        err,
+      );
 
-      setError(err.response?.data?.message || "Une erreur est survenue.");
+      setError(
+        err.response?.data?.message ||
+        "حدث خطأ أثناء حفظ الدفعة.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   // =====================================================
+  // STYLES
+  // =====================================================
+
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#2e72a8] focus:ring-4 focus:ring-[#2e72a8]/10";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
+
+  // =====================================================
   // RETURN
   // =====================================================
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-xl rounded-2xl bg-white shadow-xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
+    >
+      <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+
         {/* =================================================
             HEADER
         ================================================= */}
 
-        <div className="flex items-center justify-between border-b px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              {isEditing ? "Modifier le paiement" : "Nouveau paiement"}
-            </h2>
+        <div
+          className="relative overflow-hidden px-6 py-5"
+          style={{
+            background:
+              "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
+          }}
+        >
+          <div className="absolute -left-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
 
-            <p className="mt-1 text-sm text-gray-500">Paiement du compte</p>
+          <div className="absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-[#d17146]/20" />
+
+          <div className="relative flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/20">
+                <ReceiptText
+                  size={24}
+                  strokeWidth={1.8}
+                  className="text-white"
+                />
+              </div>
+
+              <div className="text-right">
+                <h2 className="text-xl font-bold text-white">
+                  {isEditing
+                    ? "تعديل الدفعة"
+                    : "دفعة جديدة"}
+                </h2>
+
+                <p className="mt-1 text-sm text-white/75">
+                  دفعة الحساب
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"
+              aria-label="إغلاق"
+            >
+              <X size={20} />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-xl text-gray-400 hover:text-gray-700"
-          >
-            ×
-          </button>
         </div>
 
         {/* =================================================
@@ -426,266 +528,523 @@ export default function PaymentModal({
 
         <form
           onSubmit={handleSubmit}
-          className="max-h-[80vh] overflow-y-auto px-6 py-5"
+          className="max-h-[78vh] overflow-y-auto"
         >
-          {/* =================================================
-              PAID BY
-          ================================================= */}
+          <div className="space-y-6 px-6 py-6">
 
-          <div className="mb-4">
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Payé par
-            </label>
+            {/* =================================================
+                PAYMENT PEOPLE
+            ================================================= */}
 
-            <input
-              type="text"
-              value={paidBy}
-              onChange={(e) => setPaidBy(e.target.value)}
-              placeholder="Nom du payeur"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"
-            />
-          </div>
+            <section>
 
-          {/* =================================================
-              RECEIVED BY
-          ================================================= */}
+              <div className="mb-4 flex items-center gap-3">
 
-          <div className="mb-5">
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Reçu par
-            </label>
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${BLUE}12`,
+                    color: BLUE,
+                  }}
+                >
+                  <UserRound size={18} />
+                </div>
 
-            <input
-              type="text"
-              value={receivedBy}
-              onChange={(e) => setReceivedBy(e.target.value)}
-              placeholder="Nom de la personne qui a reçu le paiement"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"
-            />
-          </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    معلومات الدفعة
+                  </h3>
 
-          {/* =================================================
-              METHOD
-          ================================================= */}
+                  <p className="text-xs text-slate-400">
+                    معلومات الدافع والمستلم
+                  </p>
+                </div>
 
-          <div className="mb-5">
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Mode de paiement
-            </label>
+              </div>
 
-            <select
-              value={method}
-              onChange={(e) => handleMethodChange(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"
-            >
-              <option value="">Sélectionner un mode</option>
+              <div className="grid gap-4 md:grid-cols-2">
 
-              {METHODS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
+                {/* PAID BY */}
+
+                <div>
+                  <label className={labelClass}>
+                    الدافع
+                  </label>
+
+                  <input
+                    type="text"
+                    value={paidBy}
+                    onChange={(e) =>
+                      setPaidBy(e.target.value)
+                    }
+                    placeholder="اسم الدافع"
+                    className={inputClass}
+                  />
+                </div>
+
+                {/* RECEIVED BY */}
+
+                <div>
+                  <label className={labelClass}>
+                    المستلم
+                  </label>
+
+                  <input
+                    type="text"
+                    value={receivedBy}
+                    onChange={(e) =>
+                      setReceivedBy(e.target.value)
+                    }
+                    placeholder="اسم الشخص الذي استلم الدفعة"
+                    className={inputClass}
+                  />
+                </div>
+
+              </div>
+            </section>
+
+            {/* =================================================
+                METHOD
+            ================================================= */}
+
+            <section>
+
+              <div className="mb-4 flex items-center gap-3">
+
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${ORANGE}15`,
+                    color: ORANGE,
+                  }}
+                >
+                  <CreditCard size={18} />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    طريقة الدفع
+                  </h3>
+
+                  <p className="text-xs text-slate-400">
+                    اختر طريقة الدفع المستخدمة
+                  </p>
+                </div>
+
+              </div>
+
+              <select
+                value={method}
+                onChange={(e) =>
+                  handleMethodChange(
+                    e.target.value,
+                  )
+                }
+                className={inputClass}
+              >
+                <option value="">
+                  اختر طريقة الدفع
                 </option>
-              ))}
-            </select>
+
+                {METHODS.map((item) => (
+                  <option
+                    key={item.value}
+                    value={item.value}
+                  >
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+
+            </section>
+
+            {method && (
+              <>
+
+                {/* =================================================
+                    AMOUNT
+                ================================================= */}
+
+                <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+
+                  <div className="mb-4 flex items-center justify-between">
+
+                    <span className="rounded-full bg-[#d17146]/10 px-3 py-1 text-xs font-bold text-[#d17146]">
+                      MAD
+                    </span>
+
+                    <div className="flex items-center gap-3">
+
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-800">
+                          مبلغ الدفعة
+                        </h3>
+
+                        <p className="text-xs text-slate-400">
+                          المبلغ المراد تسجيله
+                        </p>
+                      </div>
+
+                      <div
+                        className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm"
+                        style={{
+                          backgroundColor: ORANGE,
+                        }}
+                      >
+                        <Banknote size={20} />
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+
+                    {/* AMOUNT */}
+
+                    <div>
+                      <label className={labelClass}>
+                        المبلغ (درهم)
+                      </label>
+
+                      <div className="relative">
+
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                          DH
+                        </span>
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={amount}
+                          onChange={(e) =>
+                            setAmount(
+                              e.target.value,
+                            )
+                          }
+                          placeholder="0.00"
+                          className={`${inputClass} pl-16 text-lg font-bold`}
+                        />
+
+                      </div>
+                    </div>
+
+                    {/* DATE */}
+
+                    <div>
+                      <label className={labelClass}>
+                        تاريخ الدفع
+                      </label>
+
+                      <div className="relative">
+
+                        <CalendarDays
+                          size={18}
+                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+
+                        <input
+                          type="date"
+                          value={paymentDate}
+                          onChange={(e) =>
+                            setPaymentDate(
+                              e.target.value,
+                            )
+                          }
+                          className={`${inputClass} pr-11`}
+                        />
+
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* AMOUNT WORDS */}
+
+                  <div className="mt-4">
+
+                    <label className={labelClass}>
+                      المبلغ بالحروف
+                    </label>
+
+                    <textarea
+                      value={amountInWords}
+                      onChange={(e) =>
+                        setAmountInWords(
+                          e.target.value,
+                        )
+                      }
+                      rows={2}
+                      className={`${inputClass} resize-none`}
+                      placeholder="المبلغ بالحروف"
+                    />
+
+                    <p className="mt-1.5 text-xs text-slate-400">
+                      يتم توليده تلقائيًا ويمكنك تعديله.
+                    </p>
+
+                  </div>
+
+                </section>
+
+                {/* =================================================
+                    BANK DETAILS
+                ================================================= */}
+
+                {(method === "cheque" ||
+                  method === "virement" ||
+                  method === "versement") && (
+                    <section>
+
+                      <div className="mb-4 flex items-center gap-3">
+
+                        <div
+                          className="flex h-9 w-9 items-center justify-center rounded-xl"
+                          style={{
+                            backgroundColor: `${BLUE}12`,
+                            color: BLUE,
+                          }}
+                        >
+                          <Landmark size={18} />
+                        </div>
+
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-800">
+                            المعلومات البنكية
+                          </h3>
+
+                          <p className="text-xs text-slate-400">
+                            المعلومات المرتبطة بالعملية
+                          </p>
+                        </div>
+
+                      </div>
+
+                      <div className="grid gap-4 md:grid-cols-2">
+
+                        {/* BANK */}
+
+                        <div>
+                          <label className={labelClass}>
+                            البنك
+                          </label>
+
+                          <select
+                            value={bank}
+                            onChange={(e) =>
+                              setBank(
+                                e.target.value,
+                              )
+                            }
+                            className={inputClass}
+                          >
+                            <option value="">
+                              اختر البنك
+                            </option>
+
+                            {BANKS.map(
+                              (bankName) => (
+                                <option
+                                  key={bankName}
+                                  value={bankName}
+                                >
+                                  {bankName}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        </div>
+
+                        {/* CHEQUE */}
+
+                        {method === "cheque" && (
+                          <div>
+
+                            <label className={labelClass}>
+                              رقم الشيك
+                            </label>
+
+                            <div className="relative">
+
+                              <FileText
+                                size={18}
+                                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                              />
+
+                              <input
+                                type="text"
+                                value={
+                                  chequeNumber
+                                }
+                                onChange={(e) =>
+                                  setChequeNumber(
+                                    e.target
+                                      .value,
+                                  )
+                                }
+                                placeholder="رقم الشيك"
+                                className={`${inputClass} pr-11`}
+                              />
+
+                            </div>
+                          </div>
+                        )}
+
+                        {/* REFERENCE */}
+
+                        {(method ===
+                          "virement" ||
+                          method ===
+                          "versement") && (
+                            <div>
+
+                              <label className={labelClass}>
+                                المرجع / رقم العملية
+                              </label>
+
+                              <div className="relative">
+
+                                <ReceiptText
+                                  size={18}
+                                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                                />
+
+                                <input
+                                  type="text"
+                                  value={
+                                    reference
+                                  }
+                                  onChange={(e) =>
+                                    setReference(
+                                      e.target
+                                        .value,
+                                    )
+                                  }
+                                  placeholder="مرجع العملية"
+                                  className={`${inputClass} pr-11`}
+                                />
+
+                              </div>
+                            </div>
+                          )}
+
+                      </div>
+                    </section>
+                  )}
+
+                {/* =================================================
+                    NOTE
+                ================================================= */}
+
+                <section>
+
+                  <div className="mb-3 flex items-center gap-3">
+
+                    <div
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500"
+                    >
+                      <FileText size={18} />
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-800">
+                        ملاحظة
+                      </h3>
+
+                      <p className="text-xs text-slate-400">
+                        معلومات إضافية اختيارية
+                      </p>
+                    </div>
+
+                  </div>
+
+                  <textarea
+                    value={note}
+                    onChange={(e) =>
+                      setNote(e.target.value)
+                    }
+                    rows={3}
+                    placeholder="أضف ملاحظة..."
+                    className={`${inputClass} resize-none`}
+                  />
+
+                </section>
+
+              </>
+            )}
+
+            {/* =================================================
+                ERROR
+            ================================================= */}
+
+            {error && (
+              <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+
+                <X
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
+
+                <span>{error}</span>
+
+              </div>
+            )}
+
           </div>
 
-          {method && (
-            <>
-              {/* =================================================
-                  AMOUNT
-              ================================================= */}
-
-              <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Montant (DH)
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* =================================================
-                  AMOUNT IN WORDS
-              ================================================= */}
-
-              <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Montant en lettres
-                </label>
-
-                <textarea
-                  value={amountInWords}
-                  onChange={(e) => setAmountInWords(e.target.value)}
-                  rows={2}
-                  className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2.5 outline-none focus:border-blue-500"
-                />
-
-                <p className="mt-1 text-xs text-gray-400">
-                  Généré automatiquement, mais vous pouvez le modifier.
-                </p>
-              </div>
-
-              {/* =================================================
-                  BANK
-              ================================================= */}
-
-              {(method === "cheque" ||
-                method === "virement" ||
-                method === "versement") && (
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Banque
-                  </label>
-
-                  <select
-                    value={bank}
-                    onChange={(e) => setBank(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
-                  >
-                    <option value="">Sélectionner une banque</option>
-
-                    {BANKS.map((bankName) => (
-                      <option key={bankName} value={bankName}>
-                        {bankName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* =================================================
-                  CHEQUE
-              ================================================= */}
-
-              {method === "cheque" && (
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    N° du chèque
-                  </label>
-
-                  <input
-                    type="text"
-                    value={chequeNumber}
-                    onChange={(e) => setChequeNumber(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
-                  />
-                </div>
-              )}
-
-              {/* =================================================
-                  REFERENCE
-              ================================================= */}
-
-              {(method === "virement" || method === "versement") && (
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Référence / N° opération
-                  </label>
-
-                  <input
-                    type="text"
-                    value={reference}
-                    onChange={(e) => setReference(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
-                  />
-                </div>
-              )}
-
-              {/* =================================================
-                  PAYMENT DATE
-              ================================================= */}
-
-              <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Date du paiement
-                </label>
-
-                <input
-                  type="date"
-                  value={paymentDate}
-                  onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
-                />
-              </div>
-
-              {/* =================================================
-                  NOTE
-              ================================================= */}
-
-              <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Note
-                </label>
-
-                <textarea
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  rows={2}
-                  className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2.5"
-                />
-              </div>
-
-              {/* =================================================
-                  RECEIPT
-              ================================================= */}
-
-              {!isEditing && (
-                <div className="mb-5 rounded-lg bg-gray-50 p-4">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Reçu</span>
-
-                    <span className="font-medium">Généré automatiquement</span>
-                  </div>
-
-                  <div className="mt-2 flex justify-between text-sm">
-                    <span className="text-gray-500">Date du reçu</span>
-
-                    <span className="font-medium">Aujourd'hui</span>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
           {/* =================================================
-              ERROR
+              FOOTER
           ================================================= */}
 
-          {error && (
-            <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
+          <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
+
+            <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+              <Wallet size={15} />
+
+              <span>
+                {isEditing
+                  ? "تعديل بيانات الدفعة"
+                  : "تسجيل دفعة جديدة"}
+              </span>
             </div>
-          )}
 
-          {/* =================================================
-              ACTIONS
-          ================================================= */}
+            <div className="mr-auto flex gap-3">
 
-          <div className="flex justify-end gap-3 border-t pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm"
-            >
-              Annuler
-            </button>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                إلغاء
+              </button>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-60"
-            >
-              {loading
-                ? "Enregistrement..."
-                : isEditing
-                  ? "Enregistrer"
-                  : "Enregistrer le paiement"}
-            </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                style={{
+                  backgroundColor: BLUE,
+                }}
+              >
+                {loading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    جارٍ الحفظ...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={17} />
+
+                    {isEditing
+                      ? "حفظ التعديلات"
+                      : "حفظ الدفعة"}
+                  </>
+                )}
+              </button>
+
+            </div>
           </div>
         </form>
       </div>

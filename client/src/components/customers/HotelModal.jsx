@@ -217,11 +217,6 @@ export default function HotelModal({
     try {
       setLoading(true);
 
-      console.log("ATTACH EXISTING HOTEL:", {
-        tripId,
-        hotelId: selectedExistingHotel._id,
-      });
-
       // =================================================
       // ACTUALLY ATTACH HOTEL TO TRIP
       // =================================================
@@ -230,8 +225,6 @@ export default function HotelModal({
         tripId,
         hotelId: selectedExistingHotel._id,
       });
-
-      console.log("HOTEL ATTACHED SUCCESSFULLY:", response.data);
 
       // =================================================
       // INFORM PARENT
@@ -317,13 +310,6 @@ export default function HotelModal({
     try {
       setLoading(true);
 
-      console.log("CREATE HOTEL FOR TRIP:", {
-        tripId,
-        name: form.name.trim(),
-        city: form.city.trim(),
-        type: form.type,
-      });
-
       // =================================================
       // CREATE + ATTACH IN ONE REQUEST
       // =================================================
@@ -335,8 +321,6 @@ export default function HotelModal({
         type: form.type,
         note: form.note.trim(),
       });
-
-      console.log("HOTEL CREATED AND ATTACHED:", response.data);
 
       const newHotel =
         response.data?.hotel || response.data?.data || response.data;

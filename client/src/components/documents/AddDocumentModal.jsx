@@ -3,6 +3,108 @@ import { Loader2, Upload, X, UserRound } from "lucide-react";
 
 import api from "../../api";
 
+/* =====================================================
+   DATE HELPERS
+===================================================== */
+
+const parseDateInput = (value) => {
+  if (!value) return null;
+
+  const [year, month, day] = value.split("-").map(Number);
+
+  const date = new Date(year, month - 1, day);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const addMonths = (date, months) => {
+  const result = new Date(date);
+
+  const originalDay = result.getDate();
+
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+
+  const lastDayOfMonth = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0,
+  ).getDate();
+
+  result.setDate(Math.min(originalDay, lastDayOfMonth));
+
+  return result;
+};
+
+const getPassportExpiryStatus = (expiryDate) => {
+  if (!expiryDate) return null;
+
+  const expiry = parseDateInput(expiryDate);
+
+  if (!expiry) {
+    return null;
+  }
+
+  const today = new Date();
+
+  today.setHours(0, 0, 0, 0);
+
+  const sixMonthsFromToday = addMonths(today, 6);
+  const oneYearFromToday = addMonths(today, 12);
+
+  /* =====================================================
+     EXPIRED
+  ===================================================== */
+
+  if (expiry < today) {
+    return {
+      type: "expired",
+      message: "جواز السفر منتهي الصلاحية",
+      className:
+        "border-red-200 bg-red-50 text-red-600",
+    };
+  }
+
+  /* =====================================================
+     LESS THAN 6 MONTHS
+  ===================================================== */
+
+  if (expiry < sixMonthsFromToday) {
+    return {
+      type: "danger",
+      message:
+        "تنبيه: جواز السفر سينتهي خلال أقل من 6 أشهر",
+      className:
+        "border-red-200 bg-red-50 text-red-600",
+    };
+  }
+
+  /* =====================================================
+     6 MONTHS TO LESS THAN 1 YEAR
+  ===================================================== */
+
+  if (expiry < oneYearFromToday) {
+    return {
+      type: "warning",
+      message:
+        "جواز السفر ساري، لكن تنتهي صلاحيته خلال أقل من سنة",
+      className:
+        "border-amber-200 bg-amber-50 text-amber-700",
+    };
+  }
+
+  /* =====================================================
+     1 YEAR OR MORE
+  ===================================================== */
+
+  return {
+    type: "valid",
+    message: "جواز السفر ساري الصلاحية",
+    className:
+      "border-emerald-200 bg-emerald-50 text-emerald-600",
+  };
+};
+
 export default function AddDocumentModal({
   type,
   tripId,
@@ -15,10 +117,14 @@ export default function AddDocumentModal({
   const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [customerId, setCustomerId] = useState(selectedCustomerId || "");
+  const [customerId, setCustomerId] =
+    useState(selectedCustomerId || "");
 
-  const [passportNumber, setPassportNumber] = useState("");
-  const [passportExpiryDate, setPassportExpiryDate] = useState("");
+  const [passportNumber, setPassportNumber] =
+    useState("");
+
+  const [passportExpiryDate, setPassportExpiryDate] =
+    useState("");
 
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
@@ -45,9 +151,17 @@ export default function AddDocumentModal({
     ? "image/jpeg,image/jpg,image/png,image/webp"
     : "application/pdf";
 
-  // =====================================================
-  // INITIALIZE
-  // =====================================================
+  /* =====================================================
+     PASSPORT EXPIRY STATUS
+  ===================================================== */
+
+  const passportExpiryStatus = isPassport
+    ? getPassportExpiryStatus(passportExpiryDate)
+    : null;
+
+  /* =====================================================
+     INITIALIZE
+  ===================================================== */
 
   useEffect(() => {
     const existingCustomerId =
@@ -59,10 +173,16 @@ export default function AddDocumentModal({
     setCustomerId(existingCustomerId);
 
     if (isPassport) {
-      setPassportNumber(document?.number || "");
+      setPassportNumber(
+        document?.number ||
+        document?.passportNumber ||
+        "",
+      );
 
       setPassportExpiryDate(
-        document?.expiryDate ? String(document.expiryDate).slice(0, 10) : "",
+        document?.expiryDate
+          ? String(document.expiryDate).slice(0, 10)
+          : "",
       );
     } else {
       setPassportNumber("");
@@ -71,11 +191,15 @@ export default function AddDocumentModal({
 
     setFile(null);
     setError("");
-  }, [document, selectedCustomerId, isPassport]);
+  }, [
+    document,
+    selectedCustomerId,
+    isPassport,
+  ]);
 
-  // =====================================================
-  // GET CUSTOMERS
-  // =====================================================
+  /* =====================================================
+     GET CUSTOMERS
+  ===================================================== */
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -91,27 +215,38 @@ export default function AddDocumentModal({
 
         const response = await api.get("/customers");
 
-        const allCustomers = response.data || [];
+        const allCustomers =
+          Array.isArray(response.data)
+            ? response.data
+            : [];
 
-        const filtered = allCustomers.filter((customer) => {
-          const customerTripId =
-            customer?.tripId?._id ||
-            customer?.tripId ||
-            customer?.accountId?.tripId?._id ||
-            customer?.accountId?.tripId ||
-            "";
+        const filtered = allCustomers.filter(
+          (customer) => {
+            const customerTripId =
+              customer?.tripId?._id ||
+              customer?.tripId ||
+              customer?.accountId?.tripId?._id ||
+              customer?.accountId?.tripId ||
+              "";
 
-          return String(customerTripId) === String(tripId);
-        });
+            return (
+              String(customerTripId) ===
+              String(tripId)
+            );
+          },
+        );
 
         setCustomers(filtered);
       } catch (error) {
-        console.error("GET CUSTOMERS ERROR:", error);
+        console.error(
+          "GET CUSTOMERS ERROR:",
+          error,
+        );
 
         setError(
           error.response?.data?.message ||
-            error.message ||
-            "تعذر تحميل المعتمرين.",
+          error.message ||
+          "تعذر تحميل المعتمرين.",
         );
       } finally {
         setLoadingCustomers(false);
@@ -121,30 +256,34 @@ export default function AddDocumentModal({
     fetchCustomers();
   }, [tripId]);
 
-  // =====================================================
-  // CUSTOMER NAME
-  // =====================================================
+  /* =====================================================
+     CUSTOMER NAME
+  ===================================================== */
 
   const getCustomerName = (customer) => {
     const frenchName =
-      `${customer?.frFirstName || ""} ${customer?.frLastName || ""}`.trim();
+      `${customer?.frFirstName || ""} ${customer?.frLastName || ""
+        }`.trim();
 
     if (frenchName) {
       return frenchName;
     }
 
     const arabicName =
-      `${customer?.arFirstName || ""} ${customer?.arLastName || ""}`.trim();
+      `${customer?.arFirstName || ""} ${customer?.arLastName || ""
+        }`.trim();
 
     return arabicName || "معتمر بدون اسم";
   };
 
-  // =====================================================
-  // CURRENT CUSTOMER
-  // =====================================================
+  /* =====================================================
+     CURRENT CUSTOMER
+  ===================================================== */
 
   const selectedCustomer = customers.find(
-    (customer) => String(customer?._id) === String(customerId),
+    (customer) =>
+      String(customer?._id) ===
+      String(customerId),
   );
 
   const customerName = selectedCustomer
@@ -153,12 +292,13 @@ export default function AddDocumentModal({
       ? "جاري تحميل بيانات المعتمر..."
       : "المعتمر غير معروف";
 
-  // =====================================================
-  // FILE
-  // =====================================================
+  /* =====================================================
+     FILE
+  ===================================================== */
 
   const handleFileChange = (event) => {
-    const selectedFile = event.target.files?.[0];
+    const selectedFile =
+      event.target.files?.[0];
 
     if (!selectedFile) {
       return;
@@ -168,13 +308,19 @@ export default function AddDocumentModal({
     setError("");
   };
 
-  // =====================================================
-  // UPLOAD FILE
-  // =====================================================
+  /* =====================================================
+     UPLOAD FILE
+  ===================================================== */
 
-  const uploadFile = async (documentType, documentId, selectedFile) => {
+  const uploadFile = async (
+    documentType,
+    documentId,
+    selectedFile,
+  ) => {
     if (!documentId) {
-      throw new Error("معرّف الوثيقة غير موجود.");
+      throw new Error(
+        "معرّف الوثيقة غير موجود.",
+      );
     }
 
     if (!selectedFile) {
@@ -183,7 +329,10 @@ export default function AddDocumentModal({
 
     const formData = new FormData();
 
-    formData.append("file", selectedFile);
+    formData.append(
+      "file",
+      selectedFile,
+    );
 
     let endpoint;
 
@@ -201,17 +350,22 @@ export default function AddDocumentModal({
         break;
 
       default:
-        throw new Error("نوع الوثيقة غير صحيح.");
+        throw new Error(
+          "نوع الوثيقة غير صحيح.",
+        );
     }
 
-    const response = await api.post(endpoint, formData);
+    const response = await api.post(
+      endpoint,
+      formData,
+    );
 
     return response.data;
   };
 
-  // =====================================================
-  // SAVE
-  // =====================================================
+  /* =====================================================
+     SAVE
+  ===================================================== */
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -227,115 +381,196 @@ export default function AddDocumentModal({
       return;
     }
 
-    // ===================================================
-    // NEVER CREATE A NEW DOCUMENT HERE
-    // ===================================================
+    /* ===================================================
+       DOCUMENT MUST ALREADY EXIST
+    =================================================== */
 
     if (!document?._id) {
-      setError("الوثيقة غير موجودة. يجب إنشاء الوثيقة مع إنشاء المعتمر.");
-      return;
-    }
-
-    // ===================================================
-    // FILE REQUIRED ONLY IF THERE IS NO CURRENT FILE
-    // ===================================================
-
-    if (!file && !document?.image) {
       setError(
-        isPassport ? "يرجى اختيار صورة الجواز." : "يرجى اختيار ملف PDF.",
+        "الوثيقة غير موجودة. يجب إنشاء الوثيقة مع إنشاء المعتمر.",
       );
+
       return;
     }
 
-    // ===================================================
-    // PASSPORT VALIDATION
-    // ===================================================
+    /* ===================================================
+       PASSPORT
+    =================================================== */
 
-    if (isPassport && !passportNumber.trim()) {
-      setError("رقم الجواز مطلوب.");
+    if (isPassport) {
+      const number =
+        passportNumber.trim();
+
+      const expiry =
+        passportExpiryDate.trim();
+
+      const hasImage = Boolean(
+        file || document?.image,
+      );
+
+      /* ================================================
+         ALL 3 ARE REQUIRED
+      ================================================ */
+
+      if (!number) {
+        setError("رقم الجواز مطلوب.");
+        return;
+      }
+
+      if (!expiry) {
+        setError(
+          "تاريخ انتهاء الجواز مطلوب.",
+        );
+        return;
+      }
+
+      if (!hasImage) {
+        setError(
+          "صورة الجواز مطلوبة.",
+        );
+        return;
+      }
+
+      /* ================================================
+         EXPIRY DATE MUST BE VALID
+      ================================================ */
+
+      const expiryDate =
+        parseDateInput(expiry);
+
+      if (!expiryDate) {
+        setError(
+          "تاريخ انتهاء الجواز غير صحيح.",
+        );
+        return;
+      }
+
+      /* ================================================
+         DO NOT ALLOW EXPIRED PASSPORT
+      ================================================ */
+
+      const today = new Date();
+
+      today.setHours(0, 0, 0, 0);
+
+      if (expiryDate < today) {
+        setError(
+          "لا يمكن حفظ جواز سفر منتهي الصلاحية.",
+        );
+        return;
+      }
+    }
+
+    /* ===================================================
+       VISA / TICKET
+    =================================================== */
+
+    if (
+      !isPassport &&
+      !file &&
+      !document?.image
+    ) {
+      setError(
+        "يرجى اختيار ملف الوثيقة.",
+      );
       return;
     }
 
     try {
       setSaving(true);
 
-      const documentId = document._id;
+      const documentId =
+        document._id;
 
-      // =================================================
-      // UPDATE EXISTING PASSPORT
-      // =================================================
+      /* =================================================
+         UPDATE PASSPORT
+      ================================================= */
 
       if (isPassport) {
-        await api.put(`/passports/${documentId}`, {
-          customerId,
+        await api.put(
+          `/passports/${documentId}`,
+          {
+            customerId,
 
-          number: passportNumber.trim().toUpperCase(),
+            number:
+              passportNumber
+                .trim()
+                .toUpperCase(),
 
-          expiryDate: passportExpiryDate.trim(),
-        });
+            expiryDate:
+              passportExpiryDate.trim(),
+          },
+        );
       }
 
-      // =================================================
-      // UPDATE EXISTING VISA
-      // =================================================
+      /* =================================================
+         UPDATE VISA
+      ================================================= */
 
       if (isVisa) {
-        await api.put(`/visas/${documentId}`, {
-          customerId,
-        });
+        await api.put(
+          `/visas/${documentId}`,
+          {
+            customerId,
+          },
+        );
       }
 
-      // =================================================
-      // UPDATE EXISTING TICKET
-      // =================================================
+      /* =================================================
+         UPDATE TICKET
+      ================================================= */
 
       if (isTicket) {
-        await api.put(`/tickets/${documentId}`, {
-          customerId,
-        });
+        await api.put(
+          `/tickets/${documentId}`,
+          {
+            customerId,
+          },
+        );
       }
 
-      // =================================================
-      // UPLOAD / REPLACE FILE
-      // =================================================
+      /* =================================================
+         UPLOAD / REPLACE FILE
+      ================================================= */
 
       if (file) {
-        await uploadFile(type, documentId, file);
+        await uploadFile(
+          type,
+          documentId,
+          file,
+        );
       }
 
-      // =================================================
-      // REFRESH
-      // =================================================
+      /* =================================================
+         REFRESH
+      ================================================= */
 
       if (onSaved) {
         await onSaved();
       }
 
-      // =================================================
-      // CLOSE
-      // =================================================
-
       onClose();
     } catch (error) {
       console.error(
         "SAVE DOCUMENT ERROR:",
-        error.response?.data || error.message,
+        error.response?.data ||
+        error.message,
       );
 
       setError(
         error.response?.data?.message ||
-          error.response?.data?.error ||
-          error.message ||
-          "حدث خطأ أثناء حفظ الوثيقة.",
+        error.response?.data?.error ||
+        error.message ||
+        "حدث خطأ أثناء حفظ الوثيقة.",
       );
     } finally {
       setSaving(false);
     }
   };
 
-  // =====================================================
-  // RETURN
-  // =====================================================
+  /* =====================================================
+     RETURN
+  ===================================================== */
 
   return (
     <div
@@ -361,7 +596,11 @@ export default function AddDocumentModal({
             onClose();
           }
         }}
-        className="absolute inset-0 cursor-default"
+        className="
+          absolute
+          inset-0
+          cursor-default
+        "
         aria-label="close"
       />
 
@@ -395,12 +634,16 @@ export default function AddDocumentModal({
           "
         >
           <div>
-            <h2 className="text-lg font-extrabold text-slate-900">{title}</h2>
+            <h2 className="text-lg font-extrabold text-slate-900">
+              {title}
+            </h2>
 
             <p className="mt-1 text-xs text-slate-400">
-              {isEdit
-                ? "تعديل بيانات الوثيقة واستبدال الملف عند الحاجة"
-                : "إضافة الوثيقة"}
+              {isPassport
+                ? "يجب إكمال رقم الجواز وتاريخ الانتهاء والصورة قبل الحفظ"
+                : isEdit
+                  ? "تعديل بيانات الوثيقة واستبدال الملف عند الحاجة"
+                  : "إضافة الوثيقة"}
             </p>
           </div>
 
@@ -428,10 +671,11 @@ export default function AddDocumentModal({
 
         {/* FORM */}
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
-          {/* =================================================
-              CUSTOMER - DISPLAY ONLY
-          ================================================= */}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 p-6"
+        >
+          {/* CUSTOMER */}
 
           <div>
             <label className="mb-2 block text-sm font-bold text-slate-700">
@@ -472,15 +716,14 @@ export default function AddDocumentModal({
                 {customerName}
               </span>
             </div>
-
           </div>
 
-          {/* =================================================
-              PASSPORT DATA
-          ================================================= */}
+          {/* PASSPORT DATA */}
 
           {isPassport && (
             <>
+              {/* NUMBER */}
+
               <div>
                 <label className="mb-2 block text-sm font-bold text-slate-700">
                   رقم الجواز
@@ -490,7 +733,10 @@ export default function AddDocumentModal({
                   type="text"
                   value={passportNumber}
                   onChange={(event) => {
-                    setPassportNumber(event.target.value);
+                    setPassportNumber(
+                      event.target.value,
+                    );
+
                     setError("");
                   }}
                   disabled={saving}
@@ -514,6 +760,8 @@ export default function AddDocumentModal({
                 />
               </div>
 
+              {/* EXPIRY */}
+
               <div>
                 <label className="mb-2 block text-sm font-bold text-slate-700">
                   تاريخ انتهاء الجواز
@@ -523,7 +771,10 @@ export default function AddDocumentModal({
                   type="date"
                   value={passportExpiryDate}
                   onChange={(event) => {
-                    setPassportExpiryDate(event.target.value);
+                    setPassportExpiryDate(
+                      event.target.value,
+                    );
+
                     setError("");
                   }}
                   disabled={saving}
@@ -543,13 +794,30 @@ export default function AddDocumentModal({
                     focus:ring-blue-100
                   "
                 />
+
+                {/* EXPIRY STATUS */}
+
+                {passportExpiryStatus && (
+                  <div
+                    className={`
+                      mt-2
+                      rounded-xl
+                      border
+                      px-4
+                      py-2.5
+                      text-xs
+                      font-bold
+                      ${passportExpiryStatus.className}
+                    `}
+                  >
+                    {passportExpiryStatus.message}
+                  </div>
+                )}
               </div>
             </>
           )}
 
-          {/* =================================================
-              CURRENT FILE
-          ================================================= */}
+          {/* CURRENT FILE */}
 
           {document?.image && !file && (
             <div
@@ -562,17 +830,19 @@ export default function AddDocumentModal({
                 py-3
               "
             >
-              <p className="text-xs font-bold text-green-700">الملف الحالي</p>
+              <p className="text-xs font-bold text-green-700">
+                الملف الحالي
+              </p>
 
               <p className="mt-1 truncate text-xs text-green-600">
-                {document.image.split("/").pop()}
+                {document.image
+                  .split("/")
+                  .pop()}
               </p>
             </div>
           )}
 
-          {/* =================================================
-              FILE
-          ================================================= */}
+          {/* FILE */}
 
           <div>
             <label className="mb-2 block text-sm font-bold text-slate-700">
@@ -628,7 +898,9 @@ export default function AddDocumentModal({
                 </span>
 
                 <span className="mt-1 block text-xs text-slate-400">
-                  {isPassport ? "JPG, PNG, WEBP" : "PDF فقط"}
+                  {isPassport
+                    ? "JPG, PNG, WEBP"
+                    : "PDF فقط"}
                 </span>
               </span>
 
@@ -689,7 +961,11 @@ export default function AddDocumentModal({
 
             <button
               type="submit"
-              disabled={saving || loadingCustomers || !document?._id}
+              disabled={
+                saving ||
+                loadingCustomers ||
+                !document?._id
+              }
               className="
                 inline-flex
                 items-center
@@ -708,7 +984,12 @@ export default function AddDocumentModal({
                 disabled:opacity-50
               "
             >
-              {saving && <Loader2 size={16} className="animate-spin" />}
+              {saving && (
+                <Loader2
+                  size={16}
+                  className="animate-spin"
+                />
+              )}
 
               {saving
                 ? "جاري الحفظ..."

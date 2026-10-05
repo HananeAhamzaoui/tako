@@ -61,8 +61,8 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
     if (!name) {
       await Swal.fire({
         icon: "warning",
-        title: "اسم المصدر مطلوب",
-        text: "يرجى إدخال اسم المصدر.",
+        title: "اسم العميل مطلوب",
+        text: "يرجى إدخال اسم العميل.",
       });
 
       return null;
@@ -108,7 +108,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
       await Swal.fire({
         icon: "error",
         title: "خطأ",
-        text: error.response?.data?.message || "حدث خطأ أثناء إنشاء المصدر.",
+        text: error.response?.data?.message || "حدث خطأ أثناء إنشاء العميل.",
       });
 
       return null;
@@ -167,8 +167,8 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
     if (!finalSourceId) {
       await Swal.fire({
         icon: "warning",
-        title: "المصدر مطلوب",
-        text: "يرجى اختيار مصدر أو إنشاء مصدر جديد.",
+        title: "العميل مطلوب",
+        text: "يرجى اختيار عميل أو إنشاء عميل جديد.",
       });
 
       return;
@@ -374,7 +374,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
                   text-slate-600
                 "
               >
-                المصدر
+                العميل
               </label>
 
               <button
@@ -395,7 +395,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
               >
                 <Plus size={12} />
 
-                {sourceMode === "existing" ? "مصدر جديد" : "اختيار مصدر"}
+                {sourceMode === "existing" ? "عميل جديد" : "اختيار عميل"}
               </button>
             </div>
 
@@ -425,7 +425,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
                 "
               >
                 <option value="">
-                  {sourcesLoading ? "جاري تحميل المصادر..." : "اختر المصدر"}
+                  {sourcesLoading ? "جاري تحميل العملاء..." : "اختر العميل"}
                 </option>
 
                 {sources.map((source) => (
@@ -470,7 +470,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
                   value={newSource.name}
                   onChange={(e) => updateNewSource("name", e.target.value)}
                   disabled={loading || creatingSource}
-                  placeholder="اسم المصدر"
+                  placeholder="اسم العميل"
                   className="
                     w-full
                     rounded-xl
@@ -552,7 +552,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
               text-amber-700
             "
           >
-            سيتم إنشاء سجلات عملاء فارغة بالمقاعد المحجوزة. يمكنك لاحقاً تعديل
+            سيتم إنشاء سجلات معتمرين فارغة بالمقاعد المحجوزة. يمكنك لاحقاً تعديل
             كل سجل وإضافة بيانات المعتمر.
           </div>
 

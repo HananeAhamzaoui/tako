@@ -18,13 +18,7 @@ export default function Header({
   occupied,
   isFull,
 }) {
-  console.log("HEADER DATA:", {
-    isEdit,
-    room,
-    capacity,
-    occupied,
-    isFull,
-  });
+  
   return (
     <div className="shrink-0 border-b border-slate-100 bg-white px-5 py-5 sm:px-7">
       <div className="flex items-start justify-between gap-4">
@@ -129,7 +123,7 @@ export default function Header({
         <div className="mt-3 flex items-center gap-2 rounded-xl border border-orange-100 bg-orange-50 px-3 py-2 text-[11px] font-medium text-orange-700">
           <AlertCircle size={15} />
 
-          <span>الغرفة ممتلئة، ولكن يمكنك إضافة معتمر إضافي.</span>
+          <span>الغرفة ممتلئة.</span>
         </div>
       )}
     </div>

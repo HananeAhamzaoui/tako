@@ -1,59 +1,126 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import Swal from "sweetalert2";
+
 import api from "../../api";
 
-export default function AccountModal({ account, tripId, close, refresh }) {
-  const [form, setForm] = useState(
-    account || {
-      type: "solo",
+export default function AccountModal({
+  account,
+  close,
+  refresh,
+}) {
+  // =====================================================
+  // PERMISSIONS
+  // =====================================================
 
-      tripId: tripId || "",
+  const user = (() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("user") || "null",
+      );
+    } catch {
+      return null;
+    }
+  })();
 
-      responsibleCustomerId: null,
+  const permissions = Array.isArray(
+    user?.permissions,
+  )
+    ? user.permissions
+    : Array.isArray(
+      user?.role?.permissions,
+    )
+      ? user.role.permissions
+      : [];
 
-      phone: "",
+  const hasPermission = (key) =>
+    permissions.some((item) =>
+      typeof item === "string"
+        ? item === key
+        : item?.key === key,
+    );
 
-      note: "",
-    },
-  );
+  const canUpdateAccounts =
+    hasPermission("accounts.update");
 
-  const [loading, setLoading] = useState(false);
+  // =====================================================
+  // NOTES NORMALIZATION
+  // =====================================================
 
-  // LOAD ALL TRIPS
+  const normalizeNotes = (note) => {
+    if (Array.isArray(note)) {
+      return note.filter(
+        (item) =>
+          typeof item === "string",
+      );
+    }
 
-  const { data: trips = [] } = useQuery({
-    queryKey: ["trips"],
+    if (
+      typeof note === "string" &&
+      note.trim()
+    ) {
+      return [note];
+    }
+
+    return [];
+  };
+
+  // =====================================================
+  // FORM
+  // =====================================================
+
+  const [form, setForm] = useState(() => ({
+    type: account?.type || "solo",
+
+    tripId:
+      account?.tripId?._id ||
+      account?.tripId ||
+      "",
+
+    responsibleCustomerId:
+      account?.responsibleCustomerId?._id ||
+      account?.responsibleCustomerId ||
+      null,
+
+    phone: account?.phone || "",
+
+    note: normalizeNotes(
+      account?.note,
+    ),
+  }));
+
+  const [loading, setLoading] =
+    useState(false);
+
+  // =====================================================
+  // LOAD ACCOUNT CUSTOMERS
+  // =====================================================
+
+  const {
+    data: accountCustomers = [],
+    isLoading: customersLoading,
+  } = useQuery({
+    queryKey: [
+      "account-customers",
+      account?._id,
+    ],
 
     queryFn: async () => {
-      const res = await api.get("/trips");
+      const res =
+        await api.get("/customers");
 
-      return res.data;
-    },
-  });
+      const customers = Array.isArray(
+        res.data,
+      )
+        ? res.data
+        : [];
 
-  // LOAD ALL CUSTOMERS
-
-  const { data: allCustomers = [] } = useQuery({
-    queryKey: ["customers"],
-
-    queryFn: async () => {
-      const res = await api.get("/customers");
-
-      return res.data;
-    },
-  });
-
-  // CUSTOMERS OF THIS ACCOUNT
-
-  const { data: accountCustomers = [] } = useQuery({
-    queryKey: ["account-customers", account?._id],
-
-    queryFn: async () => {
-      const res = await api.get("/customers");
-
-      return res.data.filter(
+      return customers.filter(
         (customer) =>
-          String(customer.accountId?._id || customer.accountId) ===
+          String(
+            customer.accountId?._id ||
+            customer.accountId,
+          ) ===
           String(account._id),
       );
     },
@@ -61,53 +128,96 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     enabled: !!account?._id,
   });
 
-  // TOTALS
-
-  const programTotal = accountCustomers.reduce(
-    (total, customer) => total + Number(customer.programPrice || 0),
-    0,
-  );
-
-  const agreedTotal = accountCustomers.reduce(
-    (total, customer) => total + Number(customer.agreedPrice || 0),
-    0,
-  );
-
+  // =====================================================
   // CUSTOMER NAME
+  // =====================================================
 
-  const getCustomerName = (customer) => {
+  const getCustomerName = (
+    customer,
+  ) => {
     if (!customer) {
       return "غير محدد";
     }
 
-    const firstName = customer.frFirstName || customer.arFirstName || "";
+    const firstName =
+      customer.frFirstName ||
+      customer.arFirstName ||
+      "";
 
-    const lastName = customer.frLastName || customer.arLastName || "";
+    const lastName =
+      customer.frLastName ||
+      customer.arLastName ||
+      "";
 
-    return `${firstName} ${lastName}`.trim() || "بدون اسم";
+    return (
+      `${firstName} ${lastName}`.trim() ||
+      "بدون اسم"
+    );
   };
 
-  // TRIP NAME
+  // =====================================================
+  // ADD NOTE
+  // =====================================================
 
-  const getTripName = (trip) => {
-    if (!trip) {
-      return "";
-    }
-
-    return trip.name || "رحلة بدون اسم";
+  const addNote = () => {
+    setForm((prev) => ({
+      ...prev,
+      note: [...prev.note, ""],
+    }));
   };
 
+  // =====================================================
+  // UPDATE NOTE
+  // =====================================================
+
+  const updateNote = (
+    index,
+    value,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      note: prev.note.map(
+        (item, itemIndex) =>
+          itemIndex === index
+            ? value
+            : item,
+      ),
+    }));
+  };
+
+  // =====================================================
+  // REMOVE NOTE
+  // =====================================================
+
+  const removeNote = (
+    index,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      note: prev.note.filter(
+        (_, itemIndex) =>
+          itemIndex !== index,
+      ),
+    }));
+  };
+
+  // =====================================================
   // SAVE
+  // =====================================================
 
   const save = async () => {
-    if (!form.tripId) {
-      alert("المرجو اختيار الرحلة");
+    if (!canUpdateAccounts) {
+      return;
+    }
 
+    if (!account?._id) {
       return;
     }
 
     if (!form.phone.trim()) {
-      alert("المرجو إدخال رقم الهاتف");
+      alert(
+        "المرجو إدخال رقم الهاتف",
+      );
 
       return;
     }
@@ -115,35 +225,65 @@ export default function AccountModal({ account, tripId, close, refresh }) {
     try {
       setLoading(true);
 
+      const cleanedNotes =
+        form.note
+          .filter(
+            (note) =>
+              typeof note ===
+              "string" &&
+              note.trim(),
+          )
+          .map((note) =>
+            note.trim(),
+          );
+
       const data = {
         type: form.type,
 
         tripId: form.tripId,
 
-        responsibleCustomerId: form.responsibleCustomerId || null,
+        responsibleCustomerId:
+          form.responsibleCustomerId ||
+          null,
 
-        phone: form.phone,
+        phone: form.phone.trim(),
 
-        note: form.note,
+        note: cleanedNotes,
       };
 
-      if (account) {
-        await api.put(`/accounts/${account._id}`, data);
-      } else {
-        await api.post("/accounts", data);
-      }
+      await api.put(
+        `/accounts/${account._id}`,
+        data,
+      );
 
-      refresh();
+      await Swal.fire({
+        icon: "success",
+        title: "تم تحديث الحساب",
+        timer: 1200,
+        showConfirmButton: false,
+      });
 
-      close();
+      refresh?.();
+      close?.();
     } catch (error) {
-      console.error(error);
+      console.error(
+        "UPDATE ACCOUNT ERROR:",
+        error,
+      );
 
-      alert(error.response?.data?.message || "حدث خطأ أثناء حفظ الحساب");
+      alert(
+        error.response?.data
+          ?.message ||
+        "حدث خطأ أثناء تحديث الحساب",
+      );
     } finally {
       setLoading(false);
     }
   };
+
+  // =====================================================
+  // RETURN
+  // =====================================================
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -155,10 +295,11 @@ export default function AccountModal({ account, tripId, close, refresh }) {
 
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">
-            {account ? "تعديل الحساب" : "إضافة حساب"}
+            تعديل الحساب
           </h2>
 
           <button
+            type="button"
             onClick={close}
             className="text-xl text-gray-400 hover:text-gray-700"
           >
@@ -166,193 +307,200 @@ export default function AccountModal({ account, tripId, close, refresh }) {
           </button>
         </div>
 
-        {/* TRIP */}
+        {/* RESPONSIBLE */}
 
-        <div className="mb-3">
-          <label className="mb-1 block text-sm text-gray-600">الرحلة</label>
-
-          <select
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            value={form.tripId}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                tripId: e.target.value,
-              })
-            }
-          >
-            <option value="">اختر الرحلة</option>
-
-            {trips.map((trip) => (
-              <option key={trip._id} value={trip._id}>
-                {getTripName(trip)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* RESPONSIBLE CUSTOMER */}
-
-        <div className="mb-3">
-          <label className="mb-1 block text-sm text-gray-600">المسؤول</label>
+        <div className="mb-4">
+          <label className="mb-1 block text-sm text-gray-600">
+            المسؤول
+          </label>
 
           <select
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            value={form.responsibleCustomerId || ""}
+            value={
+              form.responsibleCustomerId ||
+              ""
+            }
+            disabled={
+              customersLoading ||
+              !canUpdateAccounts
+            }
             onChange={(e) =>
-              setForm({
-                ...form,
-                responsibleCustomerId: e.target.value || null,
-              })
+              setForm((prev) => ({
+                ...prev,
+                responsibleCustomerId:
+                  e.target.value ||
+                  null,
+              }))
             }
           >
-            <option value="">اختر المسؤول</option>
+            <option value="">
+              بدون مسؤول
+            </option>
 
-            {allCustomers.map((customer) => (
-              <option key={customer._id} value={customer._id}>
-                {getCustomerName(customer)}
-              </option>
-            ))}
+            {accountCustomers.map(
+              (customer) => (
+                <option
+                  key={customer._id}
+                  value={customer._id}
+                >
+                  {getCustomerName(
+                    customer,
+                  )}
+                </option>
+              ),
+            )}
           </select>
 
           <p className="mt-1 text-xs text-gray-400">
-            يمكن اختيار مسؤول من أي رحلة
+            يمكن اختيار المسؤول من أعضاء هذا الحساب فقط.
           </p>
         </div>
 
         {/* TYPE */}
 
-        <div className="mb-3">
-          <label className="mb-1 block text-sm text-gray-600">نوع الحساب</label>
+        <div className="mb-4">
+          <label className="mb-1 block text-sm text-gray-600">
+            نوع الحساب
+          </label>
 
           <select
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             value={form.type}
+            disabled={!canUpdateAccounts}
             onChange={(e) =>
-              setForm({
-                ...form,
+              setForm((prev) => ({
+                ...prev,
                 type: e.target.value,
-              })
+              }))
             }
           >
-            <option value="family">عائلة</option>
+            <option value="family">
+              عائلة
+            </option>
 
-            <option value="solo">فرد</option>
+            <option value="solo">
+              فرد
+            </option>
           </select>
         </div>
 
         {/* PHONE */}
 
-        <div className="mb-3">
-          <label className="mb-1 block text-sm text-gray-600">الهاتف</label>
+        <div className="mb-4">
+          <label className="mb-1 block text-sm text-gray-600">
+            الهاتف
+          </label>
 
           <input
+            type="text"
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             placeholder="0612345678"
             value={form.phone}
+            disabled={!canUpdateAccounts}
             onChange={(e) =>
-              setForm({
-                ...form,
+              setForm((prev) => ({
+                ...prev,
                 phone: e.target.value,
-              })
+              }))
             }
           />
         </div>
 
-        {/* ACCOUNT CUSTOMERS / TOTALS */}
-
-        {account && (
-          <div className="mb-4 rounded-lg bg-gray-50 p-3">
-            <div className="mb-3">
-              <div className="mb-2 text-xs font-semibold text-gray-500">
-                معتمرو الحساب
-              </div>
-
-              {accountCustomers.length === 0 ? (
-                <div className="text-xs text-gray-400">
-                  لا يوجد معتمرون في هذا الحساب
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {accountCustomers.map((customer) => (
-                    <div
-                      key={customer._id}
-                      className="flex justify-between text-xs"
-                    >
-                      <span className="text-gray-700">
-                        {getCustomerName(customer)}
-                      </span>
-
-                      <span className="text-gray-500">
-                        {Number(customer.agreedPrice || 0).toLocaleString(
-                          "fr-MA",
-                        )}{" "}
-                        DH
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-gray-200 pt-3">
-              <div className="mb-2 flex justify-between text-sm">
-                <span className="text-gray-500">مجموع أسعار البرامج</span>
-
-                <span className="font-semibold">
-                  {programTotal.toLocaleString("fr-MA")} DH
-                </span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">
-                  مجموع الأسعار المتفق عليها
-                </span>
-
-                <span className="font-bold text-gray-900">
-                  {agreedTotal.toLocaleString("fr-MA")} DH
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* NOTE */}
+        {/* NOTES */}
 
         <div className="mb-5">
-          <label className="mb-1 block text-sm text-gray-600">ملاحظة</label>
+          <div className="mb-2 flex items-center justify-between">
+            <label className="text-sm text-gray-600">
+              الملاحظات
+            </label>
 
-          <textarea
-            className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            rows="3"
-            placeholder="ملاحظة..."
-            value={form.note}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                note: e.target.value,
-              })
-            }
-          />
+            {canUpdateAccounts && (
+              <button
+                type="button"
+                onClick={addNote}
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                + إضافة ملاحظة
+              </button>
+            )}
+          </div>
+
+          {form.note.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-center text-xs text-gray-400">
+              لا توجد ملاحظات
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {form.note.map(
+                (note, index) => (
+                  <div
+                    key={index}
+                    className="flex items-start gap-2"
+                  >
+                    <span className="mt-2 text-xs font-semibold text-gray-400">
+                      {index + 1}.
+                    </span>
+
+                    <textarea
+                      rows={2}
+                      value={note}
+                      disabled={
+                        !canUpdateAccounts
+                      }
+                      onChange={(e) =>
+                        updateNote(
+                          index,
+                          e.target.value,
+                        )
+                      }
+                      placeholder="اكتب الملاحظة..."
+                      className="min-w-0 flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+                    />
+
+                    {canUpdateAccounts && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeNote(
+                            index,
+                          )
+                        }
+                        className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-200 text-red-500 hover:bg-red-50"
+                        title="حذف الملاحظة"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ),
+              )}
+            </div>
+          )}
         </div>
 
         {/* BUTTONS */}
 
-        <div className="flex gap-2">
+        <div className="flex items-center justify-end gap-2 border-t pt-4">
           <button
-            onClick={save}
-            disabled={loading}
-            className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
-          >
-            {loading ? "جاري الحفظ..." : "حفظ"}
-          </button>
-
-          <button
+            type="button"
             onClick={close}
             className="rounded-lg border border-gray-300 px-5 py-2 text-sm text-gray-700 hover:bg-gray-50"
           >
             إلغاء
           </button>
+
+          {canUpdateAccounts && (
+            <button
+              type="button"
+              onClick={save}
+              disabled={loading}
+              className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading
+                ? "جاري الحفظ..."
+                : "حفظ التعديلات"}
+            </button>
+          )}
         </div>
       </div>
     </div>

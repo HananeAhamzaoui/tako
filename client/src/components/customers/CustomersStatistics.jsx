@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
   Hotel,
   BedDouble,
@@ -9,9 +11,13 @@ import {
   Armchair,
   CircleCheck,
   TrendingUp,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 export default function CustomersStatistics({ statistics, seatStatistics }) {
+  const [isOpen, setIsOpen] = useState(true);
+
   const totalSeats = Number(seatStatistics?.totalSeats) || 0;
   const customers = Number(statistics?.customers) || 0;
   const freeSeats = Math.max(totalSeats - customers, 0);
@@ -30,7 +36,7 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: Users,
       iconBg: "bg-blue-50",
       iconColor: "text-blue-600",
-      accent: "bg-blue-600",
+      accent: "bg-blue-500",
     },
     {
       key: "totalSeats",
@@ -40,7 +46,7 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: Armchair,
       iconBg: "bg-indigo-50",
       iconColor: "text-indigo-600",
-      accent: "bg-indigo-600",
+      accent: "bg-indigo-500",
     },
     {
       key: "freeSeats",
@@ -50,7 +56,7 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: CircleCheck,
       iconBg: "bg-emerald-50",
       iconColor: "text-emerald-600",
-      accent: "bg-emerald-600",
+      accent: "bg-emerald-500",
     },
     {
       key: "hotels",
@@ -60,7 +66,7 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: Hotel,
       iconBg: "bg-sky-50",
       iconColor: "text-sky-600",
-      accent: "bg-sky-600",
+      accent: "bg-sky-500",
     },
     {
       key: "rooms",
@@ -70,7 +76,7 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: BedDouble,
       iconBg: "bg-violet-50",
       iconColor: "text-violet-600",
-      accent: "bg-violet-600",
+      accent: "bg-violet-500",
     },
     {
       key: "withoutAccommodation",
@@ -90,7 +96,7 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: FileText,
       iconBg: "bg-red-50",
       iconColor: "text-red-600",
-      accent: "bg-red-600",
+      accent: "bg-red-500",
     },
     {
       key: "missingVisas",
@@ -110,105 +116,263 @@ export default function CustomersStatistics({ statistics, seatStatistics }) {
       icon: Ticket,
       iconBg: "bg-purple-50",
       iconColor: "text-purple-600",
-      accent: "bg-purple-600",
+      accent: "bg-purple-500",
     },
   ];
 
   return (
     <section dir="rtl" className="mb-6">
-      {/* Section header */}
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <TrendingUp size={17} strokeWidth={2.2} />
-            </div>
+      {/* ===================================================== */}
+      {/* HEADER */}
+      {/* ===================================================== */}
 
-            <h2 className="text-[15px] font-extrabold text-slate-900">
-              إحصائيات الرحلة
-            </h2>
-          </div>
-
-          <p className="mt-1 text-[11px] text-slate-400">
-            نظرة سريعة على المقاعد والمعتمرين والفنادق والوثائق
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm sm:self-auto">
-          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-          <span className="text-[11px] font-semibold text-slate-500">
-            إشغال المقاعد
-          </span>
-          <span className="text-[12px] font-extrabold text-slate-800">
-            {occupancy}%
-          </span>
-        </div>
-      </div>
-
-      {/* Main statistics */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {cards.map((card) => {
-          const Icon = card.icon;
-
-          return (
+      <div
+        className="
+          overflow-hidden
+          rounded-[22px]
+          border border-slate-200/80
+          bg-white
+          shadow-[0_4px_24px_rgba(15,23,42,0.04)]
+        "
+      >
+        <div
+          className="
+            flex flex-col gap-3
+            px-4 py-3.5
+            sm:flex-row
+            sm:items-center
+            sm:justify-between
+            sm:px-5
+          "
+        >
+          {/* Title */}
+          <div className="flex min-w-0 items-center gap-3">
             <div
-              key={card.key}
               className="
-                group relative overflow-hidden
-                rounded-2xl border border-slate-200/80
-                bg-white
-                px-4 py-4
-                shadow-[0_4px_20px_rgba(15,23,42,0.035)]
-                transition-all duration-200
-                hover:-translate-y-0.5
-                hover:border-slate-300
-                hover:shadow-[0_10px_28px_rgba(15,23,42,0.07)]
+                flex h-10 w-10 shrink-0
+                items-center justify-center
+                rounded-xl
+                bg-blue-50
+                text-blue-600
               "
             >
-              {/* Accent */}
-              <div
-                className={`absolute right-0 top-0 h-full w-[3px] ${card.accent}`}
-              />
+              <TrendingUp size={18} strokeWidth={2.2} />
+            </div>
 
-              <div className="flex items-start justify-between gap-3">
-                <div
-                  className={`
-                    flex h-10 w-10 shrink-0 items-center justify-center
-                    rounded-xl
-                    ${card.iconBg}
-                    ${card.iconColor}
-                    transition-transform duration-200
-                    group-hover:scale-105
-                  `}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[14px] font-extrabold text-slate-900">
+                  إحصائيات الرحلة
+                </h2>
+
+                <span
+                  className="
+                    hidden rounded-full
+                    bg-slate-100
+                    px-2 py-0.5
+                    text-[9px] font-bold
+                    text-slate-500
+                    sm:inline-flex
+                  "
                 >
-                  <Icon size={19} strokeWidth={2} />
-                </div>
-
-                <div className="text-left">
-                  <p className="text-[10px] font-medium text-slate-400">
-                    {card.footer}
-                  </p>
-                </div>
+                  نظرة عامة
+                </span>
               </div>
 
-              <div className="mt-4">
-                <p className="text-[11px] font-medium text-slate-400">
-                  {card.label}
-                </p>
+              <p className="mt-0.5 text-[10px] text-slate-400">
+                المقاعد والمعتمرون والسكن والوثائق
+              </p>
+            </div>
+          </div>
 
-                <p className="mt-0.5 text-[25px] font-black leading-none tracking-tight text-slate-900">
-                  {Number(card.value).toLocaleString("fr-MA")}
-                </p>
-              </div>
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            {/* Occupancy */}
+            <div
+              className="
+                flex items-center gap-2
+                rounded-xl
+                border border-slate-200
+                bg-slate-50/70
+                px-3 py-2
+              "
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-50" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
+              </span>
 
-              {/* Bottom accent */}
-              <div className="mt-4 flex items-center gap-2">
-                <div className={`h-1 w-8 rounded-full ${card.accent}`} />
-                <div className="h-px flex-1 bg-slate-100" />
+              <span className="text-[10px] font-semibold text-slate-500">
+                الإشغال
+              </span>
+
+              <span className="text-[12px] font-black text-slate-800">
+                {occupancy}%
+              </span>
+            </div>
+
+            {/* Toggle */}
+            <button
+              type="button"
+              onClick={() => setIsOpen((prev) => !prev)}
+              className="
+                flex h-9 w-9
+                items-center justify-center
+                rounded-xl
+                border border-slate-200
+                bg-white
+                text-slate-500
+                shadow-sm
+                transition-all duration-200
+                hover:border-slate-300
+                hover:bg-slate-50
+                hover:text-slate-800
+                active:scale-95
+              "
+              title={isOpen ? "إخفاء الإحصائيات" : "عرض الإحصائيات"}
+              aria-label={isOpen ? "إخفاء الإحصائيات" : "عرض الإحصائيات"}
+              aria-expanded={isOpen}
+            >
+              {isOpen ? (
+                <ChevronUp size={17} strokeWidth={2.2} />
+              ) : (
+                <ChevronDown size={17} strokeWidth={2.2} />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* ===================================================== */}
+        {/* CONTENT */}
+        {/* ===================================================== */}
+
+        <div
+          className={`
+            grid transition-[grid-template-rows,opacity]
+            duration-300 ease-in-out
+            ${isOpen
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0"
+            }
+          `}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div
+              className="
+                border-t border-slate-100
+                bg-slate-50/40
+                p-3
+                sm:p-4
+              "
+            >
+              <div
+                className="
+                  grid
+                  grid-cols-2
+                  gap-2.5
+                  sm:grid-cols-3
+                  lg:grid-cols-4
+                  xl:grid-cols-5
+                "
+              >
+                {cards.map((card) => {
+                  const Icon = card.icon;
+
+                  return (
+                    <div
+                      key={card.key}
+                      className="
+                        group relative overflow-hidden
+                        rounded-2xl
+                        border border-slate-200/80
+                        bg-white
+                        p-3.5
+                        shadow-[0_2px_12px_rgba(15,23,42,0.025)]
+                        transition-all duration-200
+                        hover:-translate-y-0.5
+                        hover:border-slate-300
+                        hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)]
+                      "
+                    >
+                      {/* Right accent */}
+                      <div
+                        className={`
+                          absolute right-0 top-0
+                          h-full w-[3px]
+                          ${card.accent}
+                        `}
+                      />
+
+                      {/* Top */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className={`
+                            flex h-9 w-9 shrink-0
+                            items-center justify-center
+                            rounded-xl
+                            ${card.iconBg}
+                            ${card.iconColor}
+                            transition-transform duration-200
+                            group-hover:scale-105
+                          `}
+                        >
+                          <Icon size={17} strokeWidth={2.1} />
+                        </div>
+
+                        <span
+                          className="
+                            truncate
+                            pt-1
+                            text-[9px]
+                            font-medium
+                            text-slate-400
+                          "
+                        >
+                          {card.footer}
+                        </span>
+                      </div>
+
+                      {/* Value */}
+                      <div className="mt-3.5">
+                        <p className="text-[10px] font-semibold text-slate-400">
+                          {card.label}
+                        </p>
+
+                        <p
+                          className="
+                            mt-1
+                            text-[23px]
+                            font-black
+                            leading-none
+                            tracking-tight
+                            text-slate-900
+                          "
+                        >
+                          {Number(card.value).toLocaleString("fr-MA")}
+                        </p>
+                      </div>
+
+                      {/* Bottom */}
+                      <div className="mt-3.5 flex items-center gap-2">
+                        <div
+                          className={`
+                            h-1
+                            w-7
+                            shrink-0
+                            rounded-full
+                            ${card.accent}
+                          `}
+                        />
+
+                        <div className="h-px flex-1 bg-slate-100" />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          );
-        })}
+          </div>
+        </div>
       </div>
     </section>
   );

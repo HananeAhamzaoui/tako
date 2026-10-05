@@ -205,7 +205,7 @@ export default function useCustomerModal({
 
     const account =
       customer.accountId &&
-      typeof customer.accountId === "object"
+        typeof customer.accountId === "object"
         ? customer.accountId
         : null;
 
@@ -532,8 +532,8 @@ export default function useCustomerModal({
     ) {
       await Swal.fire({
         icon: "warning",
-        title: "نوع المصدر غير صحيح",
-        text: "يرجى اختيار نوع مصدر صحيح.",
+        title: "نوع العميل غير صحيح",
+        text: "يرجى اختيار نوع عميل صحيح.",
         confirmButtonText: "حسنًا",
       });
 
@@ -543,8 +543,8 @@ export default function useCustomerModal({
     if (!sourceName) {
       await Swal.fire({
         icon: "warning",
-        title: "اسم المصدر مطلوب",
-        text: "يرجى إدخال اسم المصدر.",
+        title: "اسم العميل مطلوب",
+        text: "يرجى إدخال اسم العميل.",
         confirmButtonText: "حسنًا",
       });
 
@@ -556,6 +556,119 @@ export default function useCustomerModal({
       name: sourceName,
       phone: sourcePhone,
     };
+  };
+
+  // =========================================================
+  // CHECK OLD ACCOUNT PAYMENTS
+  // =========================================================
+
+  const checkAccountPaymentsBeforeMove = async () => {
+    if (!isEdit || !customerId) {
+      return true;
+    }
+
+    // -------------------------------------------------------
+    // ORIGINAL / CURRENT ACCOUNT
+    // -------------------------------------------------------
+
+    const originalAccountId =
+      customer?.accountId?._id ||
+      customer?.accountId ||
+      "";
+
+    if (!originalAccountId) {
+      return true;
+    }
+
+    // -------------------------------------------------------
+    // DETERMINE IF ACCOUNT IS ACTUALLY CHANGING
+    // -------------------------------------------------------
+
+    let accountChanged = false;
+
+    // Existing account -> another existing account
+    if (accountMode === "existing") {
+      const targetAccountId =
+        form.accountId || "";
+
+      accountChanged =
+        Boolean(targetAccountId) &&
+        String(originalAccountId) !==
+        String(targetAccountId);
+    }
+
+    // Existing account -> new account
+    if (accountMode === "new") {
+      accountChanged = true;
+    }
+
+    // Nothing changed
+    if (!accountChanged) {
+      return true;
+    }
+
+    // -------------------------------------------------------
+    // CHECK PAYMENTS
+    // -------------------------------------------------------
+
+    const response = await api.get(
+      `/payments/account/${originalAccountId}/check`,
+    );
+
+    const hasPayments =
+      Boolean(response.data?.hasPayments);
+
+    const paymentCount =
+      Number(response.data?.paymentCount || 0);
+
+    // -------------------------------------------------------
+    // NO PAYMENTS
+    // -------------------------------------------------------
+
+    if (!hasPayments) {
+      return true;
+    }
+
+    // -------------------------------------------------------
+    // PAYMENTS EXIST
+    // -------------------------------------------------------
+
+    const result = await Swal.fire({
+      icon: "warning",
+
+      title: "الحساب الحالي يحتوي على دفعات",
+
+      text:
+        paymentCount > 0
+          ? `هذا الحساب يحتوي على ${paymentCount} دفعة. إذا قمت بنقل المعتمر إلى الحساب الجديد، ستبقى الدفعات الحالية مرتبطة بالحساب الحالي ولن يتم نقلها إلى الحساب الجديد. هل تريد المتابعة؟`
+          : "هذا الحساب يحتوي على دفعات. إذا قمت بنقل المعتمر إلى الحساب الجديد، ستبقى الدفعات الحالية مرتبطة بالحساب الحالي ولن يتم نقلها إلى الحساب الجديد. هل تريد المتابعة؟",
+
+      showCancelButton: true,
+
+      confirmButtonText: "متابعة",
+
+      cancelButtonText: "إلغاء",
+
+      reverseButtons: true,
+
+      focusCancel: true,
+
+      allowOutsideClick: false,
+    });
+
+    // -------------------------------------------------------
+    // CANCEL
+    // -------------------------------------------------------
+
+    if (!result.isConfirmed) {
+      return false;
+    }
+
+    // -------------------------------------------------------
+    // CONTINUE
+    // -------------------------------------------------------
+
+    return true;
   };
 
   // =========================================================
@@ -612,6 +725,17 @@ export default function useCustomerModal({
     try {
       setSaving(true);
 
+      // =====================================================
+      // CHECK OLD ACCOUNT PAYMENTS BEFORE ANY SAVE
+      // =====================================================
+
+      const canContinue =
+        await checkAccountPaymentsBeforeMove();
+
+      if (!canContinue) {
+        return;
+      }
+
       const payload = {};
 
       // =====================================================
@@ -621,14 +745,14 @@ export default function useCustomerModal({
       const customerNotes =
         Array.isArray(form.note)
           ? form.note
-              .filter(
-                (note) =>
-                  typeof note === "string",
-              )
-              .map((note) => note.trim())
-              .filter(Boolean)
+            .filter(
+              (note) =>
+                typeof note === "string",
+            )
+            .map((note) => note.trim())
+            .filter(Boolean)
           : typeof form.note === "string" &&
-              form.note.trim()
+            form.note.trim()
             ? [form.note.trim()]
             : [];
 
@@ -713,7 +837,7 @@ export default function useCustomerModal({
 
       payload.programPrice =
         Number.isFinite(programPrice) &&
-        programPrice >= 0
+          programPrice >= 0
           ? programPrice
           : isEdit
             ? null
@@ -721,7 +845,7 @@ export default function useCustomerModal({
 
       payload.agreedPrice =
         Number.isFinite(agreedPrice) &&
-        agreedPrice >= 0
+          agreedPrice >= 0
           ? agreedPrice
           : isEdit
             ? null
@@ -765,15 +889,15 @@ export default function useCustomerModal({
         const accountNotes =
           Array.isArray(newAccount.note)
             ? newAccount.note
-                .filter(
-                  (note) =>
-                    typeof note === "string",
-                )
-                .map((note) => note.trim())
-                .filter(Boolean)
+              .filter(
+                (note) =>
+                  typeof note === "string",
+              )
+              .map((note) => note.trim())
+              .filter(Boolean)
             : typeof newAccount.note ===
-                  "string" &&
-                newAccount.note.trim()
+              "string" &&
+              newAccount.note.trim()
               ? [newAccount.note.trim()]
               : [];
 
@@ -808,8 +932,8 @@ export default function useCustomerModal({
 
         hasPassportData = Boolean(
           passportNumber &&
-            passportExpiryDate &&
-            form.passportFile,
+          passportExpiryDate &&
+          form.passportFile,
         );
 
         if (hasPassportData) {
@@ -822,33 +946,18 @@ export default function useCustomerModal({
       }
 
       // =====================================================
-      // DEBUG
-      // =====================================================
-
-      console.log(
-        "CUSTOMER SOURCE SAVE:",
-        {
-          customerId,
-          sourceMode,
-          formSourceId: form.sourceId,
-          newSource,
-          payload,
-        },
-      );
-
-      // =====================================================
       // CUSTOMER REQUEST
       // =====================================================
 
       const response = isEdit
         ? await api.put(
-            `/customers/${customerId}`,
-            payload,
-          )
+          `/customers/${customerId}`,
+          payload,
+        )
         : await api.post(
-            "/customers",
-            payload,
-          );
+          "/customers",
+          payload,
+        );
 
       const savedCustomer =
         response.data?.customer ||

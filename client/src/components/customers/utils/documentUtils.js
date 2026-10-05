@@ -194,6 +194,80 @@ export const getPassportStatus = (passport) => {
 };
 
 // =====================================================
+// PASSPORT EXPIRY INFO
+// =====================================================
+
+export const getPassportExpiryInfo = (expiryDate) => {
+  if (!expiryDate) {
+    return null;
+  }
+
+  const raw = String(expiryDate).slice(0, 10);
+  const expiry = new Date(`${raw}T23:59:59`);
+
+  if (Number.isNaN(expiry.getTime())) {
+    return null;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const formatDate = (value) => {
+    const [year, month, day] = value.split("-");
+
+    if (!year || !month || !day) {
+      return value;
+    }
+
+    return `${day}/${month}/${year}`;
+  };
+
+  // ===================================================
+  // EXPIRED OR LESS THAN 6 MONTHS
+  // ===================================================
+
+  if (expiry < today) {
+    return {
+      date: formatDate(raw),
+      className: "text-red-500",
+    };
+  }
+
+  const sixMonthsLater = new Date(today);
+  sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+
+  if (expiry < sixMonthsLater) {
+    return {
+      date: formatDate(raw),
+      className: "text-red-500",
+    };
+  }
+
+  // ===================================================
+  // 6 MONTHS TO LESS THAN 1 YEAR
+  // ===================================================
+
+  const oneYearLater = new Date(today);
+  oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+
+  if (expiry < oneYearLater) {
+    return {
+      date: formatDate(raw),
+      className: "text-amber-500",
+    };
+  }
+
+  // ===================================================
+  // 1 YEAR OR MORE
+  // ===================================================
+
+  return {
+    date: formatDate(raw),
+    className: "text-emerald-500",
+  };
+};
+
+// =====================================================
 // STATUS CSS
 // =====================================================
 

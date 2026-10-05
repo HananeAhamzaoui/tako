@@ -98,9 +98,15 @@ export default function CustomersFilters({
           >
             <option value="">جميع الفنادق</option>
 
-            {filterHotels?.map((hotel) => (
-              <option key={hotel._id} value={hotel._id}>
-                {hotel.name}
+            {filterHotels?.map((hotelGroup, index) => (
+              <option
+                key={
+                  hotelGroup?.hotel?._id ||
+                  `hotel-${index}`
+                }
+                value={hotelGroup?.hotel?._id || ""}
+              >
+                {hotelGroup?.hotel?.name || "فندق بدون اسم"}
               </option>
             ))}
           </select>
@@ -116,10 +122,9 @@ export default function CustomersFilters({
               rounded-lg px-3
               text-[11px] font-bold
               transition-all
-              ${
-                statusFilter === "all"
-                  ? "bg-white text-slate-800 shadow-sm"
-                  : "text-slate-400 hover:text-slate-600"
+              ${statusFilter === "all"
+                ? "bg-white text-slate-800 shadow-sm"
+                : "text-slate-400 hover:text-slate-600"
               }
             `}
           >
@@ -135,10 +140,9 @@ export default function CustomersFilters({
               rounded-lg px-3
               text-[11px] font-bold
               transition-all
-              ${
-                statusFilter === "missing"
-                  ? "bg-red-50 text-red-600 shadow-sm"
-                  : "text-slate-400 hover:text-slate-600"
+              ${statusFilter === "missing"
+                ? "bg-red-50 text-red-600 shadow-sm"
+                : "text-slate-400 hover:text-slate-600"
               }
             `}
           >
@@ -154,10 +158,9 @@ export default function CustomersFilters({
               rounded-lg px-3
               text-[11px] font-bold
               transition-all
-              ${
-                statusFilter === "complete"
-                  ? "bg-emerald-50 text-emerald-600 shadow-sm"
-                  : "text-slate-400 hover:text-slate-600"
+              ${statusFilter === "complete"
+                ? "bg-emerald-50 text-emerald-600 shadow-sm"
+                : "text-slate-400 hover:text-slate-600"
               }
             `}
           >
@@ -190,10 +193,9 @@ export default function CustomersFilters({
             <span
               className={`
                 rounded-full px-2.5 py-1 text-[10px] font-semibold
-                ${
-                  statusFilter === "missing"
-                    ? "bg-red-50 text-red-600"
-                    : "bg-emerald-50 text-emerald-600"
+                ${statusFilter === "missing"
+                  ? "bg-red-50 text-red-600"
+                  : "bg-emerald-50 text-emerald-600"
                 }
               `}
             >

@@ -214,12 +214,6 @@ export default function useCustomers() {
 
     setSelectedCustomerIds([]);
 
-    bulk.setBulkMoveOpen(false);
-
-    bulk.setBulkDestinationTripId("");
-    bulk.setBulkDestinationHotelId("");
-    bulk.setBulkDestinationRoomId("");
-
     if (!nextTripId) {
       navigate("/customers");
 
@@ -298,56 +292,6 @@ export default function useCustomers() {
     handleToggleCustomerSelection,
     handleSelectAllCustomers,
     handleClearSelection,
-
-    // =================================================
-    // BULK MOVE
-    // =================================================
-
-    bulkMoveOpen: bulk.bulkMoveOpen,
-
-    setBulkMoveOpen: bulk.setBulkMoveOpen,
-
-    bulkMoveLoading: bulk.bulkMoveLoading,
-
-    bulkTrips: bulk.bulkTrips,
-
-    bulkHotels: bulk.bulkHotels,
-
-    bulkRooms: bulk.bulkRooms,
-
-    bulkDestinationTripId: bulk.bulkDestinationTripId,
-
-    setBulkDestinationTripId: bulk.setBulkDestinationTripId,
-
-    bulkDestinationHotelId: bulk.bulkDestinationHotelId,
-
-    setBulkDestinationHotelId: bulk.setBulkDestinationHotelId,
-
-    bulkDestinationRoomId: bulk.bulkDestinationRoomId,
-
-    setBulkDestinationRoomId: bulk.setBulkDestinationRoomId,
-
-    bulkMoveMode: bulk.bulkMoveMode,
-
-    setBulkMoveMode: bulk.setBulkMoveMode,
-
-    bulkTripsLoading: bulk.bulkTripsLoading,
-
-    bulkHotelsLoading: bulk.bulkHotelsLoading,
-
-    bulkRoomsLoading: bulk.bulkRoomsLoading,
-
-    normalizedBulkHotels: bulk.normalizedBulkHotels,
-
-    normalizedBulkRooms: bulk.normalizedBulkRooms,
-
-    handleOpenBulkMove: bulk.handleOpenBulkMove,
-
-    handleBulkDestinationTripChange: bulk.handleBulkDestinationTripChange,
-
-    handleBulkDestinationHotelChange: bulk.handleBulkDestinationHotelChange,
-
-    handleBulkMove: bulk.handleBulkMove,
 
     // =================================================
     // BULK DELETE

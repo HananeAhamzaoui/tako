@@ -9,6 +9,7 @@ import {
   getPassportStatus,
   getVisaStatus,
   getTicketStatus,
+  getPassportExpiryInfo,
 } from "../utils/documentUtils";
 
 export default function useCustomerDocuments({ customer }) {
@@ -61,6 +62,9 @@ export default function useCustomerDocuments({ customer }) {
   const passportStatus = getPassportStatus(customer);
   const visaStatus = getVisaStatus(customer);
   const ticketStatus = getTicketStatus(customer);
+  const passportExpiryInfo = getPassportExpiryInfo(
+    passport?.expiryDate,
+  );
 
   // =====================================================
   // TRIP ID
@@ -852,6 +856,7 @@ export default function useCustomerDocuments({ customer }) {
     passportStatus,
     visaStatus,
     ticketStatus,
+    passportExpiryInfo,
 
     savingType,
     savingConfirmed,

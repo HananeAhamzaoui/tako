@@ -92,6 +92,8 @@ export default function CustomerCard({
     visa,
     ticket,
 
+    passportExpiryInfo,
+
     savingType,
     savingConfirmed,
 
@@ -135,7 +137,8 @@ export default function CustomerCard({
       ? customer?.sourceId?.name || ""
       : "";
 
-  const { createdBy, createdByUsername } = getCustomerCreatedByData(customer);
+  const { createdBy, createdByUsername } =
+    getCustomerCreatedByData(customer);
 
   const createdAt = formatCustomerDateTime(customer?.createdAt);
   const updatedAt = formatCustomerDateTime(customer?.updatedAt);
@@ -150,7 +153,8 @@ export default function CustomerCard({
   // TRIP / ROOM
   // =====================================================
 
-  const tripId = customer?.tripId?._id || customer?.tripId || "";
+  const tripId =
+    customer?.tripId?._id || customer?.tripId || "";
 
   /*
    * Housing:
@@ -414,7 +418,10 @@ export default function CustomerCard({
         (_, noteIndex) => noteIndex !== index,
       );
 
-      await updateCustomerNotesRequest(customer._id, updatedNotes);
+      await updateCustomerNotesRequest(
+        customer._id,
+        updatedNotes,
+      );
 
       await queryClient.invalidateQueries({
         queryKey: ["customers"],
@@ -559,7 +566,9 @@ export default function CustomerCard({
         type="file"
         accept="image/jpeg,image/jpg,image/png,image/webp"
         className="hidden"
-        onChange={(event) => handleFileSelected("passport", event)}
+        onChange={(event) =>
+          handleFileSelected("passport", event)
+        }
       />
 
       <input
@@ -567,7 +576,9 @@ export default function CustomerCard({
         type="file"
         accept="application/pdf"
         className="hidden"
-        onChange={(event) => handleFileSelected("visa", event)}
+        onChange={(event) =>
+          handleFileSelected("visa", event)
+        }
       />
 
       <input
@@ -575,7 +586,9 @@ export default function CustomerCard({
         type="file"
         accept="application/pdf"
         className="hidden"
-        onChange={(event) => handleFileSelected("ticket", event)}
+        onChange={(event) =>
+          handleFileSelected("ticket", event)
+        }
       />
 
       {/* =====================================================
@@ -590,10 +603,9 @@ export default function CustomerCard({
           overflow-visible
           rounded-[20px]
           border
-          ${
-            isSelected
-              ? "border-blue-400 bg-blue-50/70 shadow-[0_8px_26px_rgba(37,99,235,0.14)]"
-              : "border-slate-200 bg-slate-50/80 shadow-[0_3px_14px_rgba(15,23,42,0.045)]"
+          ${isSelected
+            ? "border-blue-400 bg-blue-50/70 shadow-[0_8px_26px_rgba(37,99,235,0.14)]"
+            : "border-slate-200 bg-slate-50/80 shadow-[0_3px_14px_rgba(15,23,42,0.045)]"
           }
           transition-all
           duration-200
@@ -622,41 +634,53 @@ export default function CustomerCard({
             SELECT
         ===================================================== */}
 
-        {canSelect && typeof onToggleSelect === "function" && (
-          <button
-            type="button"
-            onClick={handleToggleSelect}
-            aria-label={isSelected ? "إلغاء تحديد المعتمر" : "تحديد المعتمر"}
-            title={isSelected ? "إلغاء التحديد" : "تحديد المعتمر"}
-            className={`
-              absolute
-              right-2
-              top-2
-              z-20
-              flex
-              h-7
-              w-7
-              items-center
-              justify-center
-              rounded-lg
-              border
-              transition-all
-              duration-200
-              active:scale-95
-              ${
+        {canSelect &&
+          typeof onToggleSelect === "function" && (
+            <button
+              type="button"
+              onClick={handleToggleSelect}
+              aria-label={
                 isSelected
+                  ? "إلغاء تحديد المعتمر"
+                  : "تحديد المعتمر"
+              }
+              title={
+                isSelected
+                  ? "إلغاء التحديد"
+                  : "تحديد المعتمر"
+              }
+              className={`
+                absolute
+                right-2
+                top-2
+                z-20
+                flex
+                h-7
+                w-7
+                items-center
+                justify-center
+                rounded-lg
+                border
+                transition-all
+                duration-200
+                active:scale-95
+                ${isSelected
                   ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
                   : "border-slate-300 bg-white/95 text-transparent shadow-sm hover:border-blue-400 hover:bg-blue-50"
-              }
-            `}
-          >
-            <Check
-              size={15}
-              strokeWidth={3}
-              className={isSelected ? "opacity-100" : "opacity-0"}
-            />
-          </button>
-        )}
+                }
+              `}
+            >
+              <Check
+                size={15}
+                strokeWidth={3}
+                className={
+                  isSelected
+                    ? "opacity-100"
+                    : "opacity-0"
+                }
+              />
+            </button>
+          )}
 
         <div className="px-3.5 pb-3 pt-3.5">
           {/* =====================================================
@@ -682,7 +706,9 @@ export default function CustomerCard({
                       leading-6
                       text-slate-900
                     "
-                    title={fullArabicName || "معتمر بدون اسم"}
+                    title={
+                      fullArabicName || "معتمر بدون اسم"
+                    }
                   >
                     {fullArabicName || "معتمر بدون اسم"}
                   </h4>
@@ -741,9 +767,14 @@ export default function CustomerCard({
                       shadow-sm
                     "
                   >
-                    <StickyNote size={12} strokeWidth={2.5} />
+                    <StickyNote
+                      size={12}
+                      strokeWidth={2.5}
+                    />
                     {customerNotes.length}{" "}
-                    {customerNotes.length === 1 ? "ملاحظة" : "ملاحظات"}
+                    {customerNotes.length === 1
+                      ? "ملاحظة"
+                      : "ملاحظات"}
                   </span>
                 )}
               </div>
@@ -772,6 +803,7 @@ export default function CustomerCard({
                     <span className="font-semibold text-slate-500">
                       {createdByUsername}
                     </span>
+
                     {createdBy?.agencyId?.name && (
                       <span className="font-semibold text-slate-400">
                         {" "}
@@ -784,7 +816,9 @@ export default function CustomerCard({
                 {createdAt && (
                   <>
                     {(createdByUsername || updatedAt) && (
-                      <span className="shrink-0 text-slate-300">•</span>
+                      <span className="shrink-0 text-slate-300">
+                        •
+                      </span>
                     )}
 
                     <span
@@ -799,7 +833,9 @@ export default function CustomerCard({
                 {updatedAt && (
                   <>
                     {(createdByUsername || createdAt) && (
-                      <span className="shrink-0 text-slate-300">•</span>
+                      <span className="shrink-0 text-slate-300">
+                        •
+                      </span>
                     )}
 
                     <span
@@ -822,7 +858,11 @@ export default function CustomerCard({
                 type="button"
                 onClick={toggleConfirmed}
                 disabled={savingConfirmed}
-                title={isConfirmed ? "إلغاء تأكيد المعتمر" : "تأكيد المعتمر"}
+                title={
+                  isConfirmed
+                    ? "إلغاء تأكيد المعتمر"
+                    : "تأكيد المعتمر"
+                }
                 className={`
                   relative
                   mt-1
@@ -835,7 +875,10 @@ export default function CustomerCard({
                   p-1
                   transition-all
                   duration-200
-                  ${isConfirmed ? "bg-emerald-500" : "bg-slate-200"}
+                  ${isConfirmed
+                    ? "bg-emerald-500"
+                    : "bg-slate-200"
+                  }
                   disabled:cursor-not-allowed
                   disabled:opacity-60
                 `}
@@ -852,11 +895,17 @@ export default function CustomerCard({
                     shadow-sm
                     transition-transform
                     duration-200
-                    ${isConfirmed ? "-translate-x-5" : "translate-x-0"}
+                    ${isConfirmed
+                      ? "-translate-x-5"
+                      : "translate-x-0"
+                    }
                   `}
                 >
                   {savingConfirmed ? (
-                    <Loader2 size={9} className="animate-spin text-slate-400" />
+                    <Loader2
+                      size={9}
+                      className="animate-spin text-slate-400"
+                    />
                   ) : isConfirmed ? (
                     <Check
                       size={9}
@@ -878,8 +927,16 @@ export default function CustomerCard({
                 setIsExpanded((prev) => !prev);
                 setShowActions(false);
               }}
-              title={isExpanded ? "تصغير البطاقة" : "توسيع البطاقة"}
-              aria-label={isExpanded ? "تصغير البطاقة" : "توسيع البطاقة"}
+              title={
+                isExpanded
+                  ? "تصغير البطاقة"
+                  : "توسيع البطاقة"
+              }
+              aria-label={
+                isExpanded
+                  ? "تصغير البطاقة"
+                  : "توسيع البطاقة"
+              }
               className="
                 mt-0.5
                 flex
@@ -897,9 +954,15 @@ export default function CustomerCard({
               "
             >
               {isExpanded ? (
-                <ChevronUp size={17} strokeWidth={2.5} />
+                <ChevronUp
+                  size={17}
+                  strokeWidth={2.5}
+                />
               ) : (
-                <ChevronDown size={17} strokeWidth={2.5} />
+                <ChevronDown
+                  size={17}
+                  strokeWidth={2.5}
+                />
               )}
             </button>
 
@@ -910,7 +973,9 @@ export default function CustomerCard({
             <div className="relative shrink-0">
               <button
                 type="button"
-                onClick={() => setShowActions((prev) => !prev)}
+                onClick={() =>
+                  setShowActions((prev) => !prev)
+                }
                 className="
                   flex
                   h-7
@@ -939,7 +1004,9 @@ export default function CustomerCard({
                       z-[90]
                       cursor-default
                     "
-                    onClick={() => setShowActions(false)}
+                    onClick={() =>
+                      setShowActions(false)
+                    }
                   />
 
                   <div
@@ -978,7 +1045,10 @@ export default function CustomerCard({
                           hover:bg-slate-50
                         "
                       >
-                        <Pencil size={15} className="text-blue-500" />
+                        <Pencil
+                          size={15}
+                          className="text-blue-500"
+                        />
 
                         <span>تعديل البيانات</span>
                       </button>
@@ -1012,7 +1082,10 @@ export default function CustomerCard({
                           className="animate-spin text-blue-500"
                         />
                       ) : (
-                        <Eye size={15} className="text-slate-500" />
+                        <Eye
+                          size={15}
+                          className="text-slate-500"
+                        />
                       )}
 
                       <span>
@@ -1042,15 +1115,21 @@ export default function CustomerCard({
                           hover:bg-slate-50
                         "
                       >
-                        <BedDouble size={15} className="text-violet-500" />
+                        <BedDouble
+                          size={15}
+                          className="text-violet-500"
+                        />
 
-                        <span>تغيير الرحلة / الغرفة</span>
+                        <span>
+                          تغيير الرحلة / الغرفة
+                        </span>
                       </button>
                     )}
 
-                    {(canUpdateCustomer || canDeleteCustomer) && (
-                      <div className="my-1 border-t border-slate-100" />
-                    )}
+                    {(canUpdateCustomer ||
+                      canDeleteCustomer) && (
+                        <div className="my-1 border-t border-slate-100" />
+                      )}
 
                     {canDeleteCustomer && (
                       <button
@@ -1076,13 +1155,18 @@ export default function CustomerCard({
                         "
                       >
                         {deleting ? (
-                          <Loader2 size={15} className="animate-spin" />
+                          <Loader2
+                            size={15}
+                            className="animate-spin"
+                          />
                         ) : (
                           <Trash2 size={15} />
                         )}
 
                         <span>
-                          {deleting ? "جاري الحذف..." : "حذف المعتمر"}
+                          {deleting
+                            ? "جاري الحذف..."
+                            : "حذف المعتمر"}
                         </span>
                       </button>
                     )}
@@ -1107,20 +1191,24 @@ export default function CustomerCard({
                 py-1
                 text-[11px]
                 font-extrabold
-                ${
-                  isConfirmed
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-700"
+                ${isConfirmed
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-amber-50 text-amber-700"
                 }
               `}
             >
               {isConfirmed ? (
                 <Check size={11} strokeWidth={3} />
               ) : (
-                <CircleAlert size={11} strokeWidth={2.5} />
+                <CircleAlert
+                  size={11}
+                  strokeWidth={2.5}
+                />
               )}
 
-              {isConfirmed ? "مؤكد" : "بانتظار التأكيد"}
+              {isConfirmed
+                ? "مؤكد"
+                : "بانتظار التأكيد"}
             </span>
           </div>
         </div>
@@ -1199,6 +1287,7 @@ export default function CustomerCard({
                   required={true}
                   image={passport?.image}
                   number={passport?.number}
+                  expiryInfo={passportExpiryInfo}
                   isSaving={savingType === "passport"}
                   onAdd={
                     canUpdateCustomer
@@ -1214,6 +1303,7 @@ export default function CustomerCard({
                   label="السكن"
                   required={needsHousing}
                   completed={hasHousing}
+                  needsHousing={needsHousing}
                   canUpdate={false}
                 />
 
@@ -1229,7 +1319,9 @@ export default function CustomerCard({
                   image={visa?.image}
                   isSaving={savingType === "visa"}
                   onAdd={
-                    canUpdateCustomer ? () => addDocument("visa") : undefined
+                    canUpdateCustomer
+                      ? () => addDocument("visa")
+                      : undefined
                   }
                   onPreview={openPreview}
                   canUpdate={canUpdateCustomer}
@@ -1242,7 +1334,9 @@ export default function CustomerCard({
                   image={ticket?.image}
                   isSaving={savingType === "ticket"}
                   onAdd={
-                    canUpdateCustomer ? () => addDocument("ticket") : undefined
+                    canUpdateCustomer
+                      ? () => addDocument("ticket")
+                      : undefined
                   }
                   onPreview={openPreview}
                   canUpdate={canUpdateCustomer}
@@ -1353,8 +1447,8 @@ export default function CustomerCard({
                         px-3
                         py-2.5
                         shadow-sm
-                        ${
-                          hotelColors?.progress || "from-slate-700 to-slate-800"
+                        ${hotelColors?.progress ||
+                        "from-slate-700 to-slate-800"
                         }
                       `}
                     >
@@ -1375,8 +1469,12 @@ export default function CustomerCard({
                       {canUpdateCustomer && (
                         <button
                           type="button"
-                          onClick={() => deleteNote(index)}
-                          disabled={deletingNoteIndex === index}
+                          onClick={() =>
+                            deleteNote(index)
+                          }
+                          disabled={
+                            deletingNoteIndex === index
+                          }
                           title="حذف الملاحظة"
                           className="
                             flex
@@ -1396,7 +1494,10 @@ export default function CustomerCard({
                           "
                         >
                           {deletingNoteIndex === index ? (
-                            <Loader2 size={13} className="animate-spin" />
+                            <Loader2
+                              size={13}
+                              className="animate-spin"
+                            />
                           ) : (
                             <Trash2 size={13} />
                           )}
@@ -1433,7 +1534,9 @@ export default function CustomerCard({
                     "
                   >
                     <StickyNote size={14} />
-                    <span>اضغط لإضافة أول ملاحظة</span>
+                    <span>
+                      اضغط لإضافة أول ملاحظة
+                    </span>
                   </button>
                 )
               )}
@@ -1479,7 +1582,10 @@ export default function CustomerCard({
                 shadow-lg
               "
             >
-              <Loader2 size={14} className="animate-spin text-blue-600" />
+              <Loader2
+                size={14}
+                className="animate-spin text-blue-600"
+              />
               جاري الحفظ...
             </div>
           </div>
@@ -1506,7 +1612,9 @@ export default function CustomerCard({
               backdrop-blur-sm
             "
             onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
+              if (
+                event.target === event.currentTarget
+              ) {
                 closeAddNote();
               }
             }}
@@ -1628,10 +1736,16 @@ export default function CustomerCard({
                       setNoteText(event.target.value);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" && event.ctrlKey) {
+                      if (
+                        event.key === "Enter" &&
+                        event.ctrlKey
+                      ) {
                         event.preventDefault();
 
-                        if (!addingNote && noteText.trim()) {
+                        if (
+                          !addingNote &&
+                          noteText.trim()
+                        ) {
                           addNote();
                         }
                       }
@@ -1682,10 +1796,9 @@ export default function CustomerCard({
                       className={`
                         text-[9px]
                         font-bold
-                        ${
-                          noteText.length >= 500
-                            ? "text-red-500"
-                            : "text-slate-400"
+                        ${noteText.length >= 500
+                          ? "text-red-500"
+                          : "text-slate-400"
                         }
                       `}
                     >
@@ -1710,7 +1823,9 @@ export default function CustomerCard({
                     type="button"
                     onClick={addNote}
                     disabled={
-                      addingNote || !noteText.trim() || noteText.length > 500
+                      addingNote ||
+                      !noteText.trim() ||
+                      noteText.length > 500
                     }
                     className="
                       inline-flex
@@ -1736,7 +1851,10 @@ export default function CustomerCard({
                   >
                     {addingNote ? (
                       <>
-                        <Loader2 size={15} className="animate-spin" />
+                        <Loader2
+                          size={15}
+                          className="animate-spin"
+                        />
                         جاري الحفظ...
                       </>
                     ) : (
@@ -1795,7 +1913,10 @@ export default function CustomerCard({
       ===================================================== */}
 
       {infoCustomer && (
-        <CustomerInfoModal customer={infoCustomer} close={closeInfo} />
+        <CustomerInfoModal
+          customer={infoCustomer}
+          close={closeInfo}
+        />
       )}
 
       {/* =====================================================
@@ -1836,7 +1957,10 @@ export default function CustomerCard({
           DOCUMENT PREVIEW
       ===================================================== */}
 
-      <DocumentPreview preview={preview} onClose={closePreview} />
+      <DocumentPreview
+        preview={preview}
+        onClose={closePreview}
+      />
     </>
   );
 }

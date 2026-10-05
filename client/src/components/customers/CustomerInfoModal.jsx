@@ -748,15 +748,15 @@ export default function CustomerInfoModal({ customer, close }) {
                 {/* ROW 5 - SOURCE */}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <InfoItem label="المصدر" value={getSourceName()} />
+                  <InfoItem label="العميل" value={getSourceName()} />
 
                   <InfoItem
-                    label="نوع المصدر"
+                    label="نوع العميل"
                     value={getSourceType(source?.type)}
                   />
 
                   <InfoItem
-                    label="هاتف المصدر"
+                    label="هاتف العميل"
                     value={source?.phone}
                     dir="ltr"
                   />
