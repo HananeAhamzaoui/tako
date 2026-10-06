@@ -209,30 +209,18 @@ export default function AccountTable({
   // =====================================================
 
   const getResponsibleName = (account) => {
-    const customer =
-      account?.responsibleCustomerId;
+    const customer = account?.responsibleCustomerId;
 
-    if (
-      !customer ||
-      typeof customer !== "object"
-    ) {
-      return "غير محدد";
+    if (!customer || typeof customer !== "object") {
+      return "لا يوجد مسؤول";
     }
 
-    const firstName =
-      customer.frFirstName ||
-      customer.arFirstName ||
-      "";
+    const firstName = customer.arFirstName || "";
+    const lastName = customer.arLastName || "";
 
-    const lastName =
-      customer.frLastName ||
-      customer.arLastName ||
-      "";
+    const name = `${firstName} ${lastName}`.trim();
 
-    return (
-      `${ firstName } ${ lastName } `.trim() ||
-      "غير محدد"
-    );
+    return name || "لا يوجد مسؤول";
   };
 
   // =====================================================
@@ -244,18 +232,11 @@ export default function AccountTable({
       return "غير محدد";
     }
 
-    const firstName =
-      customer.frFirstName ||
-      customer.arFirstName ||
-      "";
-
-    const lastName =
-      customer.frLastName ||
-      customer.arLastName ||
-      "";
+    const firstName = customer.arFirstName || "";
+    const lastName = customer.arLastName || "";
 
     return (
-      `${ firstName } ${ lastName } `.trim() ||
+      `${firstName} ${lastName}`.trim() ||
       "غير محدد"
     );
   };
@@ -287,10 +268,14 @@ export default function AccountTable({
   // =====================================================
 
   const formatAmount = (amount) => {
-    return new Intl.NumberFormat("fr-FR", {
-      style: "currency",
-      currency: "MAD",
-    }).format(Number(amount) || 0);
+    return (
+      <span dir="ltr" className="whitespace-nowrap">
+        {new Intl.NumberFormat("fr-FR", {
+          maximumFractionDigits: 2,
+        }).format(Number(amount) || 0)}{" "}
+        DH
+      </span>
+    );
   };
 
   // =====================================================

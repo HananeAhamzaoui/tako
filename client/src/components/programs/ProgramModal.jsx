@@ -1,4 +1,15 @@
 import { useEffect, useState } from "react";
+import Swal from "sweetalert2";
+
+import {
+  CheckCircle2,
+  Image,
+  Loader2,
+  Upload,
+  X,
+  Plus,
+} from "lucide-react";
+
 import api from "../../api";
 
 const initialForm = {
@@ -125,10 +136,20 @@ export default function ProgramModal({
       return;
     }
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
 
     if (!allowedTypes.includes(file.type)) {
-      window.alert("يسمح فقط بصور JPG و PNG و WEBP");
+      Swal.fire({
+        icon: "warning",
+        title: "نوع الصورة غير صالح",
+        text: "يسمح فقط بصور JPG و PNG و WEBP",
+        confirmButtonText: "حسناً",
+        confirmButtonColor: "#D4A017",
+      });
 
       e.target.value = "";
 
@@ -138,7 +159,13 @@ export default function ProgramModal({
     const maxSize = 20 * 1024 * 1024;
 
     if (file.size > maxSize) {
-      window.alert("حجم الصورة يجب ألا يتجاوز 20 ميغابايت");
+      Swal.fire({
+        icon: "warning",
+        title: "حجم الصورة كبير",
+        text: "حجم الصورة يجب ألا يتجاوز 20 ميغابايت",
+        confirmButtonText: "حسناً",
+        confirmButtonColor: "#D4A017",
+      });
 
       e.target.value = "";
 
@@ -169,7 +196,9 @@ export default function ProgramModal({
 
     setImageFile(null);
 
-    setImagePreview(program?.image ? getImageUrl(program.image) : "");
+    setImagePreview(
+      program?.image ? getImageUrl(program.image) : "",
+    );
 
     setImageError(false);
   };
@@ -194,7 +223,10 @@ export default function ProgramModal({
 
       type: form.type || "",
 
-      number: Number.isFinite(number) && number > 0 ? number : undefined,
+      number:
+        Number.isFinite(number) && number > 0
+          ? number
+          : undefined,
 
       imageFile,
     };
@@ -217,45 +249,57 @@ export default function ProgramModal({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
+      <div className="max-h-[94vh] w-full max-w-2xl overflow-hidden rounded-[28px] border border-white/50 bg-white shadow-[0_25px_80px_rgba(0,0,0,0.2)]">
         {/* HEADER */}
 
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">
-              {program ? "تعديل البرنامج" : "إضافة برنامج"}
-            </h2>
+        <div className="flex items-center justify-between border-b border-gray-100 bg-white px-5 py-5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D4A017]/10 text-[#D4A017]">
+              {program ? (
+                <CheckCircle2 size={20} />
+              ) : (
+                  <Plus size={21} />
+              )}
+            </div>
 
-            <p className="mt-1 text-xs text-gray-400">
-              {program
-                ? "تعديل معلومات البرنامج"
-                : "إضافة برنامج جديد إلى هذه الرحلة"}
-            </p>
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">
+                {program
+                  ? "تعديل البرنامج"
+                  : "إضافة برنامج"}
+              </h2>
+
+              <p className="mt-1 text-[11px] text-gray-400">
+                {program
+                  ? "تعديل معلومات البرنامج"
+                  : "إضافة برنامج جديد إلى هذه الرحلة"}
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-800 disabled:opacity-40"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-50 text-gray-400 transition hover:bg-gray-100 hover:text-gray-800 disabled:opacity-40"
           >
-            ×
+            <X size={19} />
           </button>
         </div>
 
         {/* FORM */}
 
         <form onSubmit={handleSubmit}>
-          <div className="space-y-6 p-6">
+          <div className="max-h-[calc(94vh-145px)] space-y-6 overflow-y-auto p-5 sm:p-6">
             {/* NUMBER + TYPE */}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* NUMBER */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-700">
+                <label className="mb-2 block text-[11px] font-bold text-gray-700">
                   رقم البرنامج
                 </label>
 
@@ -266,10 +310,10 @@ export default function ProgramModal({
                   value={form.number}
                   onChange={handleChange}
                   placeholder="1"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/10"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-300 hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
                 />
 
-                <p className="mt-1 text-[10px] text-gray-400">
+                <p className="mt-1.5 text-[10px] text-gray-400">
                   ترتيب البرنامج داخل الرحلة
                 </p>
               </div>
@@ -277,7 +321,7 @@ export default function ProgramModal({
               {/* TYPE */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-700">
+                <label className="mb-2 block text-[11px] font-bold text-gray-700">
                   نوع البرنامج
                 </label>
 
@@ -285,7 +329,7 @@ export default function ProgramModal({
                   name="type"
                   value={form.type}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/10"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
                 >
                   {programTypes.map((type) => (
                     <option key={type} value={type}>
@@ -299,7 +343,7 @@ export default function ProgramModal({
             {/* NAME */}
 
             <div>
-              <label className="mb-2 block text-xs font-semibold text-gray-700">
+              <label className="mb-2 block text-[11px] font-bold text-gray-700">
                 اسم البرنامج
               </label>
 
@@ -310,21 +354,29 @@ export default function ProgramModal({
                 onChange={handleChange}
                 placeholder="مثال: البرنامج الاقتصادي"
                 required
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-[#D4A017] focus:ring-2 focus:ring-[#D4A017]/10"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-300 hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
               />
             </div>
 
             {/* IMAGE FILE */}
 
             <div>
-              <label className="mb-2 block text-xs font-semibold text-gray-700">
-                صورة البرنامج
-              </label>
+              <div className="mb-2 flex items-center justify-between">
+                <label className="block text-[11px] font-bold text-gray-700">
+                  صورة البرنامج
+                </label>
 
-              <label className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-6 text-center transition hover:border-[#D4A017] hover:bg-[#D4A017]/5">
-                <div className="text-3xl">🖼️</div>
+                <span className="text-[9px] text-gray-400">
+                  اختياري
+                </span>
+              </div>
 
-                <p className="mt-2 text-xs font-semibold text-gray-700">
+              <label className="group flex min-h-[155px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/80 px-6 py-7 text-center transition hover:border-[#D4A017]/60 hover:bg-[#D4A017]/5">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-gray-400 shadow-sm transition group-hover:scale-105 group-hover:text-[#D4A017]">
+                  <Upload size={22} />
+                </div>
+
+                <p className="mt-3 text-xs font-bold text-gray-700">
                   {imageFile
                     ? imageFile.name
                     : program?.image
@@ -332,7 +384,7 @@ export default function ProgramModal({
                       : "اختر صورة البرنامج"}
                 </p>
 
-                <p className="mt-1 text-[10px] text-gray-400">
+                <p className="mt-1.5 text-[10px] text-gray-400">
                   JPG أو PNG أو WEBP — بحد أقصى 20 ميغابايت
                 </p>
 
@@ -349,12 +401,19 @@ export default function ProgramModal({
 
             {imagePreview && (
               <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-gray-50">
+                <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-lg bg-black/60 px-2.5 py-1.5 text-[9px] font-bold text-white backdrop-blur-sm">
+                  <Image size={11} />
+                  معاينة
+                </div>
+
                 {imageError ? (
                   <div className="flex h-64 items-center justify-center text-center">
                     <div>
-                      <div className="text-3xl">🖼️</div>
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-400">
+                        <Image size={22} />
+                      </div>
 
-                      <p className="mt-2 text-xs text-red-500">
+                      <p className="mt-2 text-xs font-medium text-red-500">
                         تعذر تحميل الصورة
                       </p>
                     </div>
@@ -374,8 +433,9 @@ export default function ProgramModal({
                     type="button"
                     onClick={handleRemoveImage}
                     disabled={isSaving}
-                    className="absolute left-3 top-3 rounded-xl bg-white px-3 py-2 text-[10px] font-semibold text-red-500 shadow-md transition hover:bg-red-50 disabled:opacity-50"
+                    className="absolute left-3 top-3 flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[10px] font-bold text-red-500 shadow-lg transition hover:bg-red-50 disabled:opacity-50"
                   >
+                    <X size={13} />
                     إزالة الصورة الجديدة
                   </button>
                 )}
@@ -385,26 +445,38 @@ export default function ProgramModal({
 
           {/* FOOTER */}
 
-          <div className="flex justify-start gap-3 border-t border-gray-100 px-6 py-4">
+          <div className="flex justify-start gap-3 border-t border-gray-100 bg-gray-50/70 px-5 py-4 sm:px-6">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="rounded-xl border border-gray-200 px-5 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-xs font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-50"
             >
+              <X size={14} />
               إلغاء
             </button>
 
             <button
               type="submit"
               disabled={isSaving || !form.name.trim()}
-              className="rounded-xl bg-[#D4A017] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-[#D4A017] px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#D4A017]/20 transition hover:bg-[#bd8e0d] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving
-                ? "جاري الحفظ..."
-                : program
-                  ? "حفظ التغييرات"
-                  : "إضافة البرنامج"}
+              {isSaving ? (
+                <>
+                  <Loader2
+                    size={14}
+                    className="animate-spin"
+                  />
+                  جاري الحفظ...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={14} />
+                  {program
+                    ? "حفظ التغييرات"
+                    : "إضافة البرنامج"}
+                </>
+              )}
             </button>
           </div>
         </form>

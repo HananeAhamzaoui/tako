@@ -12,6 +12,7 @@ import {
   X,
   Loader2,
   UserCheck,
+  Download,
 } from "lucide-react";
 
 import Swal from "sweetalert2";
@@ -31,6 +32,8 @@ import CustomersEmpty from "../components/customers/CustomersEmpty";
 import CustomersTable from "../components/customers/CustomersTable";
 
 import useCustomers from "../components/customers/hooks/useCustomers";
+
+import { exportCustomersToExcel } from "../components/customers/utils/customerTableExport";
 
 export default function Customers() {
   // =====================================================
@@ -349,7 +352,7 @@ export default function Customers() {
     } catch (error) {
       console.error("REFRESH CUSTOMERS ERROR:", error);
 
-      await Swal.fire({
+      Swal.fire({
         icon: "error",
         title: "تعذر تحديث البيانات",
         text: "حدث خطأ أثناء تحديث المعلومات.",
@@ -360,6 +363,18 @@ export default function Customers() {
         },
       });
     }
+  };
+
+  // =====================================================
+  // EXPORT EXCEL
+  // =====================================================
+
+  const handleExportExcel = () => {
+    if (viewMode !== "table" || !tableCustomers?.length) {
+      return;
+    }
+
+    exportCustomersToExcel(tableCustomers);
   };
 
   // =====================================================
@@ -813,23 +828,22 @@ export default function Customers() {
             )}
 
             {/* =================================================
-                BULK SELECTION - DELETE MANY ONLY
+                BULK SELECTION + TABLE EXPORT
             ================================================= */}
 
             {!isLoading && selectableCustomerIds.length > 0 && (
               <section
                 className="
-                  sticky
-                  top-3
-                  z-30
+                  relative
                   overflow-hidden
-                  rounded-[22px]
+                  rounded-[28px]
                   border
-                  border-blue-200
+                  border-slate-200/80
                   bg-white
-                  shadow-[0_12px_35px_rgba(37,99,235,0.13)]
+                  shadow-[0_8px_35px_rgba(15,23,42,0.06)]
                 "
               >
+                {/* Top accent */}
                 <div
                   className="
                     absolute
@@ -843,44 +857,85 @@ export default function Customers() {
                   "
                 />
 
+                {/* Decorative background */}
                 <div
                   className="
+                    pointer-events-none
+                    absolute
+                    -left-20
+                    -top-24
+                    h-56
+                    w-56
+                    rounded-full
+                    bg-blue-50/70
+                    blur-3xl
+                  "
+                />
+
+                <div
+                  className="
+                    pointer-events-none
+                    absolute
+                    -right-20
+                    -bottom-28
+                    h-64
+                    w-64
+                    rounded-full
+                    bg-orange-50/70
+                    blur-3xl
+                  "
+                />
+
+                <div
+                  className="
+                    relative
+                    z-10
                     flex
                     flex-col
                     gap-4
                     p-4
                     pt-5
+                    sm:p-5
+                    sm:pt-6
                     lg:flex-row
                     lg:items-center
                     lg:justify-between
                   "
                 >
-                  <div className="flex items-center gap-3">
+                  {/* =================================================
+                      SELECTION INFO
+                  ================================================= */}
+
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <div
                       className={`
+                        relative
                         flex
-                        h-11
-                        w-11
+                        h-12
+                        w-12
                         shrink-0
                         items-center
                         justify-center
-                        rounded-xl
+                        rounded-[15px]
                         text-white
-                        shadow-sm
+                        shadow-md
                         ${selectedCount > 0
-                          ? "bg-blue-600 shadow-blue-200"
-                          : "bg-slate-700"
+                          ? "bg-gradient-to-br from-blue-600 to-indigo-700 shadow-blue-200/60"
+                          : "bg-slate-700 shadow-slate-200/60"
                         }
                       `}
                     >
                       {selectedCount > 0 ? (
-                        <Check className="h-5 w-5" strokeWidth={3} />
+                        <Check
+                          className="h-5 w-5"
+                          strokeWidth={3}
+                        />
                       ) : (
                         <UserCheck className="h-5 w-5" />
                       )}
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-sm font-black text-slate-900">
                           {selectedCount > 0
@@ -907,36 +962,41 @@ export default function Customers() {
                         )}
                       </div>
 
-                      <p className="mt-1 text-[9px] text-slate-400">
+                      <p className="mt-1 text-[10px] leading-5 text-slate-400">
                         {selectedCount > 0
                           ? "يمكنك حذف المعتمرين المحددين"
-                          : "حدد المعتمرين من البطاقات لتنفيذ الحذف الجماعي"}
+                          : "حدد المعتمرين لتنفيذ الإجراءات الجماعية"}
                       </p>
                     </div>
                   </div>
 
+                  {/* =================================================
+                      ACTIONS
+                  ================================================= */}
+
                   <div className="flex flex-wrap items-center gap-2">
+                    {/* SELECT ALL */}
+
                     <button
                       type="button"
                       onClick={handleSelectAllCustomers}
                       className="
-                        flex
-                        h-9
+                        inline-flex
+                        h-10
                         items-center
                         justify-center
                         gap-2
                         rounded-xl
                         border
-                        border-slate-200
-                        bg-white
+                        border-blue-200
+                        bg-blue-50
                         px-3.5
                         text-[10px]
                         font-bold
-                        text-slate-600
+                        text-blue-700
                         transition-all
-                        hover:border-blue-200
-                        hover:bg-blue-50
-                        hover:text-blue-600
+                        hover:border-blue-300
+                        hover:bg-blue-100
                       "
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -946,6 +1006,41 @@ export default function Customers() {
                         : "تحديد الكل"}
                     </button>
 
+                    {/* EXCEL */}
+
+                    {viewMode === "table" && (
+                      <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        disabled={!tableCustomers?.length}
+                        className="
+                          inline-flex
+                          h-10
+                          items-center
+                          justify-center
+                          gap-2
+                          rounded-xl
+                          border
+                          border-emerald-200
+                          bg-emerald-50
+                          px-3.5
+                          text-[10px]
+                          font-black
+                          text-emerald-700
+                          transition-all
+                          hover:border-emerald-300
+                          hover:bg-emerald-100
+                          disabled:cursor-not-allowed
+                          disabled:opacity-50
+                        "
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        تصدير Excel
+                      </button>
+                    )}
+
+                    {/* BULK DELETE */}
+
                     {selectedCount > 0 && (
                       <>
                         <button
@@ -953,8 +1048,8 @@ export default function Customers() {
                           onClick={handleBulkDelete}
                           disabled={bulkDeleteLoading}
                           className="
-                            flex
-                            h-9
+                            inline-flex
+                            h-10
                             items-center
                             justify-center
                             gap-2
@@ -966,7 +1061,11 @@ export default function Customers() {
                             text-white
                             shadow-sm
                             transition-all
+                            hover:-translate-y-0.5
                             hover:bg-red-600
+                            hover:shadow-md
+                            hover:shadow-red-100
+                            active:translate-y-0
                             disabled:cursor-not-allowed
                             disabled:opacity-50
                           "
@@ -987,9 +1086,9 @@ export default function Customers() {
                           onClick={handleClearSelection}
                           disabled={bulkDeleteLoading}
                           className="
-                            flex
-                            h-9
-                            w-9
+                            inline-flex
+                            h-10
+                            w-10
                             items-center
                             justify-center
                             rounded-xl
@@ -997,6 +1096,7 @@ export default function Customers() {
                             border-slate-200
                             bg-white
                             text-slate-500
+                            shadow-sm
                             transition-all
                             hover:border-red-200
                             hover:bg-red-50
@@ -1072,7 +1172,9 @@ export default function Customers() {
                     canDeleteRoom={hasPermission("rooms.delete")}
                     selectedCustomerIds={selectedCustomerIds}
                     isCustomerSelected={(customer) =>
-                      selectedCustomerIds.includes(String(customer?._id))
+                      selectedCustomerIds.includes(
+                        String(customer?._id)
+                      )
                     }
                     onToggleCustomer={handleToggleCustomerSelection}
                     canSelectCustomers={

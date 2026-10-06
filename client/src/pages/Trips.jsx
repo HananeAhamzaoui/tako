@@ -1,6 +1,24 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
+
+import {
+  AlertCircle,
+  CalendarDays,
+  ChevronLeft,
+  FileText,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Route,
+  Users,
+} from "lucide-react";
+
+import Swal from "sweetalert2";
 
 import api from "../api";
 
@@ -91,7 +109,9 @@ export default function Trips() {
 
   const hasPermission = (key) =>
     permissions.some((item) =>
-      typeof item === "string" ? item === key : item?.key === key,
+      typeof item === "string"
+        ? item === key
+        : item?.key === key,
     );
 
   const canReadTrips = hasPermission("trips.read");
@@ -141,7 +161,9 @@ export default function Trips() {
       return null;
     }
 
-    return trips.find((trip) => String(trip?._id) === String(tripId));
+    return trips.find(
+      (trip) => String(trip?._id) === String(tripId),
+    );
   }, [trips, tripId]);
 
   // =====================================================
@@ -157,7 +179,9 @@ export default function Trips() {
     let totalBookedSeats = 0;
 
     trips.forEach((trip) => {
-      const programs = Array.isArray(trip?.programs) ? trip.programs : [];
+      const programs = Array.isArray(trip?.programs)
+        ? trip.programs
+        : [];
 
       const programCount = programs.length;
 
@@ -240,7 +264,8 @@ export default function Trips() {
         }
 
         return (
-          date.getFullYear() === selectedYear && date.getMonth() + 1 === month
+          date.getFullYear() === selectedYear &&
+          date.getMonth() + 1 === month
         );
       }).length;
 
@@ -306,7 +331,7 @@ export default function Trips() {
 
   const updateTripMutation = useMutation({
     mutationFn: async ({ id, data }) => {
-      const response = await api.put(`/trips/${id}`, data);
+      const response = await api.put(`/ trips / ${ id } `, data);
 
       return response.data;
     },
@@ -327,7 +352,7 @@ export default function Trips() {
 
   const deleteTripMutation = useMutation({
     mutationFn: async (id) => {
-      const response = await api.delete(`/trips/${id}`);
+      const response = await api.delete(`/ trips / ${ id } `);
 
       return response.data;
     },
@@ -337,8 +362,6 @@ export default function Trips() {
         queryKey: ["trips"],
       });
 
-      // If we deleted a trip while viewing its details,
-      // return to the trips list.
       if (tripId) {
         navigate("/trips");
       }
@@ -404,7 +427,7 @@ export default function Trips() {
   // DELETE
   // =====================================================
 
-  const handleDeleteTrip = (trip) => {
+  const handleDeleteTrip = async (trip) => {
     if (!canDeleteTrips) {
       return;
     }
@@ -413,11 +436,19 @@ export default function Trips() {
       return;
     }
 
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف "${trip.name || "هذه الرحلة"}"؟`,
-    );
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "حذف الرحلة؟",
+      text: `هل أنت متأكد من حذف "${trip.name || "هذه الرحلة"}"؟`,
+      showCancelButton: true,
+      confirmButtonText: "نعم، حذف",
+      cancelButtonText: "إلغاء",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#6b7280",
+      reverseButtons: true,
+    });
 
-    if (!confirmed) {
+    if (!result.isConfirmed) {
       return;
     }
 
@@ -437,7 +468,7 @@ export default function Trips() {
       return;
     }
 
-    navigate(`/trips/${trip._id}`);
+    navigate(`/ trips / ${ trip._id } `);
   };
 
   // =====================================================
@@ -452,7 +483,9 @@ export default function Trips() {
   // SAVING
   // =====================================================
 
-  const isSaving = createTripMutation.isPending || updateTripMutation.isPending;
+  const isSaving =
+    createTripMutation.isPending ||
+    updateTripMutation.isPending;
 
   // =====================================================
   // NO READ PERMISSION
@@ -460,11 +493,20 @@ export default function Trips() {
 
   if (!canReadTrips) {
     return (
-      <div dir="rtl" className="p-6">
-        <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-          <p className="text-sm font-medium text-red-600">
-            ليس لديك صلاحية لعرض الرحلات
-          </p>
+      <div
+        dir="rtl"
+        className="min-h-full bg-[#f7f8fa] p-5 sm:p-6"
+      >
+        <div className="flex min-h-[300px] items-center justify-center rounded-[24px] border border-red-100 bg-white p-6 shadow-sm">
+          <div className="text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+              <AlertCircle size={25} />
+            </div>
+
+            <p className="mt-4 text-sm font-bold text-red-600">
+              ليس لديك صلاحية لعرض الرحلات
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -476,8 +518,17 @@ export default function Trips() {
 
   if (tripsLoading) {
     return (
-      <div dir="rtl" className="p-6">
-        <p className="text-gray-500">جاري تحميل الرحلات...</p>
+      <div
+        dir="rtl"
+        className="flex min-h-full items-center justify-center bg-[#f7f8fa] p-6"
+      >
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-4 text-sm font-bold text-gray-600 shadow-sm">
+          <Loader2
+            size={19}
+            className="animate-spin text-[#D4A017]"
+          />
+          جاري تحميل الرحلات...
+        </div>
       </div>
     );
   }
@@ -488,11 +539,24 @@ export default function Trips() {
 
   if (tripsError) {
     return (
-      <div dir="rtl" className="p-6">
-        <div className="rounded-xl bg-red-50 p-4 text-red-600">
-          {tripsErrorData?.response?.data?.message ||
-            tripsErrorData?.message ||
-            "فشل تحميل الرحلات"}
+      <div
+        dir="rtl"
+        className="min-h-full bg-[#f7f8fa] p-5 sm:p-6"
+      >
+        <div className="flex items-start gap-3 rounded-[20px] border border-red-100 bg-red-50 p-5 text-red-600">
+          <AlertCircle size={20} className="mt-0.5 shrink-0" />
+
+          <div>
+            <p className="text-sm font-bold">
+              حدث خطأ أثناء تحميل الرحلات
+            </p>
+
+            <p className="mt-1 text-xs text-red-400">
+              {tripsErrorData?.response?.data?.message ||
+                tripsErrorData?.message ||
+                "فشل تحميل الرحلات"}
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -511,9 +575,7 @@ export default function Trips() {
           canEdit={canUpdateTrips}
         />
 
-        {/* =================================================
-            EDIT MODAL
-        ================================================= */}
+        {/* EDIT MODAL */}
 
         <TripModal
           isOpen={showTripModal}
@@ -530,18 +592,26 @@ export default function Trips() {
           isSaving={isSaving}
         />
 
-        {/* =================================================
-            ERROR
-        ================================================= */}
+        {/* ERROR */}
 
         {(createTripMutation.isError ||
           updateTripMutation.isError ||
           deleteTripMutation.isError) && (
-          <div className="fixed bottom-5 left-5 z-[60] max-w-sm rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 shadow-lg">
-            {createTripMutation.error?.response?.data?.message ||
-              updateTripMutation.error?.response?.data?.message ||
-              deleteTripMutation.error?.response?.data?.message ||
-              "حدث خطأ ما"}
+          <div className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3 text-sm text-red-600 shadow-xl">
+            <AlertCircle
+              size={18}
+              className="mt-0.5 shrink-0"
+            />
+
+            <span>
+              {createTripMutation.error?.response?.data
+                ?.message ||
+                updateTripMutation.error?.response?.data
+                  ?.message ||
+                deleteTripMutation.error?.response?.data
+                  ?.message ||
+                "حدث خطأ ما"}
+            </span>
           </div>
         )}
       </>
@@ -553,48 +623,74 @@ export default function Trips() {
   // =====================================================
 
   return (
-    <div dir="rtl" className="space-y-8 p-6">
-      {/* =================================================
-          HEADER
-      ================================================= */}
+    <div
+      dir="rtl"
+      className="min-h-full bg-[#f7f8fa] px-4 py-5 sm:px-6 lg:px-8"
+    >
+      {/* HEADER */}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">الرحلات</h1>
+      <div className="mb-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D4A017]/10 text-[#D4A017]">
+              <Route size={21} />
+            </div>
 
-          <p className="mt-1 text-sm text-gray-500">
-            إدارة رحلاتك حسب السنة والشهر
-          </p>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">
+                الرحلات
+              </h1>
+
+              <p className="mt-1 text-xs text-gray-400">
+                إدارة رحلاتك حسب السنة والشهر
+              </p>
+            </div>
+          </div>
+
+          {canCreateTrips && (
+            <button
+              type="button"
+              onClick={handleAddTrip}
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#D4A017] px-5 py-3 text-xs font-bold text-white shadow-sm shadow-[#D4A017]/20 transition hover:bg-[#bd8e0d] hover:shadow-md active:scale-[0.98]"
+            >
+              <Plus size={17} />
+              إضافة رحلة
+            </button>
+          )}
         </div>
-
-        {canCreateTrips && (
-          <button
-            type="button"
-            onClick={handleAddTrip}
-            className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-          >
-            + إضافة رحلة
-          </button>
-        )}
       </div>
 
-      {/* =================================================
-          GLOBAL STATISTICS
-      ================================================= */}
+      {/* GLOBAL STATISTICS */}
 
-      <section>
+      <section className="mb-8">
+        <div className="mb-4 flex items-center gap-2">
+          <div className="h-1.5 w-1.5 rounded-full bg-[#D4A017]" />
+
+          <h2 className="text-sm font-bold text-gray-800">
+            الإحصائيات
+          </h2>
+        </div>
+
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {/* TOTAL TRIPS */}
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">مجموع الرحلات</p>
+          <div className="rounded-[20px] border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium text-gray-400">
+                مجموع الرحلات
+              </p>
 
-            <div className="mt-2 flex items-baseline gap-1">
-              <p className="text-2xl font-bold text-gray-800">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D4A017]/10 text-[#D4A017]">
+                <Route size={17} />
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-900">
                 {statistics.totalTrips}
               </p>
 
-              <span className="text-xs text-gray-400">
+              <span className="text-[10px] font-medium text-gray-400">
                 {getTripLabel(statistics.totalTrips)}
               </span>
             </div>
@@ -602,47 +698,75 @@ export default function Trips() {
 
           {/* WITHOUT PROGRAMS */}
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">رحلات بدون برامج</p>
+          <div className="rounded-[20px] border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium text-gray-400">
+                رحلات بدون برامج
+              </p>
 
-            <div className="mt-2 flex items-baseline gap-1">
-              <p className="text-2xl font-bold text-gray-800">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-50 text-gray-500">
+                <CalendarDays size={17} />
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-900">
                 {statistics.tripsWithoutPrograms}
               </p>
 
-              <span className="text-xs text-gray-400">
-                {getTripLabel(statistics.tripsWithoutPrograms)}
+              <span className="text-[10px] font-medium text-gray-400">
+                {getTripLabel(
+                  statistics.tripsWithoutPrograms,
+                )}
               </span>
             </div>
           </div>
 
           {/* WITH PROGRAMS */}
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">رحلات ببرامج</p>
+          <div className="rounded-[20px] border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium text-gray-400">
+                رحلات ببرامج
+              </p>
 
-            <div className="mt-2 flex items-baseline gap-1">
-              <p className="text-2xl font-bold text-gray-800">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-green-50 text-green-600">
+                <FileText size={17} />
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-900">
                 {statistics.tripsWithPrograms}
               </p>
 
-              <span className="text-xs text-gray-400">
-                {getTripLabel(statistics.tripsWithPrograms)}
+              <span className="text-[10px] font-medium text-gray-400">
+                {getTripLabel(
+                  statistics.tripsWithPrograms,
+                )}
               </span>
             </div>
           </div>
 
           {/* TOTAL PROGRAMS */}
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-xs text-gray-400">مجموع البرامج</p>
+          <div className="rounded-[20px] border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium text-gray-400">
+                مجموع البرامج
+              </p>
 
-            <div className="mt-2 flex items-baseline gap-1">
-              <p className="text-2xl font-bold text-gray-800">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <FileText size={17} />
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-baseline gap-1">
+              <p className="text-2xl font-bold text-gray-900">
                 {statistics.totalPrograms}
               </p>
 
-              <span className="text-xs text-gray-400">
+              <span className="text-[10px] font-medium text-gray-400">
                 {getProgramLabel(statistics.totalPrograms)}
               </span>
             </div>
@@ -650,28 +774,43 @@ export default function Trips() {
         </div>
       </section>
 
-      {/* =================================================
-          YEARS
-      ================================================= */}
+      {/* YEARS */}
 
-      <section>
-        <div className="mb-4">
-          <h2 className="text-lg font-semibold text-gray-800">السنوات</h2>
+      <section className="rounded-[24px] border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A017]/10 text-[#D4A017]">
+            <CalendarDays size={19} />
+          </div>
 
-          <p className="mt-1 text-sm text-gray-500">اختر سنة لعرض الأشهر</p>
+          <div>
+            <h2 className="text-base font-bold text-gray-900">
+              السنوات
+            </h2>
+
+            <p className="mt-1 text-[11px] text-gray-400">
+              اختر سنة لعرض الأشهر
+            </p>
+          </div>
         </div>
 
         {years.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
-            <p className="text-gray-500">لا توجد رحلات بعد</p>
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-10 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-gray-300">
+              <CalendarDays size={22} />
+            </div>
+
+            <p className="mt-3 text-xs text-gray-500">
+              لا توجد رحلات بعد
+            </p>
 
             {canCreateTrips && (
               <button
                 type="button"
                 onClick={handleAddTrip}
-                className="mt-3 text-sm font-medium text-[#D4A017]"
+                className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#D4A017] transition hover:text-[#bd8e0d]"
               >
-                + أضف أول رحلة
+                <Plus size={14} />
+                أضف أول رحلة
               </button>
             )}
           </div>
@@ -693,19 +832,25 @@ export default function Trips() {
         )}
       </section>
 
-      {/* =================================================
-          MONTHS
-      ================================================= */}
+      {/* MONTHS */}
 
       {selectedYear && (
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-800">
-                {selectedYear}
-              </h2>
+        <section className="rounded-[24px] border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A017]/10 text-[#D4A017]">
+                <CalendarDays size={19} />
+              </div>
 
-              <p className="mt-1 text-sm text-gray-500">اختر شهرًا</p>
+              <div>
+                <h2 className="text-base font-bold text-gray-900">
+                  {selectedYear}
+                </h2>
+
+                <p className="mt-1 text-[11px] text-gray-400">
+                  اختر شهرًا
+                </p>
+              </div>
             </div>
 
             <button
@@ -714,9 +859,10 @@ export default function Trips() {
                 setSelectedYear(null);
                 setSelectedMonth(null);
               }}
-              className="text-sm font-medium text-gray-500 transition hover:text-gray-800"
+              className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-500 transition hover:bg-gray-50 hover:text-gray-800"
             >
-              ← رجوع
+              <ChevronLeft size={15} />
+              رجوع
             </button>
           </div>
 
@@ -736,47 +882,59 @@ export default function Trips() {
         </section>
       )}
 
-      {/* =================================================
-          TRIPS
-      ================================================= */}
+      {/* TRIPS */}
 
       {selectedYear && selectedMonth && (
-        <section>
-          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-800">
-                {months[selectedMonth - 1]} {selectedYear}
-              </h2>
+        <section className="rounded-[24px] border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A017]/10 text-[#D4A017]">
+                <Route size={19} />
+              </div>
 
-              <p className="mt-1 text-sm text-gray-500">
-                {selectedTrips.length} {getTripLabel(selectedTrips.length)}
-              </p>
+              <div>
+                <h2 className="text-base font-bold text-gray-900">
+                  {months[selectedMonth - 1]} {selectedYear}
+                </h2>
+
+                <p className="mt-1 text-[11px] text-gray-400">
+                  {selectedTrips.length}{" "}
+                  {getTripLabel(selectedTrips.length)}
+                </p>
+              </div>
             </div>
 
             {canCreateTrips && (
               <button
                 type="button"
                 onClick={handleAddTrip}
-                className="rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#D4A017] px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#D4A017]/20 transition hover:bg-[#bd8e0d] hover:shadow-md active:scale-[0.98]"
               >
-                + إضافة رحلة
+                <Plus size={16} />
+                إضافة رحلة
               </button>
             )}
           </div>
 
           {selectedTrips.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center">
-              <p className="text-gray-500">
-                لا توجد رحلات في {months[selectedMonth - 1]}.
+            <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-gray-300">
+                <Route size={22} />
+              </div>
+
+              <p className="mt-3 text-xs text-gray-500">
+                لا توجد رحلات في{" "}
+                {months[selectedMonth - 1]}.
               </p>
 
               {canCreateTrips && (
                 <button
                   type="button"
                   onClick={handleAddTrip}
-                  className="mt-3 text-sm font-medium text-[#D4A017]"
+                  className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#D4A017] transition hover:text-[#bd8e0d]"
                 >
-                  + إضافة رحلة
+                  <Plus size={14} />
+                  إضافة رحلة
                 </button>
               )}
             </div>
@@ -787,8 +945,16 @@ export default function Trips() {
                   key={trip._id}
                   trip={trip}
                   onView={handleViewTrip}
-                  onEdit={canUpdateTrips ? handleEditTrip : undefined}
-                  onDelete={canDeleteTrips ? handleDeleteTrip : undefined}
+                  onEdit={
+                    canUpdateTrips
+                      ? handleEditTrip
+                      : undefined
+                  }
+                  onDelete={
+                    canDeleteTrips
+                      ? handleDeleteTrip
+                      : undefined
+                  }
                   canEdit={canUpdateTrips}
                   canDelete={canDeleteTrips}
                 />
@@ -798,9 +964,7 @@ export default function Trips() {
         </section>
       )}
 
-      {/* =================================================
-          TRIP MODAL
-      ================================================= */}
+      {/* TRIP MODAL */}
 
       <TripModal
         isOpen={showTripModal}
@@ -817,18 +981,23 @@ export default function Trips() {
         isSaving={isSaving}
       />
 
-      {/* =================================================
-          ERROR
-      ================================================= */}
+      {/* ERROR */}
 
       {(createTripMutation.isError ||
         updateTripMutation.isError ||
         deleteTripMutation.isError) && (
-        <div className="fixed bottom-5 left-5 z-[60] max-w-sm rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 shadow-lg">
-          {createTripMutation.error?.response?.data?.message ||
-            updateTripMutation.error?.response?.data?.message ||
-            deleteTripMutation.error?.response?.data?.message ||
-            "حدث خطأ ما"}
+        <div className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3 text-sm text-red-600 shadow-xl">
+          <AlertCircle
+            size={18}
+            className="mt-0.5 shrink-0"
+          />
+
+          <span>
+            {createTripMutation.error?.response?.data?.message ||
+              updateTripMutation.error?.response?.data?.message ||
+              deleteTripMutation.error?.response?.data?.message ||
+              "حدث خطأ ما"}
+          </span>
         </div>
       )}
     </div>

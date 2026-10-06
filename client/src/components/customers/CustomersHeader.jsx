@@ -1,4 +1,3 @@
-
 import { Armchair, LayoutGrid, List } from "lucide-react";
 
 import TripSelect from "../TripSelect";
@@ -21,7 +20,7 @@ export default function CustomersHeader({
   filterHotels,
 }) {
   return (
-    <div dir="rtl" className="space-y-4">
+    <div dir="rtl" className="space-y-5">
       {/* =================================================
           TOP ROW
       ================================================= */}
@@ -30,28 +29,48 @@ export default function CustomersHeader({
         className="
           flex
           flex-col
-          gap-3
+          gap-4
           xl:flex-row
           xl:items-center
           xl:justify-between
         "
       >
         {/* =================================================
-            TRIP
+            TRIP SELECT
         ================================================= */}
 
-        <div className="flex min-w-0 items-center gap-4">
-          <div className="hidden min-w-0 sm:block">
-            <p className="text-[10px] font-bold text-slate-500">
-              الرحلة الحالية
-            </p>
+        <div
+          className="
+            flex
+            min-w-0
+            flex-col
+            gap-2.5
+            sm:flex-row
+            sm:items-center
+            sm:gap-4
+          "
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-blue-500" />
 
-            <p className="mt-0.5 text-[9px] text-slate-400">
+              <p className="text-[10px] font-black text-slate-700">
+                الرحلة الحالية
+              </p>
+            </div>
+
+            <p className="mt-1 text-[9px] leading-4 text-slate-400">
               اختر الرحلة لعرض بيانات المعتمرين
             </p>
           </div>
 
-          <div className="w-full sm:w-[250px]">
+          <div
+            className="
+              w-full
+              sm:w-[270px]
+              [&>div]:w-full
+            "
+          >
             <TripSelect
               tripId={tripId}
               setTripId={onTripChange}
@@ -63,7 +82,7 @@ export default function CustomersHeader({
             ACTIONS
         ================================================= */}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* =================================================
               RESERVE SEATS
           ================================================= */}
@@ -74,22 +93,49 @@ export default function CustomersHeader({
             disabled={!tripId}
             title={tripId ? "حجز مقاعد" : "اختر رحلة أولاً"}
             className="
-              flex h-9
-              items-center gap-1.5
-              rounded-lg
-              bg-blue-600
-              px-3
+              group
+              inline-flex
+              h-10
+              items-center
+              justify-center
+              gap-2
+              rounded-xl
+              bg-gradient-to-l
+              from-blue-600
+              to-indigo-700
+              px-4
               text-[10px]
-              font-bold
+              font-black
               text-white
-              shadow-sm
+              shadow-md
+              shadow-blue-200/60
               transition-all
-              hover:bg-blue-700
+              duration-200
+              hover:-translate-y-0.5
+              hover:shadow-lg
+              hover:shadow-blue-200
+              active:translate-y-0
               disabled:cursor-not-allowed
               disabled:opacity-40
+              disabled:hover:translate-y-0
             "
           >
-            <Armchair size={14} />
+            <span
+              className="
+                flex
+                h-5
+                w-5
+                items-center
+                justify-center
+                rounded-md
+                bg-white/15
+                transition-transform
+                duration-200
+                group-hover:scale-110
+              "
+            >
+              <Armchair className="h-3.5 w-3.5" />
+            </span>
 
             <span>حجز مقاعد</span>
           </button>
@@ -101,11 +147,15 @@ export default function CustomersHeader({
           <div
             className="
               flex
+              h-10
               items-center
+              gap-0.5
               rounded-xl
-              border border-slate-200
-              bg-slate-50
+              border
+              border-slate-200
+              bg-slate-100
               p-1
+              shadow-sm
             "
           >
             {/* CARDS */}
@@ -114,22 +164,48 @@ export default function CustomersHeader({
               type="button"
               onClick={() => onViewChange("cards")}
               title="عرض البطاقات"
+              aria-pressed={viewMode === "cards"}
               className={`
-                flex h - 9
-items - center gap - 1.5
-rounded - lg
-px - 3
-text - [10px]
-font - bold
-transition - all
-                ${
-  viewMode === "cards"
-    ? "bg-white text-blue-600 shadow-sm"
-    : "text-slate-400 hover:text-slate-600"
-}
-`}
+                group
+                inline-flex
+                h-8
+                items-center
+                justify-center
+                gap-1.5
+                rounded-lg
+                px-3
+                text-[10px]
+                font-black
+                transition-all
+                duration-200
+                ${viewMode === "cards"
+                  ? `
+                      bg-white
+                      text-blue-600
+                      shadow-sm
+                      ring-1
+                      ring-slate-200/70
+                    `
+                  : `
+                      text-slate-400
+                      hover:bg-white/70
+                      hover:text-slate-600
+                    `
+                }
+              `}
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid
+                className={`
+                  h-3.5
+                  w-3.5
+                  transition-transform
+                  duration-200
+                  ${viewMode === "cards"
+                    ? "scale-105"
+                    : "group-hover:scale-105"
+                  }
+                `}
+              />
 
               <span>بطاقات</span>
             </button>
@@ -140,22 +216,48 @@ transition - all
               type="button"
               onClick={() => onViewChange("table")}
               title="عرض الجدول"
+              aria-pressed={viewMode === "table"}
               className={`
-                flex h - 9
-items - center gap - 1.5
-rounded - lg
-px - 3
-text - [10px]
-font - bold
-transition - all
-                ${
-  viewMode === "table"
-    ? "bg-white text-blue-600 shadow-sm"
-    : "text-slate-400 hover:text-slate-600"
-}
-`}
+                group
+                inline-flex
+                h-8
+                items-center
+                justify-center
+                gap-1.5
+                rounded-lg
+                px-3
+                text-[10px]
+                font-black
+                transition-all
+                duration-200
+                ${viewMode === "table"
+                  ? `
+                      bg-white
+                      text-blue-600
+                      shadow-sm
+                      ring-1
+                      ring-slate-200/70
+                    `
+                  : `
+                      text-slate-400
+                      hover:bg-white/70
+                      hover:text-slate-600
+                    `
+                }
+              `}
             >
-              <List size={14} />
+              <List
+                className={`
+                  h-3.5
+                  w-3.5
+                  transition-transform
+                  duration-200
+                  ${viewMode === "table"
+                    ? "scale-105"
+                    : "group-hover:scale-105"
+                  }
+                `}
+              />
 
               <span>جدول</span>
             </button>
@@ -167,7 +269,13 @@ transition - all
           FILTERS
       ================================================= */}
 
-      <div className="border-t border-slate-100 pt-4">
+      <div
+        className="
+          border-t
+          border-slate-100
+          pt-5
+        "
+      >
         <CustomersFilters
           search={search}
           setSearch={setSearch}

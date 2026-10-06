@@ -669,8 +669,11 @@ export default function PaymentModal({
 
                   <div className="mb-4 flex items-center justify-between">
 
-                    <span className="rounded-full bg-[#d17146]/10 px-3 py-1 text-xs font-bold text-[#d17146]">
-                      MAD
+                    <span
+                      dir="ltr"
+                      className="rounded-full bg-[#d17146]/10 px-3 py-1 text-xs font-bold text-[#d17146]"
+                    >
+                      DH
                     </span>
 
                     <div className="flex items-center gap-3">
