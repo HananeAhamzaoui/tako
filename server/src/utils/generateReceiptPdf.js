@@ -83,6 +83,51 @@ const formatDate = (date) => {
 };
 
 // =====================================================
+// DRAW HELPERS
+// =====================================================
+
+const drawSectionTitle = (doc, title, y) => {
+    doc
+        .fillColor("#1F2937")
+        .font("Helvetica-Bold")
+        .fontSize(10)
+        .text(title, 50, y);
+
+    doc
+        .moveTo(50, y + 15)
+        .lineTo(545, y + 15)
+        .strokeColor("#E5E7EB")
+        .lineWidth(1)
+        .stroke();
+};
+
+const drawLabelValue = (
+    doc,
+    label,
+    value,
+    x,
+    y,
+    labelWidth = 75,
+    valueWidth = 170
+) => {
+    doc
+        .fillColor("#6B7280")
+        .font("Helvetica")
+        .fontSize(8.5)
+        .text(label, x, y, {
+            width: labelWidth,
+        });
+
+    doc
+        .fillColor("#1F2937")
+        .font("Helvetica-Bold")
+        .fontSize(8.5)
+        .text(value || "Non renseigné", x + labelWidth, y, {
+            width: valueWidth,
+        });
+};
+
+// =====================================================
 // GENERATE RECEIPT PDF
 // =====================================================
 
@@ -196,6 +241,33 @@ const generateReceiptPdf = async (receiptId, userId) => {
     }
 
     // ===================================================
+    // FINANCIAL SUMMARY
+    // ===================================================
+
+    const payments = await Payment.find({
+        accountId: account._id,
+    }).select("amount");
+
+    const totalPaid = payments.reduce(
+        (total, item) =>
+            total + Number(item.amount || 0),
+        0
+    );
+
+    const programPrice = Number(
+        account.programPrice || 0
+    );
+
+    const agreedPrice = Number(
+        account.agreedPrice || 0
+    );
+
+    const remaining = Math.max(
+        agreedPrice - totalPaid,
+        0
+    );
+
+    // ===================================================
     // RECEIPTS FOLDER
     // ===================================================
 
@@ -212,7 +284,8 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // FILE
     // ===================================================
 
-    const fileName = `${receipt.receiptNumber}.pdf`;
+    const fileName =
+        `${receipt.receiptNumber}.pdf`;
 
     const filePath = path.join(
         receiptsFolder,
@@ -223,7 +296,8 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // OLD PATH
     // ===================================================
 
-    const oldPdfPath = receipt.pdfPath || null;
+    const oldPdfPath =
+        receipt.pdfPath || null;
 
     // ===================================================
     // PDF
@@ -232,14 +306,15 @@ const generateReceiptPdf = async (receiptId, userId) => {
     const doc = new PDFDocument({
         size: "A4",
         margins: {
-            top: 50,
-            bottom: 50,
+            top: 30,
+            bottom: 30,
             left: 50,
             right: 50,
         },
     });
 
-    const writeStream = fs.createWriteStream(filePath);
+    const writeStream =
+        fs.createWriteStream(filePath);
 
     doc.pipe(writeStream);
 
@@ -247,12 +322,15 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // COLORS
     // ===================================================
 
-    const BLUE = "#0066CC";
-    const ORANGE = "#F7941D";
-    const DARK = "#222222";
-    const GRAY = "#666666";
-    const LIGHT_GRAY = "#F5F7FA";
-    const BORDER = "#D9DEE5";
+    const BLUE = "#155EEF";
+    const DARK_BLUE = "#12305B";
+    const ORANGE = "#F59E0B";
+    const DARK = "#1F2937";
+    const GRAY = "#6B7280";
+    const LIGHT_GRAY = "#F8FAFC";
+    const BORDER = "#E2E8F0";
+    const GREEN = "#15803D";
+    const RED = "#DC2626";
     const WHITE = "#FFFFFF";
 
     // ===================================================
@@ -260,219 +338,382 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // ===================================================
 
     doc
-        .fillColor(BLUE)
-        .fontSize(22)
-        .font("Helvetica-Bold")
-        .text("TAKO TOURS", 50, 50);
-
-    doc
-        .fillColor(GRAY)
-        .fontSize(9)
-        .font("Helvetica")
-        .text("Agence de voyages", 50, 78);
-
-    doc
-        .fillColor(GRAY)
-        .fontSize(9)
-        .text("Tél : +212 ...", 50, 92);
-
-    doc
-        .fillColor(BLUE)
-        .fontSize(20)
-        .font("Helvetica-Bold")
-        .text(
-            "REÇU DE PAIEMENT",
-            300,
-            55,
-            {
-                width: 245,
-                align: "right",
-            }
-        );
-
-    doc
-        .fillColor(GRAY)
-        .fontSize(10)
-        .font("Helvetica")
-        .text(
-            `N° ${receipt.receiptNumber}`,
-            300,
-            82,
-            {
-                width: 245,
-                align: "right",
-            }
-        );
-
-    doc.text(
-        `Date : ${formatDate(
-            payment.issueDate || payment.paymentDate
-        )}`,
-        300,
-        97,
-        {
-            width: 245,
-            align: "right",
-        }
-    );
-
-    // ===================================================
-    // SEPARATOR
-    // ===================================================
-
-    doc
-        .moveTo(50, 125)
-        .lineTo(545, 125)
-        .strokeColor(ORANGE)
-        .lineWidth(2)
-        .stroke();
-
-    // ===================================================
-    // CLIENT SECTION
-    // ===================================================
-
-    doc
-        .fillColor(DARK)
-        .fontSize(13)
-        .font("Helvetica-Bold")
-        .text("CLIENT", 50, 150);
-
-    doc
-        .roundedRect(50, 175, 495, 90, 6)
+        .roundedRect(50, 30, 495, 72, 8)
         .fillColor(LIGHT_GRAY)
         .fill();
 
+    // Company name
+    doc
+        .fillColor(DARK_BLUE)
+        .font("Helvetica-Bold")
+        .fontSize(21)
+        .text("TAKO TOURS", 68, 45);
+
+    // Company subtitle
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(8)
+        .text("Agence de voyages", 69, 70);
+
+    // Receipt title
+    doc
+        .fillColor(BLUE)
+        .font("Helvetica-Bold")
+        .fontSize(17)
+        .text(
+            "REÇU DE PAIEMENT",
+            300,
+            45,
+            {
+                width: 225,
+                align: "right",
+            }
+        );
+
+    // Receipt number
     doc
         .fillColor(DARK)
-        .fontSize(10)
         .font("Helvetica-Bold")
-        .text("Client :", 70, 195);
-
-    doc
-        .font("Helvetica")
-        .text(customerName, 135, 195, {
-            width: 390,
-        });
-
-    doc
-        .font("Helvetica-Bold")
-        .text("Payé par :", 70, 235);
-
-    doc
-        .font("Helvetica")
-        .text(paidBy, 135, 235, {
-            width: 140,
-        });
-
-    doc
-        .font("Helvetica-Bold")
-        .text("Reçu par :", 300, 235);
-
-    doc
-        .font("Helvetica")
-        .text(receivedBy, 365, 235, {
-            width: 160,
-        });
+        .fontSize(8.5)
+        .text(
+            `N° ${receipt.receiptNumber}`,
+            300,
+            69,
+            {
+                width: 225,
+                align: "right",
+            }
+        );
 
     // ===================================================
-    // PAYMENT SECTION
+    // TWO DATES
+    // ===================================================
+
+    // Actual payment date
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(7.5)
+        .text(
+            `Paiement : ${formatDate(
+                payment.paymentDate
+            )}`,
+            300,
+            81,
+            {
+                width: 225,
+                align: "right",
+            }
+        );
+
+    // Receipt issue / creation date
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(7.5)
+        .text(
+            `Émis le : ${formatDate(
+                payment.issueDate
+            )}`,
+            300,
+            92,
+            {
+                width: 225,
+                align: "right",
+            }
+        );
+
+    // ===================================================
+    // VOL INFO
     // ===================================================
 
     doc
-        .fillColor(DARK)
-        .fontSize(13)
-        .font("Helvetica-Bold")
-        .text("DÉTAILS DU PAIEMENT", 50, 295);
+        .roundedRect(50, 115, 495, 43, 6)
+        .fillColor(DARK_BLUE)
+        .fill();
 
     doc
-        .roundedRect(50, 320, 495, 100, 6)
+        .fillColor("#CBD5E1")
+        .font("Helvetica")
+        .fontSize(7.5)
+        .text("VOL", 68, 127);
+
+    doc
+        .fillColor(WHITE)
+        .font("Helvetica-Bold")
+        .fontSize(10.5)
+        .text(
+            trip.name || "Vol non renseigné",
+            68,
+            139,
+            {
+                width: 440,
+            }
+        );
+
+    // ===================================================
+    // CLIENT
+    // ===================================================
+
+    drawSectionTitle(
+        doc,
+        "INFORMATIONS CLIENT",
+        177
+    );
+
+    doc
+        .roundedRect(50, 198, 495, 64, 6)
+        .fillColor(LIGHT_GRAY)
+        .fill();
+
+    drawLabelValue(
+        doc,
+        "Client :",
+        customerName,
+        68,
+        214,
+        60,
+        430
+    );
+
+    drawLabelValue(
+        doc,
+        "Payé par :",
+        paidBy,
+        68,
+        239,
+        60,
+        170
+    );
+
+    drawLabelValue(
+        doc,
+        "Reçu par :",
+        receivedBy,
+        300,
+        239,
+        65,
+        160
+    );
+
+    // ===================================================
+    // PAYMENT
+    // ===================================================
+
+    drawSectionTitle(
+        doc,
+        "DÉTAILS DU PAIEMENT",
+        280
+    );
+
+    doc
+        .roundedRect(50, 301, 495, 68, 6)
         .lineWidth(1)
         .strokeColor(BORDER)
         .stroke();
 
-    doc
-        .fillColor(DARK)
-        .fontSize(10)
-        .font("Helvetica-Bold")
-        .text("Mode :", 70, 342);
-
-    doc
-        .font("Helvetica")
-        .text(
-            getPaymentMethod(payment.method),
-            135,
-            342
-        );
-
-    let currentY = 362;
+    drawLabelValue(
+        doc,
+        "Mode :",
+        getPaymentMethod(payment.method),
+        68,
+        318,
+        60,
+        150
+    );
 
     if (payment.bank) {
-        doc
-            .font("Helvetica-Bold")
-            .text("Banque :", 70, currentY);
-
-        doc
-            .font("Helvetica")
-            .text(payment.bank, 135, currentY);
-
-        currentY += 20;
+        drawLabelValue(
+            doc,
+            "Banque :",
+            payment.bank,
+            300,
+            318,
+            60,
+            160
+        );
     }
 
     if (payment.chequeNumber) {
-        doc
-            .font("Helvetica-Bold")
-            .text("N° chèque :", 70, currentY);
-
-        doc
-            .font("Helvetica")
-            .text(payment.chequeNumber, 135, currentY);
-
-        currentY += 20;
+        drawLabelValue(
+            doc,
+            "N° chèque :",
+            payment.chequeNumber,
+            68,
+            343,
+            60,
+            150
+        );
     }
 
     if (payment.reference) {
-        doc
-            .font("Helvetica-Bold")
-            .text("Référence :", 300, 342);
-
-        doc
-            .font("Helvetica")
-            .text(payment.reference, 365, 342);
+        drawLabelValue(
+            doc,
+            "Référence :",
+            payment.reference,
+            300,
+            343,
+            65,
+            160
+        );
     }
 
     // ===================================================
-    // AMOUNT
+    // CURRENT PAYMENT
     // ===================================================
 
     doc
-        .roundedRect(50, 445, 495, 105, 8)
+        .roundedRect(50, 387, 495, 72, 8)
         .fillColor(ORANGE)
         .fill();
 
     doc
         .fillColor(WHITE)
-        .fontSize(11)
         .font("Helvetica-Bold")
-        .text("MONTANT REÇU", 70, 465);
-
-    doc
-        .fontSize(24)
-        .font("Helvetica-Bold")
+        .fontSize(8.5)
         .text(
-            formatMoney(payment.amount),
+            "MONTANT DE CE PAIEMENT",
             70,
-            487
+            401
         );
 
     doc
-        .fontSize(9)
+        .font("Helvetica-Bold")
+        .fontSize(22)
+        .text(
+            formatMoney(payment.amount),
+            70,
+            417
+        );
+
+    doc
         .font("Helvetica")
+        .fontSize(7.5)
         .text(
             payment.amountInWords || "",
-            70,
-            525,
+            285,
+            422,
             {
-                width: 450,
+                width: 235,
+                align: "right",
+            }
+        );
+
+    // ===================================================
+    // FINANCIAL SUMMARY
+    // ===================================================
+
+    drawSectionTitle(
+        doc,
+        "SITUATION DU COMPTE",
+        478
+    );
+
+    doc
+        .roundedRect(50, 499, 495, 91, 7)
+        .fillColor(LIGHT_GRAY)
+        .fill();
+
+    // Program price
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(8.5)
+        .text(
+            "Prix programme",
+            70,
+            515
+        );
+
+    doc
+        .fillColor(DARK)
+        .font("Helvetica-Bold")
+        .fontSize(9.5)
+        .text(
+            formatMoney(programPrice),
+            350,
+            513,
+            {
+                width: 165,
+                align: "right",
+            }
+        );
+
+    // Agreed price
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(8.5)
+        .text(
+            "Prix convenu",
+            70,
+            536
+        );
+
+    doc
+        .fillColor(DARK)
+        .font("Helvetica-Bold")
+        .fontSize(9.5)
+        .text(
+            formatMoney(agreedPrice),
+            350,
+            534,
+            {
+                width: 165,
+                align: "right",
+            }
+        );
+
+    // Total paid
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(8.5)
+        .text(
+            "Total payé",
+            70,
+            557
+        );
+
+    doc
+        .fillColor(GREEN)
+        .font("Helvetica-Bold")
+        .fontSize(9.5)
+        .text(
+            formatMoney(totalPaid),
+            350,
+            555,
+            {
+                width: 165,
+                align: "right",
+            }
+        );
+
+    // Remaining
+    doc
+        .fillColor(GRAY)
+        .font("Helvetica")
+        .fontSize(8.5)
+        .text(
+            "Reste à payer",
+            70,
+            578
+        );
+
+    doc
+        .fillColor(
+            remaining > 0 ? RED : GREEN
+        )
+        .font("Helvetica-Bold")
+        .fontSize(9.5)
+        .text(
+            formatMoney(remaining),
+            350,
+            576,
+            {
+                width: 165,
+                align: "right",
             }
         );
 
@@ -480,94 +721,114 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // NOTE
     // ===================================================
 
+    let signatureY = 650;
+
     if (payment.note) {
         doc
             .fillColor(DARK)
-            .fontSize(11)
             .font("Helvetica-Bold")
-            .text("Note :", 50, 580);
+            .fontSize(8.5)
+            .text(
+                "Note",
+                50,
+                610
+            );
 
         doc
+            .fillColor(GRAY)
             .font("Helvetica")
-            .fontSize(10)
-            .text(payment.note, 50, 600, {
-                width: 495,
-            });
+            .fontSize(7.5)
+            .text(
+                payment.note,
+                50,
+                626,
+                {
+                    width: 495,
+                    height: 25,
+                }
+            );
+
+        signatureY = 675;
     }
 
     // ===================================================
     // SIGNATURES
     // ===================================================
 
-    const signatureY = payment.note ? 670 : 600;
+    doc
+        .fillColor(DARK)
+        .font("Helvetica-Bold")
+        .fontSize(8)
+        .text(
+            "Signature du client",
+            70,
+            signatureY,
+            {
+                width: 170,
+                align: "center",
+            }
+        );
 
     doc
         .fillColor(DARK)
-        .fontSize(10)
         .font("Helvetica-Bold")
+        .fontSize(8)
         .text(
-            "Signature du payeur",
-            80,
-            signatureY
+            "Signature de l'agence",
+            335,
+            signatureY,
+            {
+                width: 170,
+                align: "center",
+            }
         );
 
-    doc.text(
-        "Signature de l'agence",
-        360,
-        signatureY
-    );
-
+    // Signature lines
     doc
-        .moveTo(60, signatureY + 35)
-        .lineTo(220, signatureY + 35)
-        .strokeColor(BORDER)
+        .moveTo(70, signatureY + 42)
+        .lineTo(240, signatureY + 42)
+        .strokeColor("#94A3B8")
+        .lineWidth(1)
         .stroke();
 
     doc
-        .moveTo(335, signatureY + 35)
-        .lineTo(495, signatureY + 35)
-        .strokeColor(BORDER)
+        .moveTo(335, signatureY + 42)
+        .lineTo(505, signatureY + 42)
+        .strokeColor("#94A3B8")
+        .lineWidth(1)
         .stroke();
 
     // ===================================================
     // FOOTER
     // ===================================================
 
+    const footerY = 775;
+
     doc
-        .moveTo(50, 760)
-        .lineTo(545, 760)
+        .moveTo(50, footerY)
+        .lineTo(545, footerY)
         .strokeColor(BORDER)
+        .lineWidth(1)
         .stroke();
 
     doc
-        .fillColor(BLUE)
-        .fontSize(10)
+        .fillColor(DARK_BLUE)
         .font("Helvetica-Bold")
+        .fontSize(8)
         .text(
             "TAKO TOURS",
             50,
-            775
+            footerY + 10
         );
 
     doc
         .fillColor(GRAY)
-        .fontSize(8)
         .font("Helvetica")
+        .fontSize(7)
         .text(
             "Merci pour votre confiance.",
             50,
-            792
-        );
-
-    doc
-        .text(
-            "Document généré électroniquement",
-            350,
-            792,
-            {
-                width: 195,
-                align: "right",
-            }
+            footerY + 24
         );
 
     // ===================================================
@@ -614,7 +875,8 @@ const generateReceiptPdf = async (receiptId, userId) => {
         entity: "Receipt",
         entityId: receipt._id,
         userId,
-        description: `تم إنشاء ملف PDF للوصول رقم ${receipt.receiptNumber}.`,
+        description:
+            `تم إنشاء ملف PDF للوصول رقم ${receipt.receiptNumber}.`,
         oldData: {
             pdfPath: oldPdfPath,
         },
