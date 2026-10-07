@@ -14,7 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalSuccess, swalError } from "../../utils/swal";
 
 import api from "../../api";
 
@@ -407,8 +407,8 @@ export default function CustomerTripRoomModal({
     }
 
     return `غرفة ${room.number}${room.type
-        ? ` — ${room.type}`
-        : ""
+      ? ` — ${room.type}`
+      : ""
       }`;
   };
 
@@ -521,29 +521,11 @@ export default function CustomerTripRoomModal({
       // SUCCESS
       // =================================================
 
-      await Swal.fire({
-        icon: "success",
-
-        title: "تم التغيير",
-
-        text: isDifferentTrip
+      await swalSuccess(
+        isDifferentTrip
           ? "تم نقل الحساب بالكامل وجميع المعتمرين إلى الرحلة والإقامة الجديدة بنجاح"
-          : "تم تغيير إقامة المعتمر بنجاح",
-
-        confirmButtonText:
-          "حسناً",
-
-        confirmButtonColor:
-          "#2563eb",
-
-        customClass: {
-          popup:
-            "rounded-3xl",
-
-          confirmButton:
-            "rounded-xl px-6 py-2.5",
-        },
-      });
+          : "تم تغيير إقامة المعتمر بنجاح"
+      );
 
       // =================================================
       // REFRESH PARENT DATA
@@ -560,14 +542,12 @@ export default function CustomerTripRoomModal({
         error?.response?.data || error
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text:
-          error?.response?.data?.error ||
-          error?.response?.data?.message ||
-          "حدث خطأ أثناء تغيير الرحلة أو الغرفة",
-      });
+      swalError(
+        "خطأ",
+        error?.response?.data?.error ||
+        error?.response?.data?.message ||
+        "حدث خطأ أثناء تغيير الرحلة أو الغرفة"
+      );
     } finally {
       setSaving(false);
     }

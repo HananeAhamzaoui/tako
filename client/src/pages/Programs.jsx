@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalConfirm } from "../utils/swal";
 
 import ProgramCard from "../components/programs/ProgramCard";
 import ProgramModal from "../components/programs/ProgramModal";
@@ -356,17 +356,10 @@ export default function Programs() {
       return;
     }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "حذف البرنامج؟",
-      text: `هل أنت متأكد من حذف "${program?.name || "هذا البرنامج"}"؟`,
-      showCancelButton: true,
-      confirmButtonText: "نعم، حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#6b7280",
-      reverseButtons: true,
-    });
+    const result = await swalConfirm(
+      "حذف البرنامج؟",
+      `هل أنت متأكد من حذف "${program?.name || "هذا البرنامج"}"؟`
+    );
 
     if (!result.isConfirmed) {
       return;

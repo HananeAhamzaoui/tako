@@ -2,6 +2,14 @@
 
 @import "tailwindcss";
 
+@theme {
+  --color-brand: #2e72a8;
+  --color-brand-dark: #245f8d;
+  --color-brand-hover: #286695;
+  --color-accent: #d17146;
+  --color-accent-soft: #f2a77e;
+}
+
 html,
 body,
 #root {
@@ -16,9 +24,14 @@ select {
 }
 
 .input {
-  @apply border border-gray-300 rounded px-3 py-2 w-full outline-none;
+  @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10;
 }
 
 .swal2-container {
   z-index: 99999 !important;
+}
+
+.swal2-popup {
+  font-family: "Readex Pro", sans-serif !important;
+  border-radius: 1.5rem !important;
 }

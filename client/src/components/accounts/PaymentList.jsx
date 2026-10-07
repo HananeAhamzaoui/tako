@@ -15,7 +15,12 @@ import {
   X,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import {
+  swalConfirm,
+  swalSuccess,
+  swalError,
+  swalInfo,
+} from "../../utils/swal";
 import api from "../../api";
 
 import PaymentModal from "./PaymentModal";
@@ -90,9 +95,9 @@ const getReceiptId = (payment) => {
 const getTotalAgreedPrice = (account) =>
   Number(
     account?.totalAgreedPrice ??
-      account?.agreedPrice ??
-      account?.totalPrice ??
-      0,
+    account?.agreedPrice ??
+    account?.totalPrice ??
+    0,
   );
 
 // =====================================================
@@ -172,12 +177,15 @@ export default function PaymentList({ account }) {
 
       setPayments(data);
     } catch (err) {
-      console.error("Failed to load payments:", err);
-
       setPayments([]);
-      setError(
-        err?.response?.data?.message || "Impossible de charger les paiements.",
-      );
+
+      const message =
+        err?.response?.data?.message ||
+        "تعذر تحميل الدفعات.";
+
+      setError(message);
+
+      await swalError("تعذر تحميل الدفعات", message);
     } finally {
       setLoading(false);
     }
@@ -209,43 +217,25 @@ export default function PaymentList({ account }) {
   const deletePayment = async (payment) => {
     if (!payment?._id || !canDeletePayments) return;
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "Supprimer le paiement ?",
-      text: "Cette opération est définitive.",
-      showCancelButton: true,
-      confirmButtonText: "Supprimer",
-      cancelButtonText: "Annuler",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
-      reverseButtons: true,
-    });
+    const result = await swalConfirm(
+      "حذف الدفعة؟",
+      "لا يمكن التراجع عن هذه العملية.",
+    );
 
     if (!result.isConfirmed) return;
 
     try {
       await api.delete(`/payments/${payment._id}`);
 
-      await Swal.fire({
-        icon: "success",
-        title: "Paiement supprimé",
-        timer: 1300,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تم حذف الدفعة");
 
       await loadPayments();
     } catch (err) {
-      console.error("Delete payment error:", err);
-
-      await Swal.fire({
-        icon: "error",
-        title: "Erreur",
-        text:
-          err?.response?.data?.message ||
-          "Impossible de supprimer le paiement.",
-        confirmButtonText: "OK",
-        confirmButtonColor: "#0f172a",
-      });
+      await swalError(
+        "تعذر حذف الدفعة",
+        err?.response?.data?.message ||
+        "تعذر حذف الدفعة.",
+      );
     }
   };
 
@@ -299,13 +289,10 @@ export default function PaymentList({ account }) {
     const receiptId = getReceiptId(payment);
 
     if (!receiptId) {
-      await Swal.fire({
-        icon: "info",
-        title: "Aucun reçu",
-        text: "Ce paiement ne possède pas encore de reçu.",
-        confirmButtonText: "OK",
-        confirmButtonColor: "#0f172a",
-      });
+      await swalInfo(
+        "لا يوجد وصل",
+        "هذا الدفع لا يحتوي على وصل بعد.",
+      );
 
       return;
     }
@@ -329,15 +316,11 @@ export default function PaymentList({ account }) {
         URL.revokeObjectURL(url);
       }, 60000);
     } catch (err) {
-      console.error("Receipt error:", err);
-
-      await Swal.fire({
-        icon: "error",
-        title: "Erreur",
-        text: "Impossible d'ouvrir le reçu.",
-        confirmButtonText: "OK",
-        confirmButtonColor: "#0f172a",
-      });
+      await swalError(
+        "تعذر فتح الوصل",
+        err?.response?.data?.message ||
+        "تعذر فتح الوصل.",
+      );
     } finally {
       setReceiptLoading(null);
     }
@@ -380,7 +363,9 @@ export default function PaymentList({ account }) {
               </div>
 
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Paiements</h2>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Paiements
+                </h2>
 
                 <p className="mt-0.5 text-xs text-slate-400">
                   {payments.length} paiement(s)
@@ -508,7 +493,10 @@ export default function PaymentList({ account }) {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <CalendarDays size={14} className="text-slate-400" />
+                          <CalendarDays
+                            size={14}
+                            className="text-slate-400"
+                          />
 
                           {formatDate(payment.paymentDate)}
                         </div>
@@ -530,7 +518,9 @@ export default function PaymentList({ account }) {
 
                       <td className="px-5 py-4">
                         <span className="text-sm text-slate-600">
-                          {payment.reference || payment.chequeNumber || "—"}
+                          {payment.reference ||
+                            payment.chequeNumber ||
+                            "—"}
                         </span>
                       </td>
 
@@ -544,17 +534,25 @@ export default function PaymentList({ account }) {
                         <div className="flex items-center gap-1.5">
                           {canReadReceipts && (
                             <SmallAction
-                              title={receiptId ? "Voir le reçu" : "Aucun reçu"}
+                              title={
+                                receiptId
+                                  ? "Voir le reçu"
+                                  : "Aucun reçu"
+                              }
                               icon={
                                 receiptLoading === payment._id ? (
-                                  <Loader2 size={14} className="animate-spin" />
+                                  <Loader2
+                                    size={14}
+                                    className="animate-spin"
+                                  />
                                 ) : (
                                   <ReceiptText size={14} />
                                 )
                               }
                               onClick={() => openReceipt(payment)}
                               disabled={
-                                !receiptId || receiptLoading === payment._id
+                                !receiptId ||
+                                receiptLoading === payment._id
                               }
                             />
                           )}
@@ -616,9 +614,8 @@ function PaymentSummary({ icon, label, value, warning = false }) {
       </div>
 
       <p
-        className={`mt-2 text-sm font-bold ${
-          warning ? "text-rose-600" : "text-slate-800"
-        }`}
+        className={`mt-2 text-sm font-bold ${warning ? "text-rose-600" : "text-slate-800"
+          }`}
       >
         {value}
       </p>
@@ -647,10 +644,9 @@ function SmallAction({
       className={`
         flex h-8 w-8 items-center justify-center rounded-lg border
         transition disabled:cursor-not-allowed disabled:opacity-40
-        ${
-          danger
-            ? "border-red-100 bg-white text-red-500 hover:bg-red-50"
-            : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+        ${danger
+          ? "border-red-100 bg-white text-red-500 hover:bg-red-50"
+          : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
         }
       `}
     >

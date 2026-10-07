@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Swal from "sweetalert2";
+
+import {
+  swalSuccess,
+  swalError,
+  swalWarning,
+} from "../../utils/swal";
 
 import api from "../../api";
 
@@ -215,7 +220,8 @@ export default function AccountModal({
     }
 
     if (!form.phone.trim()) {
-      alert(
+      await swalWarning(
+        "رقم الهاتف مطلوب",
         "المرجو إدخال رقم الهاتف",
       );
 
@@ -256,12 +262,7 @@ export default function AccountModal({
         data,
       );
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم تحديث الحساب",
-        timer: 1200,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تم تحديث الحساب");
 
       refresh?.();
       close?.();
@@ -271,7 +272,8 @@ export default function AccountModal({
         error,
       );
 
-      alert(
+      await swalError(
+        "حدث خطأ",
         error.response?.data
           ?.message ||
         "حدث خطأ أثناء تحديث الحساب",

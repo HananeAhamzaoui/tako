@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Swal from "sweetalert2";
+import { swalWarning } from "../../utils/swal";
 
 import {
   CheckCircle2,
@@ -129,7 +129,7 @@ export default function ProgramModal({
   // IMAGE CHANGE
   // =====================================================
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
 
     if (!file) {
@@ -143,13 +143,10 @@ export default function ProgramModal({
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      Swal.fire({
-        icon: "warning",
-        title: "نوع الصورة غير صالح",
-        text: "يسمح فقط بصور JPG و PNG و WEBP",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#D4A017",
-      });
+      await swalWarning(
+        "نوع الصورة غير صالح",
+        "يسمح فقط بصور JPG و PNG و WEBP"
+      );
 
       e.target.value = "";
 
@@ -159,13 +156,10 @@ export default function ProgramModal({
     const maxSize = 20 * 1024 * 1024;
 
     if (file.size > maxSize) {
-      Swal.fire({
-        icon: "warning",
-        title: "حجم الصورة كبير",
-        text: "حجم الصورة يجب ألا يتجاوز 20 ميغابايت",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#D4A017",
-      });
+      await swalWarning(
+        "حجم الصورة كبير",
+        "حجم الصورة يجب ألا يتجاوز 20 ميغابايت"
+      );
 
       e.target.value = "";
 
@@ -260,7 +254,7 @@ export default function ProgramModal({
               {program ? (
                 <CheckCircle2 size={20} />
               ) : (
-                  <Plus size={21} />
+                <Plus size={21} />
               )}
             </div>
 

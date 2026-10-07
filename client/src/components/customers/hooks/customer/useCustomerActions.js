@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import Swal from "sweetalert2";
+import { swalConfirm, swalError,swalSuccess } from "../../../../utils/swal";
 
 import { getCustomerRequest, deleteCustomerRequest } from "./customerRequests";
 
@@ -102,22 +102,10 @@ export default function useCustomerActions(tripId, setSelectedCustomerIds) {
       return;
     }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "حذف المعتمر؟",
-      text: "سيتم حذف هذا المعتمر نهائياً. هذا الإجراء لا يمكن التراجع عنه.",
-      showCancelButton: true,
-      confirmButtonText: "نعم، حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#64748b",
-      reverseButtons: true,
-      customClass: {
-        popup: "rounded-3xl",
-        confirmButton: "rounded-xl px-6 py-2.5",
-        cancelButton: "rounded-xl px-6 py-2.5",
-      },
-    });
+    const result = await swalConfirm(
+      "حذف المعتمر؟",
+      "سيتم حذف هذا المعتمر نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -148,37 +136,18 @@ export default function useCustomerActions(tripId, setSelectedCustomerIds) {
 
       await refreshCustomers();
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم حذف المعتمر",
-        text: "تم حذف المعتمر بنجاح.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563eb",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalSuccess("تم حذف المعتمر بنجاح");
     } catch (error) {
-      console.error("DELETE CUSTOMER ERROR:", error);
 
       const responseData = error?.response?.data;
 
-      await Swal.fire({
-        icon: "error",
-        title: "تعذر حذف المعتمر",
-        text:
-          responseData?.message ||
-          responseData?.error ||
-          error?.message ||
-          "حدث خطأ أثناء حذف المعتمر.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#ef4444",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalError(
+        "تعذر حذف المعتمر",
+        responseData?.message ||
+        responseData?.error ||
+        error?.message ||
+        "حدث خطأ أثناء حذف المعتمر."
+      );
     }
   };
 

@@ -14,7 +14,12 @@ import {
   Check,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import {
+  swalConfirm,
+  swalError,
+  swalSuccess,
+  swalWarning,
+} from "../../utils/swal";
 
 import api from "../../api";
 
@@ -93,21 +98,13 @@ export default function ReservationCard({
 
       setTripCustomers(data);
     } catch (error) {
-      console.error(
-        "GET TRIP CUSTOMERS ERROR:",
-        error.response?.data || error.message
-      );
-
       setTripCustomers([]);
 
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text:
-          error.response?.data?.message ||
-          "Could not load trip customers",
-        confirmButtonText: "OK",
-      });
+      await swalError(
+        "تعذر تحميل عملاء الرحلة",
+        error.response?.data?.message ||
+        "تعذر تحميل عملاء الرحلة",
+      );
     } finally {
       setLoadingCustomers(false);
     }
@@ -190,7 +187,7 @@ export default function ReservationCard({
       return frenchName;
     }
 
-    return "مسافر بدون اسم";
+    return "معتمر بدون اسم";
   };
 
   // =====================================================
@@ -240,21 +237,6 @@ export default function ReservationCard({
     }
 
     // ---------------------------------------------------
-    // CHECK CAPACITY
-    // ---------------------------------------------------
-
-    if (isFull) {
-      Swal.fire({
-        icon: "warning",
-        title: "الحجز ممتلئ",
-        text: `لا يمكن إضافة أكثر من ${capacity} مسافرين`,
-        confirmButtonText: "حسنًا",
-      });
-
-      return;
-    }
-
-    // ---------------------------------------------------
     // ALREADY IN THIS RESERVATION
     // ---------------------------------------------------
 
@@ -272,14 +254,12 @@ export default function ReservationCard({
     if (
       customerReservationId &&
       String(customerReservationId) !==
-        String(reservationId)
+      String(reservationId)
     ) {
-      Swal.fire({
-        icon: "warning",
-        title: "المسافر محجوز",
-        text: "هذا المسافر مرتبط بحجز آخر بالفعل",
-        confirmButtonText: "حسنًا",
-      });
+      await swalWarning(
+        "المعتمر محجوز",
+        "هذا المعتمر مرتبط بحجز آخر بالفعل"
+      );
 
       return;
     }
@@ -298,15 +278,9 @@ export default function ReservationCard({
         }
       );
 
-      await Swal.fire({
-        icon: "success",
-        title: "تمت الإضافة",
-        text: `تمت إضافة ${getCustomerName(
-          customer
-        )} إلى الحجز`,
-        timer: 1200,
-        showConfirmButton: false,
-      });
+      await swalSuccess(
+        `تمت إضافة ${getCustomerName(customer)} إلى الحجز`
+      );
 
       // Refresh reservations in parent
       if (refresh) {
@@ -321,14 +295,11 @@ export default function ReservationCard({
         error.response?.data || error.message
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر إضافة المسافر",
-        text:
-          error.response?.data?.message ||
-          "حدث خطأ أثناء إضافة المسافر",
-        confirmButtonText: "حسنًا",
-      });
+      await swalError(
+        "تعذر إضافة المعتمر",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء إضافة المعتمر"
+      );
     } finally {
       setAddingCustomerId(null);
     }
@@ -344,17 +315,12 @@ export default function ReservationCard({
       return;
     }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "إزالة المسافر؟",
-      text: `هل تريد إزالة ${getCustomerName(
+    const result = await swalConfirm(
+      "إزالة المعتمر",
+      `هل تريد إزالة ${getCustomerName(
         customer
-      )} من هذا الحجز؟`,
-      showCancelButton: true,
-      confirmButtonText: "نعم، إزالة",
-      cancelButtonText: "إلغاء",
-      reverseButtons: true,
-    });
+      )} من هذا الحجز؟`
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -367,12 +333,7 @@ export default function ReservationCard({
         `/reservations/${reservationId}/customers/${customer._id}`
       );
 
-      await Swal.fire({
-        icon: "success",
-        title: "تمت الإزالة",
-        timer: 1000,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تمت الإزالة");
 
       // Refresh parent reservations
       if (refresh) {
@@ -387,14 +348,11 @@ export default function ReservationCard({
         error.response?.data || error.message
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر إزالة المسافر",
-        text:
-          error.response?.data?.message ||
-          "حدث خطأ أثناء إزالة المسافر",
-        confirmButtonText: "حسنًا",
-      });
+      await swalError(
+        "تعذر إزالة المعتمر",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء إزالة المعتمر"
+      );
     } finally {
       setRemovingCustomerId(null);
     }
@@ -550,7 +508,7 @@ export default function ReservationCard({
 
           <InfoItem
             label="السعة"
-            value={`${capacity} مسافرين`}
+            value={`${capacity} معتمرين`}
           />
         </div>
 
@@ -593,15 +551,13 @@ export default function ReservationCard({
                 transition-all
               "
               style={{
-                width: `${
-                  capacity > 0
+                width: `${capacity > 0
                     ? Math.min(
-                        (occupancy / capacity) *
-                          100,
-                        100
-                      )
+                      (occupancy / capacity) * 100,
+                      100
+                    )
                     : 0
-                }%`,
+                  }%`,
               }}
             />
           </div>
@@ -620,7 +576,7 @@ export default function ReservationCard({
         <div className="mb-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-sm font-bold text-gray-800">
-              المسافرون
+              المعتمرون
             </span>
 
             <span
@@ -686,6 +642,7 @@ export default function ReservationCard({
                     </div>
 
                     {/* REMOVE CUSTOMER */}
+
                     {onEdit && (
                       <button
                         type="button"
@@ -712,7 +669,7 @@ export default function ReservationCard({
                         title="إزالة من الحجز"
                       >
                         {removingCustomerId ===
-                        customer._id ? (
+                          customer._id ? (
                           <Loader2
                             size={15}
                             className="animate-spin"
@@ -749,7 +706,7 @@ export default function ReservationCard({
               />
 
               <p className="text-xs text-gray-400">
-                لا يوجد مسافرون في هذا الحجز
+                لا يوجد معتمرون في هذا الحجز
               </p>
             </div>
           )}
@@ -765,7 +722,6 @@ export default function ReservationCard({
             onClick={() =>
               setShowCustomers(true)
             }
-            disabled={isFull}
             className="
               mb-3
               flex w-full
@@ -781,15 +737,11 @@ export default function ReservationCard({
               transition
               hover:border-gray-300
               hover:bg-gray-50
-              disabled:cursor-not-allowed
-              disabled:opacity-50
             "
           >
             <UserPlus size={17} />
 
-            {isFull
-              ? "الحجز ممتلئ"
-              : "إضافة مسافر"}
+            إضافة معتمر
           </button>
         )}
 
@@ -866,11 +818,11 @@ export default function ReservationCard({
             >
               <div>
                 <h2 className="text-lg font-bold text-gray-900">
-                  إضافة مسافر
+                  إضافة معتمر
                 </h2>
 
                 <p className="mt-1 text-xs text-gray-500">
-                  مسافرو الرحلة الحالية
+                  معتمرو الرحلة الحالية
                 </p>
               </div>
 
@@ -922,7 +874,7 @@ export default function ReservationCard({
                       event.target.value
                     )
                   }
-                  placeholder="ابحث عن اسم المسافر..."
+                  placeholder="ابحث عن اسم المعتمر..."
                   className="
                     w-full
                     rounded-xl
@@ -971,7 +923,7 @@ export default function ReservationCard({
                   />
 
                   <p className="mt-3 text-sm text-gray-500">
-                    جاري تحميل المسافرين...
+                    جاري تحميل المعتمرين...
                   </p>
                 </div>
               ) : filteredCustomers.length ===
@@ -993,7 +945,7 @@ export default function ReservationCard({
                       text-gray-600
                     "
                   >
-                    لا يوجد مسافرون
+                    لا يوجد معتمرون
                   </p>
 
                   <p className="mt-1 text-xs text-gray-400">
@@ -1012,7 +964,7 @@ export default function ReservationCard({
                       const isAssignedToThis =
                         String(
                           assignedReservationId ||
-                            ""
+                          ""
                         ) ===
                         String(
                           reservationId || ""
@@ -1044,12 +996,11 @@ export default function ReservationCard({
                             p-3
                             transition
 
-                            ${
-                              isAssignedElsewhere
-                                ? "border-gray-100 bg-gray-50 opacity-70"
-                                : isAssignedToThis
-                                  ? "border-green-200 bg-green-50/50"
-                                  : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm"
+                            ${isAssignedElsewhere
+                              ? "border-gray-100 bg-gray-50 opacity-70"
+                              : isAssignedToThis
+                                ? "border-green-200 bg-green-50/50"
+                                : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm"
                             }
                           `}
                         >
@@ -1082,10 +1033,9 @@ export default function ReservationCard({
                                   justify-center
                                   rounded-xl
 
-                                  ${
-                                    isAssignedToThis
-                                      ? "bg-green-100 text-green-600"
-                                      : "bg-gray-100 text-gray-600"
+                                  ${isAssignedToThis
+                                    ? "bg-green-100 text-green-600"
+                                    : "bg-gray-100 text-gray-600"
                                   }
                                 `}
                               >
@@ -1115,7 +1065,7 @@ export default function ReservationCard({
                                 {/* FRENCH NAME */}
 
                                 {customer.frFirstName ||
-                                customer.frLastName ? (
+                                  customer.frLastName ? (
                                   <p
                                     className="
                                       mt-1
@@ -1178,6 +1128,7 @@ export default function ReservationCard({
                                 </span>
 
                                 {/* REMOVE FROM MODAL */}
+
                                 {onEdit && (
                                   <button
                                     type="button"
@@ -1231,6 +1182,7 @@ export default function ReservationCard({
                               </span>
                             ) : (
                               /* ADD CUSTOMER */
+
                               onEdit && (
                                 <button
                                   type="button"
@@ -1239,10 +1191,7 @@ export default function ReservationCard({
                                       customer
                                     )
                                   }
-                                  disabled={
-                                    isAdding ||
-                                    isFull
-                                  }
+                                  disabled={isAdding}
                                   className="
                                     flex
                                     shrink-0

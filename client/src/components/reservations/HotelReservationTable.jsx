@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  Building2,
   MapPin,
   Plus,
   ChevronDown,
@@ -21,730 +20,343 @@ import {
   CircleAlert,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalConfirm, swalError } from "../../utils/swal";
 
 import api from "../../api";
+
+// =====================================================
+// BRAND COLORS
+// =====================================================
+
+const ORANGE = "#D17146";
+const BLUE = "#2E72A8";
 
 // =====================================================
 // PERMISSIONS
 // =====================================================
 
-const user = (() => {
+const getCurrentPermissions = () => {
   try {
-    return JSON.parse(localStorage.getItem("user") || "null");
-  } catch {
-    return null;
-  }
-})();
+    const user = JSON.parse(
+      localStorage.getItem("user") || "null",
+    );
 
-const permissions = Array.isArray(user?.permissions)
-  ? user.permissions
-  : Array.isArray(user?.role?.permissions)
-    ? user.role.permissions
-    : [];
+    return Array.isArray(user?.permissions)
+      ? user.permissions
+      : Array.isArray(user?.role?.permissions)
+        ? user.role.permissions
+        : [];
+  } catch {
+    return [];
+  }
+};
+
+const permissions = getCurrentPermissions();
 
 const hasPermission = (key) =>
   permissions.some((item) =>
-    typeof item === "string" ? item === key : item?.key === key,
+    typeof item === "string"
+      ? item === key
+      : item?.key === key,
   );
 
-const canCreateReservations = hasPermission("reservations.create");
-const canUpdateReservations = hasPermission("reservations.update");
-const canDeleteReservations = hasPermission("reservations.delete");
-
-// =====================================================
-// HOTEL COLORS
-// =====================================================
-
-const HOTEL_COLORS = [
-  {
-    name: "blue",
-
-    container: "bg-blue-50/40 dark:bg-blue-950/10",
-
-    header: "bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500",
-
-    icon: "bg-blue-600 text-white",
-
-    iconSoft:
-      "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-
-    badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-
-    text: "text-blue-600 dark:text-blue-400",
-
-    border: "border-blue-200 dark:border-blue-900/50",
-
-    borderStrong: "border-blue-400 dark:border-blue-700",
-
-    row: "hover:bg-blue-50/70 dark:hover:bg-blue-950/20",
-
-    expanded: "bg-blue-50/50 dark:bg-blue-950/10",
-
-    progressTrack: "bg-blue-100 dark:bg-blue-950/50",
-
-    progress: "bg-gradient-to-r from-blue-500 to-cyan-500",
-
-    button: "bg-blue-600 hover:bg-blue-700 text-white",
-
-    buttonSoft:
-      "bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:hover:bg-blue-900/40 dark:text-blue-300",
-
-    input: "focus:border-blue-400 focus:ring-blue-500/20",
-
-    shadow: "shadow-blue-100/60 dark:shadow-blue-950/30",
-  },
-
-  {
-    name: "green",
-
-    container: "bg-emerald-50/40 dark:bg-emerald-950/10",
-
-    header: "bg-gradient-to-r from-emerald-600 via-green-500 to-teal-500",
-
-    icon: "bg-emerald-600 text-white",
-
-    iconSoft:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-
-    badge:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-
-    text: "text-emerald-600 dark:text-emerald-400",
-
-    border: "border-emerald-200 dark:border-emerald-900/50",
-
-    borderStrong: "border-emerald-400 dark:border-emerald-700",
-
-    row: "hover:bg-emerald-50/70 dark:hover:bg-emerald-950/20",
-
-    expanded: "bg-emerald-50/50 dark:bg-emerald-950/10",
-
-    progressTrack: "bg-emerald-100 dark:bg-emerald-950/50",
-
-    progress: "bg-gradient-to-r from-emerald-500 to-teal-500",
-
-    button: "bg-emerald-600 hover:bg-emerald-700 text-white",
-
-    buttonSoft:
-      "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40 dark:text-emerald-300",
-
-    input: "focus:border-emerald-400 focus:ring-emerald-500/20",
-
-    shadow: "shadow-emerald-100/60 dark:shadow-emerald-950/30",
-  },
-
-  {
-    name: "violet",
-
-    container: "bg-violet-50/40 dark:bg-violet-950/10",
-
-    header: "bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500",
-
-    icon: "bg-violet-600 text-white",
-
-    iconSoft:
-      "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-
-    badge:
-      "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-
-    text: "text-violet-600 dark:text-violet-400",
-
-    border: "border-violet-200 dark:border-violet-900/50",
-
-    borderStrong: "border-violet-400 dark:border-violet-700",
-
-    row: "hover:bg-violet-50/70 dark:hover:bg-violet-950/20",
-
-    expanded: "bg-violet-50/50 dark:bg-violet-950/10",
-
-    progressTrack: "bg-violet-100 dark:bg-violet-950/50",
-
-    progress: "bg-gradient-to-r from-violet-500 to-fuchsia-500",
-
-    button: "bg-violet-600 hover:bg-violet-700 text-white",
-
-    buttonSoft:
-      "bg-violet-50 hover:bg-violet-100 text-violet-700 dark:bg-violet-950/30 dark:hover:bg-violet-900/40 dark:text-violet-300",
-
-    input: "focus:border-violet-400 focus:ring-violet-500/20",
-
-    shadow: "shadow-violet-100/60 dark:shadow-violet-950/30",
-  },
-
-  {
-    name: "orange",
-
-    container: "bg-orange-50/40 dark:bg-orange-950/10",
-
-    header: "bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500",
-
-    icon: "bg-orange-600 text-white",
-
-    iconSoft:
-      "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
-
-    badge:
-      "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
-
-    text: "text-orange-600 dark:text-orange-400",
-
-    border: "border-orange-200 dark:border-orange-900/50",
-
-    borderStrong: "border-orange-400 dark:border-orange-700",
-
-    row: "hover:bg-orange-50/70 dark:hover:bg-orange-950/20",
-
-    expanded: "bg-orange-50/50 dark:bg-orange-950/10",
-
-    progressTrack: "bg-orange-100 dark:bg-orange-950/50",
-
-    progress: "bg-gradient-to-r from-orange-500 to-amber-500",
-
-    button: "bg-orange-600 hover:bg-orange-700 text-white",
-
-    buttonSoft:
-      "bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/30 dark:hover:bg-orange-900/40 dark:text-orange-300",
-
-    input: "focus:border-orange-400 focus:ring-orange-500/20",
-
-    shadow: "shadow-orange-100/60 dark:shadow-orange-950/30",
-  },
-
-  {
-    name: "rose",
-
-    container: "bg-rose-50/40 dark:bg-rose-950/10",
-
-    header: "bg-gradient-to-r from-rose-600 via-pink-500 to-fuchsia-500",
-
-    icon: "bg-rose-600 text-white",
-
-    iconSoft:
-      "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-
-    badge: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-
-    text: "text-rose-600 dark:text-rose-400",
-
-    border: "border-rose-200 dark:border-rose-900/50",
-
-    borderStrong: "border-rose-400 dark:border-rose-700",
-
-    row: "hover:bg-rose-50/70 dark:hover:bg-rose-950/20",
-
-    expanded: "bg-rose-50/50 dark:bg-rose-950/10",
-
-    progressTrack: "bg-rose-100 dark:bg-rose-950/50",
-
-    progress: "bg-gradient-to-r from-rose-500 to-pink-500",
-
-    button: "bg-rose-600 hover:bg-rose-700 text-white",
-
-    buttonSoft:
-      "bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/30 dark:hover:bg-rose-900/40 dark:text-rose-300",
-
-    input: "focus:border-rose-400 focus:ring-rose-500/20",
-
-    shadow: "shadow-rose-100/60 dark:shadow-rose-950/30",
-  },
-
-  {
-    name: "amber",
-
-    container: "bg-amber-50/40 dark:bg-amber-950/10",
-
-    header: "bg-gradient-to-r from-amber-600 via-yellow-500 to-orange-500",
-
-    icon: "bg-amber-600 text-white",
-
-    iconSoft:
-      "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-
-    badge:
-      "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-
-    text: "text-amber-600 dark:text-amber-400",
-
-    border: "border-amber-200 dark:border-amber-900/50",
-
-    borderStrong: "border-amber-400 dark:border-amber-700",
-
-    row: "hover:bg-amber-50/70 dark:hover:bg-amber-950/20",
-
-    expanded: "bg-amber-50/50 dark:bg-amber-950/10",
-
-    progressTrack: "bg-amber-100 dark:bg-amber-950/50",
-
-    progress: "bg-gradient-to-r from-amber-500 to-orange-500",
-
-    button: "bg-amber-600 hover:bg-amber-700 text-white",
-
-    buttonSoft:
-      "bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:hover:bg-amber-900/40 dark:text-amber-300",
-
-    input: "focus:border-amber-400 focus:ring-amber-500/20",
-
-    shadow: "shadow-amber-100/60 dark:shadow-amber-950/30",
-  },
-
-  {
-    name: "cyan",
-
-    container: "bg-cyan-50/40 dark:bg-cyan-950/10",
-
-    header: "bg-gradient-to-r from-cyan-600 via-sky-500 to-blue-500",
-
-    icon: "bg-cyan-600 text-white",
-
-    iconSoft:
-      "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
-
-    badge: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
-
-    text: "text-cyan-600 dark:text-cyan-400",
-
-    border: "border-cyan-200 dark:border-cyan-900/50",
-
-    borderStrong: "border-cyan-400 dark:border-cyan-700",
-
-    row: "hover:bg-cyan-50/70 dark:hover:bg-cyan-950/20",
-
-    expanded: "bg-cyan-50/50 dark:bg-cyan-950/10",
-
-    progressTrack: "bg-cyan-100 dark:bg-cyan-950/50",
-
-    progress: "bg-gradient-to-r from-cyan-500 to-blue-500",
-
-    button: "bg-cyan-600 hover:bg-cyan-700 text-white",
-
-    buttonSoft:
-      "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 dark:bg-cyan-950/30 dark:hover:bg-cyan-900/40 dark:text-cyan-300",
-
-    input: "focus:border-cyan-400 focus:ring-cyan-500/20",
-
-    shadow: "shadow-cyan-100/60 dark:shadow-cyan-950/30",
-  },
-
-  {
-    name: "indigo",
-
-    container: "bg-indigo-50/40 dark:bg-indigo-950/10",
-
-    header: "bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-500",
-
-    icon: "bg-indigo-600 text-white",
-
-    iconSoft:
-      "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
-
-    badge:
-      "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
-
-    text: "text-indigo-600 dark:text-indigo-400",
-
-    border: "border-indigo-200 dark:border-indigo-900/50",
-
-    borderStrong: "border-indigo-400 dark:border-indigo-700",
-
-    row: "hover:bg-indigo-50/70 dark:hover:bg-indigo-950/20",
-
-    expanded: "bg-indigo-50/50 dark:bg-indigo-950/10",
-
-    progressTrack: "bg-indigo-100 dark:bg-indigo-950/50",
-
-    progress: "bg-gradient-to-r from-indigo-500 to-violet-500",
-
-    button: "bg-indigo-600 hover:bg-indigo-700 text-white",
-
-    buttonSoft:
-      "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/30 dark:hover:bg-indigo-900/40 dark:text-indigo-300",
-
-    input: "focus:border-indigo-400 focus:ring-indigo-500/20",
-
-    shadow: "shadow-indigo-100/60 dark:shadow-indigo-950/30",
-  },
-];
+const canCreateReservations = hasPermission(
+  "reservations.create",
+);
+
+const canUpdateReservations = hasPermission(
+  "reservations.update",
+);
+
+const canDeleteReservations = hasPermission(
+  "reservations.delete",
+);
 
 // =====================================================
 // HELPERS
 // =====================================================
 
-function getHotelColor(hotel) {
-  const value = hotel?._id || hotel?.id || hotel?.name || "hotel";
+const getHotelFromData = (hotelData) =>
+  hotelData?.hotel || hotelData || null;
 
-  let hash = 0;
+const getHotelId = (hotel) =>
+  hotel?._id || hotel?.id || null;
 
-  for (let i = 0; i < value.length; i++) {
-    hash = value.charCodeAt(i) + ((hash << 5) - hash);
+const getReservationHotelId = (reservation) =>
+  reservation?.hotel?._id ||
+  reservation?.hotelId?._id ||
+  reservation?.hotelId ||
+  null;
+
+const getCustomerName = (customer) => {
+  const arabicName = [
+    customer?.arFirstName,
+    customer?.arLastName,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  if (arabicName) {
+    return arabicName;
   }
 
-  const index = Math.abs(hash) % HOTEL_COLORS.length;
+  const firstArabic = [
+    customer?.firstNameAr,
+    customer?.lastNameAr,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
 
-  return HOTEL_COLORS[index];
-}
-
-function getCustomerName(customer) {
-  const arabic = `${customer?.arFirstName || ""} ${
-    customer?.arLastName || ""
-  }`.trim();
-
-  const french = `${customer?.frFirstName || ""} ${
-    customer?.frLastName || ""
-  }`.trim();
-
-  return arabic || french || "مسافر بدون اسم";
-}
-
-function getReservationId(customer) {
-  if (!customer?.reservationId) return null;
-
-  if (typeof customer.reservationId === "string") {
-    return customer.reservationId;
+  if (firstArabic) {
+    return firstArabic;
   }
 
-  return customer.reservationId?._id || customer.reservationId?.id || null;
-}
+  const frenchName = [
+    customer?.frFirstName,
+    customer?.frLastName,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  if (frenchName) {
+    return frenchName;
+  }
+
+  const normalName = [
+    customer?.firstName,
+    customer?.lastName,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return normalName || "معتمر بدون اسم";
+};
+
+const getReservationId = (customer) => {
+  if (!customer?.reservationId) {
+    return null;
+  }
+
+  if (
+    typeof customer.reservationId ===
+    "object"
+  ) {
+    return (
+      customer.reservationId._id ||
+      null
+    );
+  }
+
+  return customer.reservationId;
+};
 
 // =====================================================
-// MAIN HOTEL RESERVATION TABLE
+// COMPONENT
 // =====================================================
 
 export default function HotelReservationTable({
   hotelData,
   reservations = [],
   isLoading = false,
+  isOpen = true,
+  onToggle,
   onRefresh,
   onAddReservation,
   onEditReservation,
   onDeleteReservation,
+  onReservationCustomersChange,
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const hotel = getHotelFromData(hotelData);
 
-  const [expandedReservations, setExpandedReservations] = useState({});
+  const hotelId = getHotelId(hotel);
 
-  const hotel = hotelData?.hotel || hotelData;
+  const hotelName =
+    hotel?.name || "فندق بدون اسم";
 
-  const hotelColor = useMemo(() => getHotelColor(hotel), [hotel]);
+  const city =
+    hotel?.city || "المدينة غير محددة";
 
-  const hotelId = hotel?._id || hotel?.id || hotelData?.hotelId || null;
-
-  const hotelName = hotel?.name || hotelData?.name || "فندق بدون اسم";
-
-  const hotelCity = hotel?.city || hotelData?.city || "—";
-
-  // ---------------------------------------------------
-  // RESERVATIONS OF THIS HOTEL
-  // ---------------------------------------------------
+  // =====================================================
+  // RESERVATIONS FOR THIS HOTEL
+  // =====================================================
 
   const hotelReservations = useMemo(() => {
-    if (!Array.isArray(reservations)) return [];
+    if (!hotelId) {
+      return reservations;
+    }
 
-    return reservations.filter((reservation) => {
-      const reservationHotelId =
-        reservation?.hotel?._id ||
-        reservation?.hotel?.id ||
-        reservation?.hotelId?._id ||
-        reservation?.hotelId ||
-        null;
-
-      return String(reservationHotelId) === String(hotelId);
-    });
+    return reservations.filter(
+      (reservation) =>
+        String(
+          getReservationHotelId(
+            reservation,
+          ),
+        ) === String(hotelId),
+    );
   }, [reservations, hotelId]);
 
-  // ---------------------------------------------------
-  // TOTAL CAPACITY / OCCUPANCY
-  // ---------------------------------------------------
+  // =====================================================
+  // STATS
+  // =====================================================
 
-  const totalCapacity = useMemo(() => {
-    return hotelReservations.reduce(
+  const totalCapacity =
+    hotelReservations.reduce(
       (sum, reservation) =>
         sum +
         Number(
-          reservation?.room?.capacity || reservation?.capacity || 0,
+          reservation?.room?.capacity ??
+          reservation?.capacity ??
+          0,
         ),
       0,
     );
-  }, [hotelReservations]);
 
-  const totalOccupancy = useMemo(() => {
-    return hotelReservations.reduce(
+  const totalOccupancy =
+    hotelReservations.reduce(
       (sum, reservation) =>
         sum +
         Number(
           reservation?.occupancy ??
-            reservation?.customers?.length ??
-            0,
+          reservation?.customers?.length ??
+          0,
         ),
       0,
     );
-  }, [hotelReservations]);
 
   const totalRemaining = Math.max(
-    0,
     totalCapacity - totalOccupancy,
+    0,
   );
 
   const occupancyPercentage =
     totalCapacity > 0
       ? Math.min(
+        Math.round(
+          (totalOccupancy /
+            totalCapacity) *
           100,
-          Math.round((totalOccupancy / totalCapacity) * 100),
-        )
+        ),
+        100,
+      )
       : 0;
 
-  // ---------------------------------------------------
-  // TOGGLE RESERVATION
-  // ---------------------------------------------------
+  // =====================================================
+  // EMPTY
+  // =====================================================
 
-  const toggleReservation = (reservationId) => {
-    setExpandedReservations((previous) => ({
-      ...previous,
-      [reservationId]: !previous[reservationId],
-    }));
-  };
-
-  // ---------------------------------------------------
-  // EMPTY STATE
-  // ---------------------------------------------------
-
-  if (!isLoading && hotelReservations.length === 0) {
+  if (
+    !isLoading &&
+    hotelReservations.length === 0
+  ) {
     return (
       <EmptyHotel
         hotel={hotel}
-        hotelName={hotelName}
-        hotelCity={hotelCity}
-        hotelColor={hotelColor}
         onAddReservation={
-          canCreateReservations ? onAddReservation : undefined
+          onAddReservation
         }
       />
     );
   }
 
+  // =====================================================
+  // UI
+  // =====================================================
+
   return (
-    <div
-      className={`
-        overflow-hidden
-        rounded-3xl
-        border
-        ${hotelColor.border}
-        ${hotelColor.container}
-        ${hotelColor.shadow}
-        shadow-lg
-        transition-all
-        duration-300
-        hover:shadow-xl
-      `}
-    >
-      {/* =================================================
-          HOTEL HEADER
-      ================================================= */}
+    <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+      {/* HEADER */}
 
       <div
-        className={`
-          relative
-          overflow-hidden
-          ${hotelColor.header}
-          px-5
-          py-5
-          text-white
-        `}
+        className="relative overflow-hidden px-4 py-4 sm:px-5"
+        style={{
+          background: `linear-gradient(135deg, ${BLUE} 0%, ${BLUE} 70%, ${ORANGE} 100%)`,
+        }}
       >
-        <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
+        <div className="absolute -left-10 -top-10 h-32 w-32 rounded-full bg-white/10" />
 
-        <div className="pointer-events-none absolute -bottom-20 left-20 h-48 w-48 rounded-full bg-white/5" />
+        <div className="absolute -bottom-16 right-20 h-40 w-40 rounded-full bg-white/5" />
 
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          {/* Hotel info */}
-
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              className="
-                flex
-                h-14
-                w-14
-                shrink-0
-                items-center
-                justify-center
-                rounded-2xl
-                bg-white/15
-                shadow-lg
-                backdrop-blur-sm
-                transition-all
-                duration-300
-                hover:scale-105
-                hover:bg-white/20
-                active:scale-95
-              "
-            >
-              {expanded ? (
-                <ChevronUp size={27} />
-              ) : (
-                <ChevronDown size={27} />
-              )}
-            </button>
-
-            <div
-              className="
-                flex
-                h-14
-                w-14
-                items-center
-                justify-center
-                rounded-2xl
-                bg-white
-                shadow-lg
-                transition-transform
-                duration-300
-                hover:scale-105
-              "
-            >
-              <Building2
-                size={28}
-                className={hotelColor.text}
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white backdrop-blur-sm">
+              <Hotel
+                size={22}
+                strokeWidth={2}
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-bold tracking-tight">
+                <h2 className="truncate text-base font-extrabold text-white sm:text-lg">
                   {hotelName}
                 </h2>
 
-                <span
-                  className="
-                    rounded-full
-                    bg-white/15
-                    px-2.5
-                    py-1
-                    text-xs
-                    font-semibold
-                    backdrop-blur-sm
-                  "
-                >
-                  {hotelReservations.length}{" "}
-                  {hotelReservations.length === 1
-                    ? "غرفة"
-                    : "غرف"}
+                <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white">
+                  {hotelReservations.length} غرفة
                 </span>
               </div>
 
-              <div className="mt-1 flex items-center gap-1.5 text-sm text-white/80">
-                <MapPin size={14} />
-                <span>{hotelCity}</span>
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-white/75">
+                <MapPin size={13} />
+
+                <span>{city}</span>
               </div>
             </div>
           </div>
 
-          {/* Statistics */}
+          <div className="flex items-center gap-2">
+            <HotelStat
+              icon={BedDouble}
+              label="الغرف"
+              value={
+                hotelReservations.length
+              }
+            />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="
-                rounded-2xl
-                bg-white/10
-                px-4
-                py-2.5
-                backdrop-blur-sm
-                transition-all
-                duration-300
-                hover:scale-[1.03]
-                hover:bg-white/15
-              "
+            <HotelStat
+              icon={Users}
+              label="الإشغال"
+              value={totalOccupancy}
+            />
+
+            <HotelStat
+              icon={CircleCheck}
+              label="المتبقي"
+              value={totalRemaining}
+            />
+
+            <button
+              type="button"
+              onClick={onToggle}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25"
             >
-              <div className="flex items-center gap-2">
-                <BedDouble size={17} />
-
-                <div>
-                  <p className="text-[11px] text-white/70">
-                    السعة
-                  </p>
-
-                  <p className="font-bold">
-                    {totalCapacity}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="
-                rounded-2xl
-                bg-white/10
-                px-4
-                py-2.5
-                backdrop-blur-sm
-                transition-all
-                duration-300
-                hover:scale-[1.03]
-                hover:bg-white/15
-              "
-            >
-              <div className="flex items-center gap-2">
-                <Users size={17} />
-
-                <div>
-                  <p className="text-[11px] text-white/70">
-                    المسافرون
-                  </p>
-
-                  <p className="font-bold">
-                    {totalOccupancy}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="
-                rounded-2xl
-                bg-white/10
-                px-4
-                py-2.5
-                backdrop-blur-sm
-                transition-all
-                duration-300
-                hover:scale-[1.03]
-                hover:bg-white/15
-              "
-            >
-              <div className="flex items-center gap-2">
-                <CircleCheck size={17} />
-
-                <div>
-                  <p className="text-[11px] text-white/70">
-                    المتبقي
-                  </p>
-
-                  <p className="font-bold">
-                    {totalRemaining}
-                  </p>
-                </div>
-              </div>
-            </div>
+              {isOpen ? (
+                <ChevronUp size={18} />
+              ) : (
+                <ChevronDown size={18} />
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Occupancy */}
+        {/* PROGRESS */}
 
-        <div className="relative mt-5">
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-medium text-white/80">
-              نسبة الإشغال
-            </span>
+        <div className="relative mt-4">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-white/75">
+            <span>نسبة الإشغال</span>
 
-            <span className="font-bold">
+            <span>
               {occupancyPercentage}%
             </span>
           </div>
 
-          <div className="h-2 overflow-hidden rounded-full bg-white/20">
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
             <div
-              className="h-full rounded-full bg-white transition-all duration-700"
+              className="h-full rounded-full bg-white transition-all"
               style={{
                 width: `${occupancyPercentage}%`,
               }}
@@ -753,183 +365,114 @@ export default function HotelReservationTable({
         </div>
       </div>
 
-      {/* =================================================
-          HOTEL CONTENT
-      ================================================= */}
+      {/* BODY */}
 
-      {expanded && (
-        <div className="animate-in fade-in duration-300">
-          {/* Toolbar */}
+      {isOpen && (
+        <div className="p-3 sm:p-4">
+          {/* TOOLBAR */}
 
-          <div
-            className={`
-              flex
-              flex-col
-              gap-3
-              border-b
-              ${hotelColor.border}
-              bg-white/70
-              px-5
-              py-4
-              dark:bg-slate-950/40
-              sm:flex-row
-              sm:items-center
-              sm:justify-between
-            `}
-          >
+          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h3 className="font-bold text-slate-800 dark:text-white">
+              <p className="text-sm font-extrabold text-gray-800">
                 الغرف المحجوزة
-              </h3>
+              </p>
 
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                إدارة الغرف والمسافرين المرتبطين بها
+              <p className="mt-0.5 text-xs text-gray-400">
+                إدارة الغرف والمعتمرين داخل الفندق
               </p>
             </div>
 
-            {canCreateReservations && (
-              <button
-                type="button"
-                onClick={onAddReservation}
-                className={`
-                  inline-flex
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  px-4
-                  py-2.5
-                  text-sm
-                  font-semibold
-                  shadow-sm
-                  transition-all
-                  duration-300
-                  hover:-translate-y-0.5
-                  hover:shadow-md
-                  active:scale-95
-                  ${hotelColor.button}
-                `}
-              >
-                <Plus size={17} />
-                إضافة حجز
-              </button>
-            )}
+            {onAddReservation &&
+              canCreateReservations && (
+                <button
+                  type="button"
+                  onClick={
+                    onAddReservation
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white transition hover:-translate-y-0.5"
+                  style={{
+                    backgroundColor: ORANGE,
+                  }}
+                >
+                  <Plus size={14} />
+                  إضافة حجز
+                </button>
+              )}
           </div>
 
-          {/* Loading */}
+          {/* TABLE */}
 
-          {isLoading ? (
-            <div className="flex min-h-[220px] items-center justify-center">
-              <div className="flex flex-col items-center gap-3">
-                <div
-                  className={`
-                    flex
-                    h-12
-                    w-12
-                    items-center
-                    justify-center
-                    rounded-2xl
-                    ${hotelColor.iconSoft}
-                  `}
-                >
-                  <Loader2
-                    size={24}
-                    className="animate-spin"
-                  />
-                </div>
+          <div className="overflow-x-auto rounded-2xl border border-gray-200">
+            <table className="w-full min-w-[1100px] border-collapse">
+              <thead>
+                <tr className="border-b border-gray-200 bg-gray-50">
+                  <th className="px-3 py-3 text-right text-xs font-extrabold text-gray-500">
+                    #
+                  </th>
 
-                <p className="text-sm text-slate-500">
-                  جاري تحميل الغرف...
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1100px] border-collapse">
-                <thead>
-                  <tr
-                    className={`
-                      border-b
-                      ${hotelColor.border}
-                      bg-white/60
-                      dark:bg-slate-950/30
-                    `}
-                  >
-                    <th className="px-5 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
-                      #
-                    </th>
+                  <th className="px-3 py-3 text-right text-xs font-extrabold text-gray-500">
+                    الغرفة
+                  </th>
 
-                    <th className="px-4 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
-                      الغرفة
-                    </th>
+                  <th className="px-3 py-3 text-right text-xs font-extrabold text-gray-500">
+                    النوع
+                  </th>
 
-                    <th className="px-4 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
-                      النوع
-                    </th>
+                  <th className="px-3 py-3 text-center text-xs font-extrabold text-gray-500">
+                    السعة
+                  </th>
 
-                    <th className="px-4 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
-                      السعة
-                    </th>
+                  <th className="px-3 py-3 text-center text-xs font-extrabold text-gray-500">
+                    الإشغال
+                  </th>
 
-                    <th className="px-4 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
-                      الإشغال
-                    </th>
+                  <th className="px-3 py-3 text-right text-xs font-extrabold text-gray-500">
+                    المعتمرون
+                  </th>
 
-                    <th className="px-4 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
-                      المسافرون
-                    </th>
+                  <th className="px-3 py-3 text-right text-xs font-extrabold text-gray-500">
+                    الملاحظة
+                  </th>
 
-                    <th className="px-4 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
-                      الملاحظة
-                    </th>
+                  <th className="px-3 py-3 text-center text-xs font-extrabold text-gray-500">
+                    الإجراءات
+                  </th>
+                </tr>
+              </thead>
 
-                    <th className="px-5 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
-                      الإجراءات
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {hotelReservations.map(
-                    (reservation, index) => (
-                      <ReservationTableRow
-                        key={
-                          reservation?._id ||
-                          reservation?.id
-                        }
-                        reservation={reservation}
-                        index={index}
-                        hotelColor={hotelColor}
-                        expanded={
-                          !!expandedReservations[
-                            reservation?._id ||
-                              reservation?.id
-                          ]
-                        }
-                        onToggle={() =>
-                          toggleReservation(
-                            reservation?._id ||
-                              reservation?.id,
-                          )
-                        }
-                        onRefresh={onRefresh}
-                        onEditReservation={
-                          canUpdateReservations
-                            ? onEditReservation
-                            : undefined
-                        }
-                        onDeleteReservation={
-                          canDeleteReservations
-                            ? onDeleteReservation
-                            : undefined
-                        }
-                      />
-                    ),
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+              <tbody>
+                {hotelReservations.map(
+                  (
+                    reservation,
+                    index,
+                  ) => (
+                    <ReservationTableRow
+                      key={
+                        reservation?._id ||
+                        `${hotelId}-${index}`
+                      }
+                      reservation={
+                        reservation
+                      }
+                      index={index}
+                      onEdit={
+                        onEditReservation
+                      }
+                      onDelete={
+                        onDeleteReservation
+                      }
+                      onRefresh={
+                        onRefresh
+                      }
+                      onReservationCustomersChange={
+                        onReservationCustomersChange
+                      }
+                    />
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
@@ -937,26 +480,54 @@ export default function HotelReservationTable({
 }
 
 // =====================================================
-// RESERVATION TABLE ROW
+// HOTEL STAT
+// =====================================================
+
+function HotelStat({
+  icon: Icon,
+  label,
+  value,
+}) {
+  return (
+    <div className="hidden min-w-[68px] rounded-xl bg-white/10 px-2.5 py-2 text-center sm:block">
+      <Icon
+        size={14}
+        className="mx-auto text-white/70"
+      />
+
+      <p className="mt-1 text-xs font-semibold text-white/65">
+        {label}
+      </p>
+
+      <p className="mt-0.5 text-sm font-extrabold text-white">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+// =====================================================
+// RESERVATION ROW
 // =====================================================
 
 function ReservationTableRow({
   reservation,
   index,
-  hotelColor,
-  expanded,
-  onToggle,
+  onEdit,
+  onDelete,
   onRefresh,
-  onEditReservation,
-  onDeleteReservation,
+  onReservationCustomersChange,
 }) {
+  const [expanded, setExpanded] =
+    useState(false);
+
   const reservationId =
-    reservation?._id || reservation?.id;
+    reservation?._id;
 
   const capacity = Number(
-    reservation?.room?.capacity ||
-      reservation?.capacity ||
-      0,
+    reservation?.room?.capacity ??
+    reservation?.capacity ??
+    0,
   );
 
   const customers = Array.isArray(
@@ -967,34 +538,35 @@ function ReservationTableRow({
 
   const occupancy = Number(
     reservation?.occupancy ??
-      customers.length ??
-      0,
+    customers.length ??
+    0,
   );
 
   const remaining = Math.max(
-    0,
     capacity - occupancy,
+    0,
   );
 
   const percentage =
     capacity > 0
       ? Math.min(
+        Math.round(
+          (occupancy / capacity) *
           100,
-          Math.round(
-            (occupancy / capacity) * 100,
-          ),
-        )
+        ),
+        100,
+      )
       : 0;
 
   const roomNumber =
     reservation?.room?.number ??
     reservation?.number ??
-    "—";
+    "-";
 
   const roomType =
     reservation?.room?.type ??
     reservation?.type ??
-    "—";
+    "غير محدد";
 
   const note =
     reservation?.room?.note ??
@@ -1002,54 +574,26 @@ function ReservationTableRow({
     "";
 
   const isFull =
-    capacity > 0 && occupancy >= capacity;
+    capacity > 0 &&
+    occupancy >= capacity;
 
   const isAlmostFull =
     capacity > 0 &&
-    occupancy >= Math.ceil(capacity * 0.8) &&
-    !isFull;
-
-  const statusClass = isFull
-    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-    : isAlmostFull
-      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-      : hotelColor.badge;
+    occupancy < capacity &&
+    occupancy >= capacity - 1;
 
   return (
     <>
-      {/* =================================================
-          MAIN ROW
-      ================================================= */}
+      <tr className="border-b border-gray-100 bg-white transition hover:bg-gray-50/70">
+        {/* INDEX */}
 
-      <tr
-        className={`
-          group
-          border-b
-          ${hotelColor.border}
-          transition-all
-          duration-300
-          ${hotelColor.row}
-          ${expanded ? hotelColor.expanded : ""}
-        `}
-      >
-        {/* # */}
-
-        <td className="px-5 py-4">
+        <td className="px-3 py-3">
           <div
-            className={`
-              flex
-              h-8
-              w-8
-              items-center
-              justify-center
-              rounded-lg
-              text-xs
-              font-bold
-              transition-all
-              duration-300
-              group-hover:scale-105
-              ${hotelColor.iconSoft}
-            `}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold"
+            style={{
+              backgroundColor: `${BLUE}10`,
+              color: BLUE,
+            }}
           >
             {index + 1}
           </div>
@@ -1057,34 +601,28 @@ function ReservationTableRow({
 
         {/* ROOM */}
 
-        <td className="px-4 py-4">
-          <div className="flex items-center gap-3">
+        <td className="px-3 py-3">
+          <div className="flex items-center gap-2.5">
             <div
-              className={`
-                flex
-                h-10
-                w-10
-                shrink-0
-                items-center
-                justify-center
-                rounded-xl
-                transition-all
-                duration-300
-                group-hover:scale-105
-                ${hotelColor.iconSoft}
-              `}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+              style={{
+                backgroundColor: `${ORANGE}12`,
+                color: ORANGE,
+              }}
             >
-              <BedDouble size={19} />
+              <BedDouble size={16} />
             </div>
 
             <div>
-              <p className="font-bold text-slate-800 dark:text-white">
-                غرفة {roomNumber}
+              <p className="text-sm font-extrabold text-gray-800">
+                {roomNumber}
               </p>
 
-              <p className="mt-0.5 text-[11px] text-slate-400">
-                Reservation #
-                {String(reservationId).slice(-6)}
+              <p className="mt-0.5 text-xs text-gray-400">
+                حجز #
+                {String(
+                  reservationId || "",
+                ).slice(-6)}
               </p>
             </div>
           </div>
@@ -1092,18 +630,13 @@ function ReservationTableRow({
 
         {/* TYPE */}
 
-        <td className="px-4 py-4">
+        <td className="px-3 py-3">
           <span
-            className={`
-              inline-flex
-              items-center
-              rounded-lg
-              px-2.5
-              py-1.5
-              text-xs
-              font-semibold
-              ${hotelColor.iconSoft}
-            `}
+            className="inline-flex rounded-full px-2.5 py-1 text-xs font-bold"
+            style={{
+              backgroundColor: `${BLUE}10`,
+              color: BLUE,
+            }}
           >
             {roomType}
           </span>
@@ -1111,74 +644,55 @@ function ReservationTableRow({
 
         {/* CAPACITY */}
 
-        <td className="px-4 py-4 text-center">
-          <div className="inline-flex items-center gap-1.5">
+        <td className="px-3 py-3 text-center">
+          <div className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-700">
             <Users
-              size={15}
-              className="text-slate-400"
+              size={14}
+              className="text-gray-400"
             />
 
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
-              {capacity}
-            </span>
+            {capacity}
           </div>
         </td>
 
         {/* OCCUPANCY */}
 
-        <td className="px-4 py-4">
-          <div className="min-w-[130px]">
-            <div className="mb-1.5 flex items-center justify-between">
-              <span
-                className={`
-                  text-xs
-                  font-bold
-                  ${
-                    isFull
-                      ? "text-red-600 dark:text-red-400"
-                      : isAlmostFull
-                        ? "text-amber-600 dark:text-amber-400"
-                        : hotelColor.text
-                  }
-                `}
-              >
+        <td className="px-3 py-3">
+          <div className="min-w-[115px]">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-xs font-bold text-gray-500">
                 {occupancy}/{capacity}
               </span>
 
-              <span className="text-[10px] text-slate-400">
+              <span
+                className="text-xs font-bold"
+                style={{
+                  color: isFull
+                    ? "#DC2626"
+                    : isAlmostFull
+                      ? ORANGE
+                      : BLUE,
+                }}
+              >
                 {percentage}%
               </span>
             </div>
 
-            <div
-              className={`
-                h-1.5
-                overflow-hidden
-                rounded-full
-                ${hotelColor.progressTrack}
-              `}
-            >
+            <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
               <div
-                className={`
-                  h-full
-                  rounded-full
-                  transition-all
-                  duration-500
-                  ${
-                    isFull
-                      ? "bg-gradient-to-r from-red-500 to-rose-500"
-                      : isAlmostFull
-                        ? "bg-gradient-to-r from-amber-500 to-orange-500"
-                        : hotelColor.progress
-                  }
-                `}
+                className="h-full rounded-full transition-all"
                 style={{
                   width: `${percentage}%`,
+                  backgroundColor: isFull
+                    ? "#DC2626"
+                    : isAlmostFull
+                      ? ORANGE
+                      : BLUE,
                 }}
               />
             </div>
 
-            <p className="mt-1 text-[10px] text-slate-400">
+            <p className="mt-1 text-xs text-gray-400">
               {remaining} متبقي
             </p>
           </div>
@@ -1186,193 +700,69 @@ function ReservationTableRow({
 
         {/* CUSTOMERS */}
 
-        <td className="px-4 py-4">
-          {customers.length === 0 ? (
-            canUpdateReservations ? (
-              <button
-                type="button"
-                onClick={onToggle}
-                className={`
-                  inline-flex
-                  items-center
-                  gap-2
-                  rounded-xl
-                  border
-                  border-dashed
-                  ${hotelColor.borderStrong}
-                  px-3
-                  py-2
-                  text-xs
-                  font-semibold
-                  transition-all
-                  duration-300
-                  hover:-translate-y-0.5
-                  hover:shadow-sm
-                  ${hotelColor.buttonSoft}
-                `}
-              >
-                <UserPlus size={15} />
-                إضافة مسافر
-              </button>
-            ) : (
-              <span className="text-xs text-slate-400">
-                لا يوجد مسافرون
-              </span>
-            )
-          ) : (
-            <button
-              type="button"
-              onClick={onToggle}
-              className="
-                flex
-                max-w-[270px]
-                items-center
-                gap-2.5
-                text-right
-                transition-all
-                duration-300
-                hover:scale-[1.01]
-              "
-            >
-              {/* Avatar stack */}
+        <td className="px-3 py-3">
+          <div className="flex items-center gap-2">
+            <div className="flex -space-x-2 space-x-reverse">
+              {customers
+                .slice(0, 4)
+                .map(
+                  (
+                    customer,
+                    customerIndex,
+                  ) => (
+                    <div
+                      key={
+                        customer?._id ||
+                        customerIndex
+                      }
+                      title={getCustomerName(
+                        customer,
+                      )}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-gray-100 text-gray-500"
+                    >
+                      <UserRound size={13} />
+                    </div>
+                  ),
+                )}
 
-              <div className="flex shrink-0 -space-x-2">
-                {customers
-                  .slice(0, 3)
-                  .map(
-                    (
-                      customer,
-                      customerIndex,
-                    ) => (
-                      <div
-                        key={
-                          customer?._id ||
-                          customer?.id ||
-                          customerIndex
-                        }
-                        title={getCustomerName(
-                          customer,
-                        )}
-                        className={`
-                          flex
-                          h-9
-                          w-9
-                          items-center
-                          justify-center
-                          rounded-full
-                          border-2
-                          border-white
-                          text-[11px]
-                          font-bold
-                          shadow-sm
-                          transition-all
-                          duration-300
-                          hover:z-10
-                          hover:scale-110
-                          dark:border-slate-900
-                          ${hotelColor.iconSoft}
-                        `}
-                      >
-                        {getCustomerName(
-                          customer,
-                        )
-                          .charAt(0)
-                          .toUpperCase()}
-                      </div>
-                    ),
-                  )}
-
-                {customers.length > 3 && (
+              {customers.length >
+                4 && (
                   <div
-                    className="
-                      flex
-                      h-9
-                      w-9
-                      items-center
-                      justify-center
-                      rounded-full
-                      border-2
-                      border-white
-                      bg-slate-100
-                      text-[10px]
-                      font-bold
-                      text-slate-600
-                      dark:border-slate-900
-                      dark:bg-slate-800
-                      dark:text-slate-300
-                    "
+                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-xs font-extrabold text-white"
+                    style={{
+                      backgroundColor:
+                        BLUE,
+                    }}
                   >
-                    +{customers.length - 3}
+                    +
+                    {customers.length -
+                      4}
                   </div>
                 )}
-              </div>
+            </div>
 
-              {/* Names */}
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {getCustomerName(
-                    customers[0],
-                  )}
-                </p>
-
-                {customers.length > 1 && (
-                  <p
-                    className={`
-                      text-xs
-                      font-medium
-                      ${hotelColor.text}
-                    `}
-                  >
-                    +{customers.length - 1} مسافر آخر
-                  </p>
-                )}
-              </div>
-
-              <span
-                className={`
-                  ml-auto
-                  flex
-                  h-7
-                  w-7
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-lg
-                  transition-all
-                  duration-300
-                  ${hotelColor.buttonSoft}
-                `}
-              >
-                {expanded ? (
-                  <ChevronUp size={14} />
-                ) : (
-                  <ChevronDown size={14} />
-                )}
-              </span>
-            </button>
-          )}
+            <span className="text-sm font-bold text-gray-500">
+              {customers.length} معتمر
+            </span>
+          </div>
         </td>
 
         {/* NOTE */}
 
-        <td className="px-4 py-4">
+        <td className="max-w-[180px] px-3 py-3">
           {note ? (
-            <div className="flex max-w-[180px] items-start gap-2">
+            <div className="flex items-start gap-1.5 text-xs leading-5 text-gray-500">
               <StickyNote
-                size={15}
-                className={`mt-0.5 shrink-0 ${hotelColor.text}`}
+                size={13}
+                className="mt-0.5 shrink-0 text-gray-400"
               />
 
-              <span
-                className="truncate text-xs text-slate-500 dark:text-slate-400"
-                title={note}
-              >
+              <span className="line-clamp-2">
                 {note}
               </span>
             </div>
           ) : (
-            <span className="text-xs text-slate-300 dark:text-slate-600">
+            <span className="text-xs text-gray-300">
               —
             </span>
           )}
@@ -1380,115 +770,84 @@ function ReservationTableRow({
 
         {/* ACTIONS */}
 
-        <td className="px-5 py-4">
+        <td className="px-3 py-3">
           <div className="flex items-center justify-center gap-1.5">
-            {canUpdateReservations &&
-              onEditReservation && (
+            {onEdit &&
+              canUpdateReservations && (
                 <button
                   type="button"
                   onClick={() =>
-                    onEditReservation(
+                    onEdit(
                       reservation,
                     )
                   }
-                  className="
-                    flex
-                    h-9
-                    w-9
-                    items-center
-                    justify-center
-                    rounded-xl
-                    text-slate-500
-                    transition-all
-                    duration-300
-                    hover:scale-105
-                    hover:bg-slate-100
-                    hover:text-slate-800
-                    dark:hover:bg-slate-800
-                    dark:hover:text-white
-                  "
                   title="تعديل"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-blue-50 hover:text-[#2E72A8]"
                 >
-                  <Pencil size={16} />
+                  <Pencil size={14} />
                 </button>
               )}
 
-            {canDeleteReservations &&
-              onDeleteReservation && (
+            {onDelete &&
+              canDeleteReservations && (
                 <button
                   type="button"
                   onClick={() =>
-                    onDeleteReservation(
+                    onDelete(
                       reservation,
                     )
                   }
-                  className="
-                    flex
-                    h-9
-                    w-9
-                    items-center
-                    justify-center
-                    rounded-xl
-                    text-red-400
-                    transition-all
-                    duration-300
-                    hover:scale-105
-                    hover:bg-red-50
-                    hover:text-red-600
-                    dark:hover:bg-red-950/30
-                  "
                   title="حذف"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={14} />
                 </button>
               )}
 
             <button
               type="button"
-              onClick={onToggle}
-              className={`
-                flex
-                h-9
-                w-9
-                items-center
-                justify-center
-                rounded-xl
-                transition-all
-                duration-300
-                hover:scale-105
-                ${hotelColor.buttonSoft}
-              `}
-              title="المسافرون"
+              onClick={() =>
+                setExpanded(
+                  (previous) =>
+                    !previous,
+                )
+              }
+              title={
+                expanded
+                  ? "إخفاء المعتمرين"
+                  : "عرض المعتمرين"
+              }
+              className="flex h-8 w-8 items-center justify-center rounded-lg transition"
+              style={{
+                backgroundColor: `${BLUE}10`,
+                color: BLUE,
+              }}
             >
               {expanded ? (
-                <ChevronUp size={16} />
+                <ChevronUp size={15} />
               ) : (
-                <ChevronDown size={16} />
+                <ChevronDown size={15} />
               )}
             </button>
           </div>
         </td>
       </tr>
 
-      {/* =================================================
-          EXPANDED CUSTOMERS
-      ================================================= */}
+      {/* CUSTOMERS */}
 
       {expanded && (
         <tr>
           <td
             colSpan={8}
-            className={`
-              border-b
-              ${hotelColor.border}
-              ${hotelColor.expanded}
-              p-0
-            `}
+            className="border-b border-gray-200 bg-gray-50/70 p-0"
           >
             <ReservationCustomers
-              reservation={reservation}
-              hotelColor={hotelColor}
-              onRefresh={onRefresh}
+              reservation={
+                reservation
+              }
+              onReservationCustomersChange={
+                onReservationCustomersChange
+              }
             />
           </td>
         </tr>
@@ -1503,44 +862,43 @@ function ReservationTableRow({
 
 function ReservationCustomers({
   reservation,
-  hotelColor,
-  onRefresh,
+  onReservationCustomersChange,
 }) {
-  const [customers, setCustomers] = useState([]);
+  const [customers, setCustomers] =
+    useState([]);
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] =
+    useState("");
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] =
+    useState(true);
 
   const [savingCustomerId, setSavingCustomerId] =
     useState(null);
 
   const reservationId =
-    reservation?._id || reservation?.id;
+    reservation?._id;
 
-  const capacity = Number(
-    reservation?.room?.capacity ||
-      reservation?.capacity ||
-      0,
-  );
+  const tripId =
+    typeof reservation?.tripId ===
+      "object"
+      ? reservation?.tripId?._id
+      : reservation?.tripId;
 
-  // ===================================================
+  // =====================================================
   // LOAD CUSTOMERS
-  // ===================================================
-
-  useEffect(() => {
-    loadCustomers();
-  }, [reservationId]);
+  // =====================================================
 
   const loadCustomers = async () => {
-    const tripId =
-      reservation?.tripId?._id ||
-      reservation?.tripId?.id ||
-      reservation?.tripId;
-
     if (!tripId) {
       setCustomers([]);
       setIsLoading(false);
+
+      onReservationCustomersChange?.(
+        reservationId,
+        [],
+      );
+
       return;
     }
 
@@ -1551,27 +909,47 @@ function ReservationCustomers({
         `/reservations/trip/${tripId}/customers`,
       );
 
-      const data =
-        response?.data?.customers ||
-        response?.data ||
-        [];
+      const data = Array.isArray(
+        response.data,
+      )
+        ? response.data
+        : [];
 
-      setCustomers(
-        Array.isArray(data) ? data : [],
+      setCustomers(data);
+
+      // =================================================
+      // GET CURRENT CUSTOMERS FOR THIS RESERVATION
+      // =================================================
+
+      const reservationCustomers =
+        data.filter((customer) => {
+          const customerReservationId =
+            getReservationId(
+              customer,
+            );
+
+          return (
+            customerReservationId &&
+            String(
+              customerReservationId,
+            ) === String(reservationId)
+          );
+        });
+
+      // =================================================
+      // UPDATE PARENT RESERVATION LOCALLY
+      // =================================================
+
+      onReservationCustomersChange?.(
+        reservationId,
+        reservationCustomers,
       );
     } catch (error) {
       console.error(
-        "Error loading trip customers:",
-        error,
+        "LOAD RESERVATION CUSTOMERS ERROR:",
+        error.response?.data ||
+        error.message,
       );
-
-      Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text:
-          error?.response?.data?.message ||
-          "تعذر تحميل المسافرين",
-      });
 
       setCustomers([]);
     } finally {
@@ -1579,95 +957,110 @@ function ReservationCustomers({
     }
   };
 
-  // ===================================================
+  useEffect(() => {
+    loadCustomers();
+  }, [tripId]);
+
+  // =====================================================
   // CURRENT CUSTOMERS
-  // ===================================================
+  // =====================================================
 
-  const currentCustomers = useMemo(() => {
-    return customers.filter(
-      (customer) =>
-        String(
-          getReservationId(customer),
-        ) === String(reservationId),
-    );
-  }, [customers, reservationId]);
+  const currentCustomers =
+    useMemo(() => {
+      const fromApi = customers.filter(
+        (customer) => {
+          const customerReservationId =
+            getReservationId(
+              customer,
+            );
 
-  // ===================================================
-  // FALLBACK CURRENT CUSTOMERS
-  // ===================================================
+          return (
+            customerReservationId &&
+            String(
+              customerReservationId,
+            ) ===
+            String(reservationId)
+          );
+        },
+      );
 
-  const displayedCurrentCustomers =
-    currentCustomers.length > 0
-      ? currentCustomers
-      : Array.isArray(reservation?.customers)
-        ? reservation.customers
-        : [];
+      if (
+        fromApi.length === 0 &&
+        Array.isArray(
+          reservation?.customers,
+        )
+      ) {
+        return reservation.customers;
+      }
 
-  // ===================================================
-  // FILTERED CUSTOMERS
-  // ===================================================
+      return fromApi;
+    }, [
+      customers,
+      reservation,
+      reservationId,
+    ]);
 
-  const filteredCustomers = useMemo(() => {
-    const query = search
-      .trim()
-      .toLowerCase();
+  // =====================================================
+  // SEARCH
+  // =====================================================
 
-    if (!query) return customers;
-
-    return customers.filter((customer) => {
-      const text = [
-        customer?.arFirstName,
-        customer?.arLastName,
-        customer?.frFirstName,
-        customer?.frLastName,
-      ]
-        .filter(Boolean)
-        .join(" ")
+  const filteredCustomers =
+    useMemo(() => {
+      const value = search
+        .trim()
         .toLowerCase();
 
-      return text.includes(query);
-    });
-  }, [customers, search]);
+      if (!value) {
+        return customers;
+      }
 
-  // ===================================================
+      return customers.filter(
+        (customer) => {
+          const text = [
+            customer?.firstName,
+            customer?.lastName,
+            customer?.firstNameFr,
+            customer?.lastNameFr,
+            customer?.firstNameAr,
+            customer?.lastNameAr,
+            customer?.firstNameArabic,
+            customer?.lastNameArabic,
+            customer?.arFirstName,
+            customer?.arLastName,
+            customer?.frFirstName,
+            customer?.frLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          return text.includes(value);
+        },
+      );
+    }, [customers, search]);
+
+  // =====================================================
   // ASSIGN CUSTOMER
-  // ===================================================
+  // =====================================================
 
-  const assignCustomer = async (customer) => {
-    if (!canUpdateReservations) return;
-
+  const assignCustomer = async (
+    customer,
+  ) => {
     const customerId =
-      customer?._id || customer?.id;
-
-    if (!customerId || !reservationId) return;
-
-    const existingReservationId =
-      getReservationId(customer);
+      customer?._id;
 
     if (
-      String(existingReservationId) ===
-      String(reservationId)
+      !reservationId ||
+      !customerId ||
+      savingCustomerId
     ) {
-      return;
-    }
-
-    if (
-      existingReservationId &&
-      String(existingReservationId) !==
-        String(reservationId)
-    ) {
-      Swal.fire({
-        icon: "warning",
-        title: "المسافر مرتبط بحجز آخر",
-        text: "يجب إزالة المسافر من الحجز الحالي أولاً.",
-        confirmButtonText: "حسناً",
-      });
-
       return;
     }
 
     try {
-      setSavingCustomerId(customerId);
+      setSavingCustomerId(
+        String(customerId),
+      );
 
       await api.post(
         `/reservations/${reservationId}/customers`,
@@ -1676,624 +1069,448 @@ function ReservationCustomers({
         },
       );
 
+      // Reload customer data.
+      // Parent reservation is updated locally.
       await loadCustomers();
-
-      await onRefresh?.();
     } catch (error) {
       console.error(
-        "Error assigning customer:",
-        error,
+        "ASSIGN CUSTOMER ERROR:",
+        error.response?.data ||
+        error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر إضافة المسافر",
-        text:
-          error?.response?.data?.message ||
-          "حدث خطأ أثناء إضافة المسافر",
-      });
+      await swalError(
+        "تعذر إضافة المعتمر",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء إضافة المعتمر إلى الغرفة."
+      );
     } finally {
       setSavingCustomerId(null);
     }
   };
 
-  // ===================================================
+  // =====================================================
   // REMOVE CUSTOMER
-  // ===================================================
+  // =====================================================
 
-  const removeCustomer = async (customer) => {
-    if (!canUpdateReservations) return;
-
+  const removeCustomer = async (
+    customer,
+  ) => {
     const customerId =
-      customer?._id || customer?.id;
+      customer?._id;
 
-    if (!customerId || !reservationId) return;
+    if (
+      !reservationId ||
+      !customerId ||
+      savingCustomerId
+    ) {
+      return;
+    }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "إزالة المسافر؟",
-      text: `هل تريد إزالة ${getCustomerName(
-        customer,
-      )} من هذه الغرفة؟`,
-      showCancelButton: true,
-      confirmButtonText: "نعم، إزالة",
-      cancelButtonText: "إلغاء",
-      reverseButtons: true,
-    });
+    const result =
+      await swalConfirm(
+        "إزالة المعتمر؟",
+        `سيتم إزالة ${getCustomerName(customer)} من هذه الغرفة.`
+      );
 
-    if (!result.isConfirmed) return;
+    if (!result.isConfirmed) {
+      return;
+    }
 
     try {
-      setSavingCustomerId(customerId);
+      setSavingCustomerId(
+        String(customerId),
+      );
 
       await api.delete(
         `/reservations/${reservationId}/customers/${customerId}`,
       );
 
+      // Reload customer data.
+      // Parent reservation is updated locally.
       await loadCustomers();
-
-      await onRefresh?.();
     } catch (error) {
       console.error(
-        "Error removing customer:",
-        error,
+        "REMOVE CUSTOMER ERROR:",
+        error.response?.data ||
+        error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر إزالة المسافر",
-        text:
-          error?.response?.data?.message ||
-          "حدث خطأ أثناء إزالة المسافر",
-      });
+      await swalError(
+        "تعذر إزالة المعتمر",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء إزالة المعتمر."
+      );
     } finally {
       setSavingCustomerId(null);
     }
   };
 
-  // ===================================================
-  // RENDER
-  // ===================================================
+  // =====================================================
+  // LOADING
+  // =====================================================
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center px-5 py-8">
+        <Loader2
+          size={20}
+          className="animate-spin"
+          style={{
+            color: BLUE,
+          }}
+        />
+
+        <span className="mr-2 text-sm font-bold text-gray-400">
+          جاري تحميل المعتمرين...
+        </span>
+      </div>
+    );
+  }
+
+  // =====================================================
+  // UI
+  // =====================================================
 
   return (
-    <div className="p-5">
-      {/* =================================================
-          TOP
-      ================================================= */}
+    <div className="p-4 sm:p-5">
+      {/* HEADER */}
 
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <div
-              className={`
-                flex
-                h-9
-                w-9
-                items-center
-                justify-center
-                rounded-xl
-                ${hotelColor.iconSoft}
-              `}
+              className="flex h-9 w-9 items-center justify-center rounded-xl"
+              style={{
+                backgroundColor: `${BLUE}12`,
+                color: BLUE,
+              }}
             >
-              <Users size={17} />
+              <Users size={16} />
             </div>
 
             <div>
-              <h4 className="font-bold text-slate-800 dark:text-white">
-                مسافرو الغرفة
-              </h4>
+              <p className="text-sm font-extrabold text-gray-800">
+                معتمرو الغرفة
+              </p>
 
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {displayedCurrentCustomers.length} من{" "}
-                {capacity || "∞"} مسافر
+              <p className="text-xs text-gray-400">
+                أضف أو أزل المعتمرين من هذه الغرفة
               </p>
             </div>
           </div>
         </div>
 
-        {/* Search */}
-
-        <div className="relative w-full lg:w-80">
+        <div className="relative w-full lg:max-w-xs">
           <Search
-            size={16}
-            className="
-              pointer-events-none
-              absolute
-              right-3
-              top-1/2
-              -translate-y-1/2
-              text-slate-400
-            "
+            size={15}
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
           />
 
           <input
-            type="text"
             value={search}
             onChange={(event) =>
-              setSearch(event.target.value)
+              setSearch(
+                event.target.value,
+              )
             }
-            placeholder="البحث عن مسافر..."
-            className={`
-              w-full
-              rounded-xl
-              border
-              border-slate-200
-              bg-white
-              py-2.5
-              pl-4
-              pr-9
-              text-sm
-              outline-none
-              transition-all
-              duration-300
-              focus:ring-4
-              dark:border-slate-700
-              dark:bg-slate-900
-              ${hotelColor.input}
-            `}
+            placeholder="البحث عن معتمر..."
+            className="h-10 w-full rounded-xl border border-gray-200 bg-white pr-9 pl-3 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
           />
         </div>
       </div>
 
-      {/* =================================================
-          CURRENT CUSTOMERS
-      ================================================= */}
+      {/* CURRENT CUSTOMERS */}
 
-      <div className="mb-6">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CircleCheck
-              size={17}
-              className={hotelColor.text}
-            />
-
-            <h5 className="text-sm font-bold text-slate-700 dark:text-slate-200">
-              المسافرون الحاليون
-            </h5>
-          </div>
+      <div className="mb-5">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-sm font-extrabold text-gray-600">
+            الموجودون في الغرفة
+          </p>
 
           <span
-            className={`
-              rounded-full
-              px-2.5
-              py-1
-              text-xs
-              font-bold
-              ${hotelColor.badge}
-            `}
+            className="rounded-full px-2.5 py-1 text-xs font-bold"
+            style={{
+              backgroundColor: `${BLUE}10`,
+              color: BLUE,
+            }}
           >
-            {displayedCurrentCustomers.length}
+            {currentCustomers.length} معتمر
           </span>
         </div>
 
-        {displayedCurrentCustomers.length ===
-        0 ? (
-          <div
-            className={`
-              flex
-              min-h-[100px]
-              items-center
-              justify-center
-              rounded-2xl
-              border
-              border-dashed
-              ${hotelColor.borderStrong}
-              ${hotelColor.container}
-            `}
-          >
-            <div className="text-center">
-              <div
-                className={`
-                  mx-auto
-                  mb-2
-                  flex
-                  h-10
-                  w-10
-                  items-center
-                  justify-center
-                  rounded-xl
-                  ${hotelColor.iconSoft}
-                `}
-              >
-                <UserRound size={18} />
-              </div>
-
-              <p className="text-xs font-medium text-slate-500">
-                لا يوجد مسافرون في هذه الغرفة
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {displayedCurrentCustomers.map(
-              (customer, index) => {
-                const customerId =
-                  customer?._id ||
-                  customer?.id ||
-                  index;
-
-                const isSaving =
-                  savingCustomerId === customerId;
-
-                return (
-                  <div
-                    key={customerId}
-                    className={`
-                      group
-                      relative
-                      overflow-hidden
-                      rounded-2xl
-                      border
-                      ${hotelColor.border}
-                      bg-white
-                      p-3
-                      shadow-sm
-                      transition-all
-                      duration-300
-                      hover:-translate-y-0.5
-                      hover:shadow-md
-                      dark:bg-slate-900
-                    `}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`
-                          flex
-                          h-11
-                          w-11
-                          shrink-0
-                          items-center
-                          justify-center
-                          rounded-full
-                          text-sm
-                          font-bold
-                          transition-transform
-                          duration-300
-                          group-hover:scale-105
-                          ${hotelColor.iconSoft}
-                        `}
-                      >
-                        {getCustomerName(
-                          customer,
-                        )
-                          .charAt(0)
-                          .toUpperCase()}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-slate-800 dark:text-white">
-                          {getCustomerName(
-                            customer,
-                          )}
-                        </p>
-
-                        <p className="mt-0.5 text-[11px] text-slate-400">
-                          مسافر #{index + 1}
-                        </p>
-                      </div>
-
-                      {canUpdateReservations && (
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() =>
-                            removeCustomer(
-                              customer,
-                            )
-                          }
-                          className="
-                            flex
-                            h-8
-                            w-8
-                            shrink-0
-                            items-center
-                            justify-center
-                            rounded-lg
-                            text-red-400
-                            opacity-0
-                            transition-all
-                            duration-300
-                            group-hover:opacity-100
-                            hover:bg-red-50
-                            hover:text-red-600
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                            dark:hover:bg-red-950/30
-                          "
-                          title="إزالة"
-                        >
-                          {isSaving ? (
-                            <Loader2
-                              size={15}
-                              className="animate-spin"
-                            />
-                          ) : (
-                            <UserMinus size={15} />
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              },
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* =================================================
-          AVAILABLE / ALL CUSTOMERS
-      ================================================= */}
-
-      <div>
-        <div className="mb-3 flex items-center gap-2">
-          <UserPlus
-            size={17}
-            className={hotelColor.text}
-          />
-
-          <h5 className="text-sm font-bold text-slate-700 dark:text-slate-200">
-            إضافة مسافر
-          </h5>
-
-          <span className="text-xs text-slate-400">
-            ({filteredCustomers.length})
-          </span>
-        </div>
-
-        {isLoading ? (
-          <div className="flex min-h-[120px] items-center justify-center">
-            <Loader2
-              size={24}
-              className={`animate-spin ${hotelColor.text}`}
-            />
-          </div>
-        ) : filteredCustomers.length ===
-          0 ? (
-          <div
-            className="
-              rounded-2xl
-              border
-              border-dashed
-              border-slate-200
-              bg-white/60
-              p-8
-              text-center
-              dark:border-slate-700
-              dark:bg-slate-900/40
-            "
-          >
-            <Search
+        {currentCustomers.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-5 text-center">
+            <UserRound
               size={22}
-              className="mx-auto mb-2 text-slate-300"
+              className="mx-auto text-gray-300"
             />
 
-            <p className="text-xs text-slate-400">
-              لم يتم العثور على مسافرين
+            <p className="mt-2 text-sm font-bold text-gray-400">
+              لا يوجد معتمرون في هذه الغرفة
             </p>
           </div>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredCustomers.map(
-              (customer, index) => {
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {currentCustomers.map(
+              (customer) => {
                 const customerId =
-                  customer?._id ||
-                  customer?.id ||
-                  index;
-
-                const customerReservationId =
-                  getReservationId(customer);
-
-                const isCurrent =
-                  String(
-                    customerReservationId,
-                  ) === String(reservationId);
-
-                const isInOtherReservation =
-                  customerReservationId &&
-                  !isCurrent;
+                  customer?._id;
 
                 const isSaving =
-                  savingCustomerId === customerId;
+                  String(
+                    savingCustomerId,
+                  ) ===
+                  String(customerId);
 
                 return (
                   <div
                     key={customerId}
-                    className={`
-                      group
-                      flex
-                      items-center
-                      gap-3
-                      rounded-2xl
-                      border
-                      p-3
-                      transition-all
-                      duration-300
-                      ${
-                        isCurrent
-                          ? `${hotelColor.border} ${hotelColor.container}`
-                          : "border-slate-200 bg-white hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
-                      }
-                    `}
+                    className="flex items-center gap-2.5 rounded-2xl border border-gray-200 bg-white p-3"
                   >
-                    {/* Avatar */}
-
                     <div
-                      className={`
-                        flex
-                        h-10
-                        w-10
-                        shrink-0
-                        items-center
-                        justify-center
-                        rounded-full
-                        text-xs
-                        font-bold
-                        transition-transform
-                        duration-300
-                        group-hover:scale-105
-                        ${
-                          isCurrent
-                            ? hotelColor.iconSoft
-                            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                        }
-                      `}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
+                      style={{
+                        backgroundColor:
+                          BLUE,
+                      }}
                     >
-                      {getCustomerName(
-                        customer,
-                      )
-                        .charAt(0)
-                        .toUpperCase()}
+                      <UserRound
+                        size={15}
+                      />
                     </div>
 
-                    {/* Name */}
-
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
+                      <p className="truncate text-sm font-extrabold text-gray-800">
                         {getCustomerName(
                           customer,
                         )}
                       </p>
 
-                      {isCurrent ? (
-                        <div className="mt-0.5 flex items-center gap-1">
-                          <CircleCheck
-                            size={11}
-                            className={
-                              hotelColor.text
-                            }
-                          />
-
-                          <span
-                            className={`
-                              text-[10px]
-                              font-semibold
-                              ${hotelColor.text}
-                            `}
-                          >
-                            في هذه الغرفة
-                          </span>
-                        </div>
-                      ) : isInOtherReservation ? (
-                        <div className="mt-0.5 flex items-center gap-1">
-                          <CircleAlert
-                            size={11}
-                            className="text-amber-500"
-                          />
-
-                          <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                            مرتبط بحجز آخر
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-400">
-                          متاح للإضافة
-                        </span>
-                      )}
+                      <p className="mt-0.5 text-xs text-gray-400">
+                        في هذه الغرفة
+                      </p>
                     </div>
 
-                    {/* Action */}
-
-                    {isCurrent ? (
-                      canUpdateReservations && (
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() =>
-                            removeCustomer(
-                              customer,
-                            )
-                          }
-                          className="
-                            flex
-                            h-8
-                            w-8
-                            shrink-0
-                            items-center
-                            justify-center
-                            rounded-lg
-                            text-red-400
-                            transition-all
-                            duration-300
-                            hover:scale-105
-                            hover:bg-red-50
-                            hover:text-red-600
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                            dark:hover:bg-red-950/30
-                          "
-                          title="إزالة من الغرفة"
-                        >
-                          {isSaving ? (
-                            <Loader2
-                              size={15}
-                              className="animate-spin"
-                            />
-                          ) : (
-                            <UserMinus size={15} />
-                          )}
-                        </button>
-                      )
-                    ) : isInOtherReservation ? (
-                      <div
-                        className="
-                          rounded-lg
-                          bg-amber-50
-                          px-2
-                          py-1.5
-                          text-[10px]
-                          font-semibold
-                          text-amber-600
-                          dark:bg-amber-950/20
-                          dark:text-amber-400
-                        "
-                      >
-                        محجوز
-                      </div>
-                    ) : (
-                      canUpdateReservations && (
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() =>
-                            assignCustomer(
-                              customer,
-                            )
-                          }
-                          className={`
-                            flex
-                            h-8
-                            w-8
-                            shrink-0
-                            items-center
-                            justify-center
-                            rounded-lg
-                            transition-all
-                            duration-300
-                            hover:scale-105
-                            disabled:cursor-not-allowed
-                            disabled:opacity-40
-                            ${hotelColor.buttonSoft}
-                          `}
-                          title="إضافة إلى الغرفة"
-                        >
-                          {isSaving ? (
-                            <Loader2
-                              size={15}
-                              className="animate-spin"
-                            />
-                          ) : (
-                            <UserPlus size={15} />
-                          )}
-                        </button>
-                      )
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        removeCustomer(
+                          customer,
+                        )
+                      }
+                      disabled={
+                        !!savingCustomerId
+                      }
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                      title="إزالة"
+                    >
+                      {isSaving ? (
+                        <Loader2
+                          size={14}
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <UserMinus
+                          size={14}
+                        />
+                      )}
+                    </button>
                   </div>
                 );
               },
             )}
           </div>
         )}
+      </div>
+
+      {/* AVAILABLE CUSTOMERS */}
+
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-sm font-extrabold text-gray-600">
+            إضافة معتمر
+          </p>
+
+          <span className="text-xs text-gray-400">
+            اضغط على المعتمر لإضافته
+          </span>
+        </div>
+
+        <div className="max-h-[330px] overflow-y-auto rounded-2xl border border-gray-200 bg-white">
+          {filteredCustomers.length === 0 ? (
+            <div className="px-5 py-8 text-center">
+              <Search
+                size={21}
+                className="mx-auto text-gray-300"
+              />
+
+              <p className="mt-2 text-sm font-bold text-gray-400">
+                لا توجد نتائج
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {filteredCustomers.map(
+                (customer) => {
+                  const customerId =
+                    customer?._id;
+
+                  const customerReservationId =
+                    getReservationId(
+                      customer,
+                    );
+
+                  const isCurrent =
+                    currentCustomers.some(
+                      (item) =>
+                        String(
+                          item?._id,
+                        ) ===
+                        String(
+                          customerId,
+                        ),
+                    );
+
+                  const assignedElsewhere =
+                    !!customerReservationId &&
+                    String(
+                      customerReservationId,
+                    ) !==
+                    String(
+                      reservationId,
+                    );
+
+                  const isSaving =
+                    String(
+                      savingCustomerId,
+                    ) ===
+                    String(customerId);
+
+                  return (
+                    <div
+                      key={customerId}
+                      className="flex items-center gap-3 px-3 py-2.5 transition hover:bg-gray-50"
+                    >
+                      <div
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor:
+                            isCurrent
+                              ? `${BLUE}12`
+                              : `${ORANGE}12`,
+                          color:
+                            isCurrent
+                              ? BLUE
+                              : ORANGE,
+                        }}
+                      >
+                        <UserRound
+                          size={15}
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-extrabold text-gray-800">
+                          {getCustomerName(
+                            customer,
+                          )}
+                        </p>
+
+                        <div className="mt-0.5">
+                          {isCurrent ? (
+                            <span className="text-xs font-bold text-emerald-600">
+                              في هذه الغرفة
+                            </span>
+                          ) : assignedElsewhere ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-500">
+                              <CircleAlert
+                                size={11}
+                              />
+                              مرتبط بحجز آخر
+                            </span>
+                          ) : (
+                            <span className="text-xs font-bold text-gray-400">
+                              متاح للإضافة
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {!isCurrent &&
+                        !assignedElsewhere && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              assignCustomer(
+                                customer,
+                              )
+                            }
+                            disabled={
+                              !!savingCustomerId
+                            }
+                            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                            style={{
+                              backgroundColor:
+                                BLUE,
+                            }}
+                          >
+                            {isSaving ? (
+                              <Loader2
+                                size={13}
+                                className="animate-spin"
+                              />
+                            ) : (
+                              <UserPlus
+                                size={13}
+                              />
+                            )}
+
+                            إضافة
+                          </button>
+                        )}
+
+                      {isCurrent && (
+                        <span className="flex h-8 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 text-xs font-bold text-emerald-600">
+                          <CircleCheck
+                            size={13}
+                          />
+                          مضاف
+                        </span>
+                      )}
+
+                      {assignedElsewhere && (
+                        <span className="flex h-8 items-center rounded-lg bg-gray-100 px-2.5 text-xs font-bold text-gray-400">
+                          مرتبط
+                        </span>
+                      )}
+                    </div>
+                  );
+                },
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* UX MESSAGE */}
+
+      <div
+        className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2.5"
+        style={{
+          backgroundColor: `${BLUE}08`,
+        }}
+      >
+        <CircleCheck
+          size={14}
+          style={{
+            color: BLUE,
+          }}
+        />
+
+        <p className="text-xs font-semibold text-gray-500">
+          بعد إضافة المعتمر ستبقى هذه الغرفة مفتوحة ويمكنك إضافة معتمر آخر مباشرة.
+        </p>
       </div>
     </div>
   );
@@ -2304,128 +1521,68 @@ function ReservationCustomers({
 // =====================================================
 
 function EmptyHotel({
-  hotelName,
-  hotelCity,
-  hotelColor,
+  hotel,
   onAddReservation,
 }) {
   return (
-    <div
-      className={`
-        overflow-hidden
-        rounded-3xl
-        border
-        ${hotelColor.border}
-        ${hotelColor.container}
-        ${hotelColor.shadow}
-        shadow-lg
-        transition-all
-        duration-300
-        hover:shadow-xl
-      `}
-    >
-      {/* Header */}
-
+    <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
       <div
-        className={`
-          relative
-          overflow-hidden
-          ${hotelColor.header}
-          px-5
-          py-5
-          text-white
-        `}
+        className="px-5 py-4"
+        style={{
+          background: `linear-gradient(135deg, ${BLUE}, ${ORANGE})`,
+        }}
       >
-        <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
-
-        <div className="relative flex items-center gap-4">
-          <div
-            className="
-              flex
-              h-14
-              w-14
-              items-center
-              justify-center
-              rounded-2xl
-              bg-white
-              shadow-lg
-            "
-          >
-            <Building2
-              size={28}
-              className={hotelColor.text}
-            />
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white">
+            <Hotel size={20} />
           </div>
 
           <div>
-            <h2 className="text-xl font-bold">
-              {hotelName}
+            <h2 className="text-base font-extrabold text-white">
+              {hotel?.name ||
+                "فندق بدون اسم"}
             </h2>
 
-            <div className="mt-1 flex items-center gap-1.5 text-sm text-white/80">
-              <MapPin size={14} />
-              {hotelCity}
+            <div className="mt-1 flex items-center gap-1 text-xs text-white/70">
+              <MapPin size={12} />
+
+              {hotel?.city ||
+                "المدينة غير محددة"}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Empty */}
-
-      <div className="flex min-h-[260px] flex-col items-center justify-center px-5 py-10 text-center">
-        <div
-          className={`
-            mb-4
-            flex
-            h-16
-            w-16
-            items-center
-            justify-center
-            rounded-2xl
-            transition-all
-            duration-300
-            hover:scale-105
-            ${hotelColor.iconSoft}
-          `}
-        >
-          <Hotel size={28} />
+      <div className="px-5 py-10 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
+          <BedDouble size={24} />
         </div>
 
-        <h3 className="text-base font-bold text-slate-700 dark:text-slate-200">
+        <h3 className="mt-4 text-base font-extrabold text-gray-800">
           لا توجد غرف محجوزة
         </h3>
 
-        <p className="mt-1 max-w-sm text-sm text-slate-400">
-          لم يتم إنشاء أي حجز لهذا الفندق بعد.
+        <p className="mt-1 text-sm text-gray-400">
+          أضف أول غرفة محجوزة لهذا الفندق.
         </p>
 
-        {onAddReservation && (
-          <button
-            type="button"
-            onClick={onAddReservation}
-            className={`
-              mt-5
-              inline-flex
-              items-center
-              gap-2
-              rounded-xl
-              px-5
-              py-2.5
-              text-sm
-              font-semibold
-              shadow-sm
-              transition-all
-              duration-300
-              hover:-translate-y-0.5
-              hover:shadow-md
-              active:scale-95
-              ${hotelColor.button}
-            `}
-          >
-            <Plus size={17} />
-            إضافة أول حجز
-          </button>
-        )}
+        {onAddReservation &&
+          canCreateReservations && (
+            <button
+              type="button"
+              onClick={
+                onAddReservation
+              }
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+              style={{
+                backgroundColor:
+                  ORANGE,
+              }}
+            >
+              <Plus size={14} />
+              إضافة أول حجز
+            </button>
+          )}
       </div>
     </div>
   );

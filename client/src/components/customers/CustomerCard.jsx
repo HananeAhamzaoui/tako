@@ -18,7 +18,12 @@ import {
   ChevronUp,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import {
+  swalError,
+  swalWarning,
+  swalSuccess,
+  swalConfirm,
+} from "../../utils/swal"; 
 import { createPortal } from "react-dom";
 
 import DocumentStatus from "./DocumentStatus";
@@ -229,21 +234,13 @@ export default function CustomerCard({
 
       const data = error?.response?.data;
 
-      await Swal.fire({
-        icon: "error",
-        title: "تعذر تحميل بيانات المعتمر",
-        text:
-          data?.message ||
-          data?.error ||
-          error?.message ||
-          "حدث خطأ أثناء تحميل بيانات المعتمر.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563eb",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalError(
+        "تعذر تحميل بيانات المعتمر",
+        data?.message ||
+        data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء تحميل بيانات المعتمر.",
+      );
     } finally {
       setLoadingInfo(false);
     }
@@ -308,17 +305,10 @@ export default function CustomerCard({
     const trimmedNote = noteText.trim();
 
     if (!trimmedNote) {
-      await Swal.fire({
-        icon: "warning",
-        title: "ملاحظة فارغة",
-        text: "يرجى كتابة الملاحظة أولاً.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563eb",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalWarning(
+        "ملاحظة فارغة",
+        "يرجى كتابة الملاحظة أولاً.",
+      );
 
       return;
     }
@@ -342,36 +332,19 @@ export default function CustomerCard({
       setShowAddNoteModal(false);
       setNoteText("");
 
-      await Swal.fire({
-        icon: "success",
-        title: "تمت إضافة الملاحظة",
-        text: "تم حفظ الملاحظة بنجاح.",
-        timer: 1200,
-        showConfirmButton: false,
-        customClass: {
-          popup: "rounded-3xl",
-        },
-      });
+      await swalSuccess("تمت إضافة الملاحظة");
     } catch (error) {
       console.error("ADD CUSTOMER NOTE ERROR:", error);
 
       const data = error?.response?.data;
 
-      await Swal.fire({
-        icon: "error",
-        title: "تعذر إضافة الملاحظة",
-        text:
-          data?.message ||
-          data?.error ||
-          error?.message ||
-          "حدث خطأ أثناء إضافة الملاحظة.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#ef4444",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalError(
+        "تعذر إضافة الملاحظة",
+        data?.message ||
+        data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء إضافة الملاحظة.",
+      );
     } finally {
       setAddingNote(false);
     }
@@ -390,22 +363,10 @@ export default function CustomerCard({
       return;
     }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "حذف الملاحظة؟",
-      text: "هل تريد حذف هذه الملاحظة؟ لا يمكن التراجع عن هذا الإجراء.",
-      showCancelButton: true,
-      confirmButtonText: "نعم، حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#64748b",
-      reverseButtons: true,
-      customClass: {
-        popup: "rounded-3xl",
-        confirmButton: "rounded-xl px-6 py-2.5",
-        cancelButton: "rounded-xl px-6 py-2.5",
-      },
-    });
+    const result = await swalConfirm(
+      "حذف الملاحظة؟",
+      "هل تريد حذف هذه الملاحظة؟ لا يمكن التراجع عن هذا الإجراء.",
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -427,36 +388,19 @@ export default function CustomerCard({
         queryKey: ["customers"],
       });
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم حذف الملاحظة",
-        text: "تم حذف الملاحظة بنجاح.",
-        timer: 1200,
-        showConfirmButton: false,
-        customClass: {
-          popup: "rounded-3xl",
-        },
-      });
+      await swalSuccess("تم حذف الملاحظة");
     } catch (error) {
       console.error("DELETE CUSTOMER NOTE ERROR:", error);
 
       const data = error?.response?.data;
 
-      await Swal.fire({
-        icon: "error",
-        title: "تعذر حذف الملاحظة",
-        text:
-          data?.message ||
-          data?.error ||
-          error?.message ||
-          "حدث خطأ أثناء حذف الملاحظة.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#ef4444",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalError(
+        "تعذر حذف الملاحظة",
+        data?.message ||
+        data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء حذف الملاحظة.",
+      );
     } finally {
       setDeletingNoteIndex(null);
     }
@@ -477,22 +421,10 @@ export default function CustomerCard({
 
     setShowActions(false);
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "حذف المعتمر؟",
-      text: "سيتم حذف هذا المعتمر نهائياً. هذا الإجراء لا يمكن التراجع عنه.",
-      showCancelButton: true,
-      confirmButtonText: "نعم، حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#64748b",
-      reverseButtons: true,
-      customClass: {
-        popup: "rounded-3xl",
-        confirmButton: "rounded-xl px-6 py-2.5",
-        cancelButton: "rounded-xl px-6 py-2.5",
-      },
-    });
+    const result = await swalConfirm(
+      "حذف المعتمر؟",
+      "سيتم حذف هذا المعتمر نهائياً. هذا الإجراء لا يمكن التراجع عنه.",
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -515,37 +447,19 @@ export default function CustomerCard({
         queryKey: ["rooms"],
       });
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم حذف المعتمر",
-        text: "تم حذف المعتمر بنجاح.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563eb",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalSuccess("تم حذف المعتمر");
     } catch (error) {
       console.error("DELETE CUSTOMER ERROR:", error);
 
       const data = error?.response?.data;
 
-      await Swal.fire({
-        icon: "error",
-        title: "تعذر حذف المعتمر",
-        text:
-          data?.message ||
-          data?.error ||
-          error?.message ||
-          "حدث خطأ أثناء حذف المعتمر.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563eb",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalError(
+        "تعذر حذف المعتمر",
+        data?.message ||
+        data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء حذف المعتمر.",
+      );
     } finally {
       setDeleting(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+
 import {
   Building2,
   BedDouble,
@@ -8,8 +9,16 @@ import {
   Search,
   Hotel,
   AlertCircle,
+  X,
 } from "lucide-react";
-import Swal from "sweetalert2";
+
+import {
+  swalSuccess,
+  swalError,
+  swalWarning,
+  swalInfo,
+  swalConfirm,
+} from "../utils/swal";
 
 import api from "../api";
 import ReservationModal from "../components/reservations/ReservationModal";
@@ -17,192 +26,237 @@ import HotelReservationTable from "../components/reservations/HotelReservationTa
 import TripSelect from "../components/TripSelect";
 import HotelModal from "../components/customers/HotelModal";
 
-export default function Reservations() {
-  // =========================================================
-  // PERMISSIONS
-  // =========================================================
+// =====================================================
+// BRAND COLORS
+// =====================================================
 
+const ORANGE = "#D17146";
+const BLUE = "#2E72A8";
+
+// =====================================================
+// COMPONENT
+// =====================================================
+
+export default function Reservations() {
   const user = (() => {
     try {
-      return JSON.parse(localStorage.getItem("user") || "null");
+      return JSON.parse(
+        localStorage.getItem("user") || "null",
+      );
     } catch {
       return null;
     }
   })();
 
-  const permissions = Array.isArray(user?.permissions)
+  const permissions = Array.isArray(
+    user?.permissions,
+  )
     ? user.permissions
-    : Array.isArray(user?.role?.permissions)
+    : Array.isArray(
+      user?.role?.permissions,
+    )
       ? user.role.permissions
       : [];
 
   const hasPermission = (key) =>
     permissions.some((item) =>
-      typeof item === "string" ? item === key : item?.key === key,
+      typeof item === "string"
+        ? item === key
+        : item?.key === key,
     );
 
-  const canReadReservations = hasPermission("reservations.read");
-  const canCreateReservations = hasPermission("reservations.create");
-  const canUpdateReservations = hasPermission("reservations.update");
-  const canDeleteReservations = hasPermission("reservations.delete");
+  const canReadReservations =
+    hasPermission("reservations.read");
 
-  const canReadTrips = hasPermission("trips.read");
+  const canCreateReservations =
+    hasPermission("reservations.create");
 
-  // ADDED: HOTEL PERMISSION
-  const canCreateHotels = hasPermission("hotels.create");
+  const canUpdateReservations =
+    hasPermission("reservations.update");
 
-  // =========================================================
+  const canDeleteReservations =
+    hasPermission("reservations.delete");
+
+  const canReadTrips =
+    hasPermission("trips.read");
+
+  const canCreateHotels =
+    hasPermission("hotels.create");
+
+  // =====================================================
   // STATE
-  // =========================================================
+  // =====================================================
 
-  const [tripId, setTripId] = useState(null);
+  const [tripId, setTripId] =
+    useState(null);
 
-  const [reservations, setReservations] = useState([]);
-  const [hotels, setHotels] = useState([]);
+  const [reservations, setReservations] =
+    useState([]);
 
-  const [loading, setLoading] = useState(false);
-  const [loadingHotels, setLoadingHotels] = useState(false);
+  const [hotels, setHotels] =
+    useState([]);
 
-  const [openModal, setOpenModal] = useState(false);
-  const [editingReservation, setEditingReservation] = useState(null);
+  const [loading, setLoading] =
+    useState(false);
 
-  // ADDED: HOTEL MODAL STATE
-  const [hotelModal, setHotelModal] = useState(false);
+  const [loadingHotels, setLoadingHotels] =
+    useState(false);
 
-  const [search, setSearch] = useState("");
+  const [openModal, setOpenModal] =
+    useState(false);
 
-  const [openHotels, setOpenHotels] = useState({});
+  const [editingReservation, setEditingReservation] =
+    useState(null);
 
-  // =========================================================
-  // GET HOTEL OBJECT
-  // =========================================================
+  const [hotelModal, setHotelModal] =
+    useState(false);
 
-  const getHotelFromItem = (item) => {
-    return item?.hotel || item || null;
-  };
+  const [search, setSearch] =
+    useState("");
 
-  // =========================================================
-  // GET HOTEL ID
-  // =========================================================
+  const [openHotels, setOpenHotels] =
+    useState({});
+
+  // =====================================================
+  // HELPERS
+  // =====================================================
+
+  const getHotelFromItem = (item) =>
+    item?.hotel || item || null;
 
   const getHotelId = (item) => {
-    const hotel = getHotelFromItem(item);
+    const hotel =
+      getHotelFromItem(item);
 
     return hotel?._id || null;
   };
 
-  // =========================================================
-  // GET RESERVATION HOTEL ID
-  // =========================================================
+  const getReservationHotelId = (
+    reservation,
+  ) =>
+    reservation?.hotel?._id ||
+    reservation?.hotelId?._id ||
+    reservation?.hotelId ||
+    null;
 
-  const getReservationHotelId = (reservation) => {
-    return (
-      reservation?.hotel?._id ||
-      reservation?.hotelId?._id ||
-      reservation?.hotelId ||
-      null
-    );
-  };
-
-  // =========================================================
+  // =====================================================
   // LOAD RESERVATIONS
-  // =========================================================
+  // =====================================================
 
-  const loadReservations = async () => {
-    if (!canReadReservations) {
-      setReservations([]);
-      return;
-    }
+  const loadReservations =
+    async () => {
+      if (!canReadReservations) {
+        setReservations([]);
+        return;
+      }
 
-    if (!tripId) {
-      setReservations([]);
-      return;
-    }
+      if (!tripId) {
+        setReservations([]);
+        return;
+      }
 
-    try {
-      setLoading(true);
+      try {
+        setLoading(true);
 
-      const response = await api.get(`/reservations/trip/${tripId}`);
+        const response =
+          await api.get(
+            `/reservations/trip/${tripId}`,
+          );
 
-      const data = Array.isArray(response.data) ? response.data : [];
+        const data = Array.isArray(
+          response.data,
+        )
+          ? response.data
+          : [];
 
-      setReservations(data);
-    } catch (error) {
-      console.error(
-        "LOAD RESERVATIONS ERROR:",
-        error.response?.data || error.message,
-      );
+        setReservations(data);
+      } catch (error) {
+        console.error(
+          "LOAD RESERVATIONS ERROR:",
+          error.response?.data ||
+          error.message,
+        );
 
-      setReservations([]);
+        setReservations([]);
 
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: error.response?.data?.message || "Failed to load reservations.",
-        confirmButtonText: "OK",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+        await swalError(
+          "خطأ",
+          error.response?.data
+            ?.message ||
+          "تعذر تحميل الحجوزات.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  // =========================================================
-  // LOAD TRIP HOTELS
-  // =========================================================
+  // =====================================================
+  // LOAD HOTELS
+  // =====================================================
 
-  const loadHotels = async () => {
-    if (!tripId) {
-      setHotels([]);
-      setOpenHotels({});
-      return;
-    }
+  const loadHotels =
+    async () => {
+      if (!tripId) {
+        setHotels([]);
+        setOpenHotels({});
+        return;
+      }
 
-    try {
-      setLoadingHotels(true);
+      try {
+        setLoadingHotels(true);
 
-      const response = await api.get(`/hotels/trip/${tripId}`);
+        const response =
+          await api.get(
+            `/hotels/trip/${tripId}`,
+          );
 
-      const data = Array.isArray(response.data) ? response.data : [];
+        const data = Array.isArray(
+          response.data,
+        )
+          ? response.data
+          : [];
 
-      setHotels(data);
+        setHotels(data);
 
-      // Open all hotels by default.
-      const openState = {};
+        // Show all hotels in selected trip
+        const openState = {};
 
-      data.forEach((item) => {
-        const hotelId = getHotelId(item);
+        data.forEach((item) => {
+          const hotelId =
+            getHotelId(item);
 
-        if (hotelId) {
-          openState[String(hotelId)] = true;
-        }
-      });
+          if (hotelId) {
+            openState[
+              String(hotelId)
+            ] = true;
+          }
+        });
 
-      setOpenHotels(openState);
-    } catch (error) {
-      console.error(
-        "LOAD TRIP HOTELS ERROR:",
-        error.response?.data || error.message,
-      );
+        setOpenHotels(openState);
+      } catch (error) {
+        console.error(
+          "LOAD TRIP HOTELS ERROR:",
+          error.response?.data ||
+          error.message,
+        );
 
-      setHotels([]);
-      setOpenHotels({});
+        setHotels([]);
+        setOpenHotels({});
 
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text:
-          error.response?.data?.message ||
-          "Failed to load hotels for this trip.",
-        confirmButtonText: "OK",
-      });
-    } finally {
-      setLoadingHotels(false);
-    }
-  };
+        await swalError(
+          "خطأ",
+          error.response?.data
+            ?.message ||
+          "تعذر تحميل فنادق الرحلة.",
+        );
+      } finally {
+        setLoadingHotels(false);
+      }
+    };
 
-  // =========================================================
-  // LOAD EVERYTHING WHEN TRIP CHANGES
-  // =========================================================
+  // =====================================================
+  // TRIP CHANGE
+  // =====================================================
 
   useEffect(() => {
     setReservations([]);
@@ -210,6 +264,8 @@ export default function Reservations() {
     setSearch("");
     setOpenHotels({});
     setHotelModal(false);
+    setOpenModal(false);
+    setEditingReservation(null);
 
     if (!tripId) {
       return;
@@ -217,462 +273,605 @@ export default function Reservations() {
 
     loadReservations();
     loadHotels();
-  }, [tripId, canReadReservations]);
+  }, [
+    tripId,
+    canReadReservations,
+  ]);
 
-  // =========================================================
-  // NORMALIZED TRIP HOTELS
-  // =========================================================
+  // =====================================================
+  // UPDATE RESERVATION CUSTOMERS LOCALLY
+  // =====================================================
 
-  const normalizedHotels = useMemo(() => {
-    return hotels
-      .map((item) => getHotelFromItem(item))
-      .filter((hotel) => hotel?._id);
-  }, [hotels]);
-
-  // Prevent unused-variable warning while keeping this
-  // normalized list available if needed later.
-  void normalizedHotels;
-
-  // =========================================================
-  // ALL HOTELS USED BY THIS TRIP
-  //
-  // Includes:
-  //
-  // 1. Hotels already attached to TripHotel
-  // 2. Hotels appearing inside reservations
-  //
-  // This is important because a reservation may use a
-  // different hotel from the original registration hotel.
-  // =========================================================
-
-  const allHotelGroups = useMemo(() => {
-    const map = new Map();
-
-    // -------------------------------------------------------
-    // FIRST: hotels attached to the trip
-    // -------------------------------------------------------
-
-    hotels.forEach((hotelData) => {
-      const hotel = getHotelFromItem(hotelData);
-
-      if (!hotel?._id) {
-        return;
-      }
-
-      const id = String(hotel._id);
-
-      if (!map.has(id)) {
-        map.set(id, {
-          hotel,
-          tripHotelData: hotelData,
-          reservations: [],
-        });
-      }
-    });
-
-    // -------------------------------------------------------
-    // SECOND: hotels used by actual reservations
-    // -------------------------------------------------------
-
-    reservations.forEach((reservation) => {
-      const hotel =
-        reservation?.hotel ||
-        (typeof reservation?.hotelId === "object" ? reservation.hotelId : null);
-
-      const hotelId = getReservationHotelId(reservation);
-
-      if (!hotelId) {
-        return;
-      }
-
-      const id = String(hotelId);
-
-      if (!map.has(id)) {
-        map.set(id, {
-          hotel: hotel || {
-            _id: hotelId,
-            name: "Unknown hotel",
-            city: "",
-            type: "",
-            note: "",
-          },
-          tripHotelData: null,
-          reservations: [],
-        });
-      }
-    });
-
-    // -------------------------------------------------------
-    // ATTACH RESERVATIONS
-    // -------------------------------------------------------
-
-    reservations.forEach((reservation) => {
-      const hotelId = getReservationHotelId(reservation);
-
-      if (!hotelId) {
-        return;
-      }
-
-      const group = map.get(String(hotelId));
-
-      if (group) {
-        group.reservations.push(reservation);
-      }
-    });
-
-    return Array.from(map.values()).sort((a, b) => {
-      const nameA = String(a?.hotel?.name || "").toLowerCase();
-      const nameB = String(b?.hotel?.name || "").toLowerCase();
-
-      return nameA.localeCompare(nameB, "ar");
-    });
-  }, [hotels, reservations]);
-
-  // =========================================================
-  // SEARCH
-  // =========================================================
-
-  const hotelGroups = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) {
-      return allHotelGroups;
+  const handleReservationCustomersChange = (
+    reservationId,
+    customers,
+  ) => {
+    if (!reservationId) {
+      return;
     }
 
-    return allHotelGroups
-      .map((group) => {
-        const hotel = group.hotel;
-        const hotelReservations = group.reservations;
+    setReservations(
+      (previous) =>
+        previous.map(
+          (reservation) => {
+            if (
+              String(
+                reservation?._id,
+              ) !==
+              String(reservationId)
+            ) {
+              return reservation;
+            }
 
-        // ---------------------------------------------------
-        // HOTEL SEARCH TEXT
-        // ---------------------------------------------------
+            return {
+              ...reservation,
+              customers,
+              occupancy:
+                customers.length,
+            };
+          },
+        ),
+    );
+  };
 
-        const hotelText = [hotel?.name, hotel?.city, hotel?.type, hotel?.note]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+  // =====================================================
+  // HOTEL GROUPS
+  // =====================================================
 
-        const hotelMatches = hotelText.includes(query);
+  const allHotelGroups =
+    useMemo(() => {
+      const map = new Map();
 
-        // ---------------------------------------------------
-        // RESERVATION SEARCH
-        // ---------------------------------------------------
+      // Add every hotel belonging
+      // to the selected trip.
+      hotels.forEach(
+        (hotelData) => {
+          const hotel =
+            getHotelFromItem(
+              hotelData,
+            );
 
-        const matchingReservations = hotelReservations.filter((reservation) => {
-          const room = reservation?.room || {};
+          if (!hotel?._id) {
+            return;
+          }
 
-          // -----------------------------------------------
-          // CUSTOMER SEARCH
-          // -----------------------------------------------
+          const id = String(
+            hotel._id,
+          );
 
-          const customerText = (reservation?.customers || [])
-            .map((customer) =>
-              [
-                customer?.firstName,
-                customer?.lastName,
-                customer?.firstNameFr,
-                customer?.lastNameFr,
-                customer?.firstNameAr,
-                customer?.lastNameAr,
-                customer?.firstNameArabic,
-                customer?.lastNameArabic,
-              ]
-                .filter(Boolean)
-                .join(" "),
-            )
-            .join(" ");
+          if (!map.has(id)) {
+            map.set(id, {
+              hotel,
+              tripHotelData:
+                hotelData,
+              reservations: [],
+            });
+          }
+        },
+      );
 
-          // -----------------------------------------------
-          // RESERVATION SEARCH
-          // -----------------------------------------------
+      // Add reservations whose hotel
+      // isn't present in the hotel list.
+      reservations.forEach(
+        (reservation) => {
+          const hotel =
+            reservation?.hotel ||
+            (typeof reservation?.hotelId ===
+              "object"
+              ? reservation.hotelId
+              : null);
 
-          const reservationText = [
-            room?.number,
-            room?.type,
-            room?.capacity,
-            room?.note,
+          const hotelId =
+            getReservationHotelId(
+              reservation,
+            );
 
-            reservation?.number,
-            reservation?.type,
-            reservation?.capacity,
-            reservation?.note,
+          if (!hotelId) {
+            return;
+          }
 
-            customerText,
+          const id =
+            String(hotelId);
+
+          if (!map.has(id)) {
+            map.set(id, {
+              hotel:
+                hotel || {
+                  _id: hotelId,
+                  name: "فندق غير معروف",
+                  city: "",
+                  type: "",
+                  note: "",
+                },
+              tripHotelData: null,
+              reservations: [],
+            });
+          }
+        },
+      );
+
+      // Attach reservations to
+      // their correct hotel.
+      reservations.forEach(
+        (reservation) => {
+          const hotelId =
+            getReservationHotelId(
+              reservation,
+            );
+
+          if (!hotelId) {
+            return;
+          }
+
+          const group = map.get(
+            String(hotelId),
+          );
+
+          if (group) {
+            group.reservations.push(
+              reservation,
+            );
+          }
+        },
+      );
+
+      return Array.from(
+        map.values(),
+      ).sort((a, b) => {
+        const reservationsA =
+          a?.reservations?.length ||
+          0;
+
+        const reservationsB =
+          b?.reservations?.length ||
+          0;
+
+        if (
+          reservationsA !==
+          reservationsB
+        ) {
+          return (
+            reservationsB -
+            reservationsA
+          );
+        }
+
+        const nameA = String(
+          a?.hotel?.name || "",
+        ).trim();
+
+        const nameB = String(
+          b?.hotel?.name || "",
+        ).trim();
+
+        return nameA.localeCompare(
+          nameB,
+          "ar",
+        );
+      });
+    }, [
+      hotels,
+      reservations,
+    ]);
+
+  // =====================================================
+  // SEARCH
+  // =====================================================
+
+  const hotelGroups =
+    useMemo(() => {
+      const query =
+        search.trim().toLowerCase();
+
+      if (!query) {
+        return allHotelGroups;
+      }
+
+      return allHotelGroups
+        .map((group) => {
+          const hotel =
+            group.hotel;
+
+          const hotelReservations =
+            group.reservations;
+
+          const hotelText = [
+            hotel?.name,
+            hotel?.city,
+            hotel?.type,
+            hotel?.note,
           ]
             .filter(Boolean)
             .join(" ")
             .toLowerCase();
 
-          return reservationText.includes(query);
-        });
+          const hotelMatches =
+            hotelText.includes(
+              query,
+            );
 
-        return {
-          ...group,
+          const matchingReservations =
+            hotelReservations.filter(
+              (reservation) => {
+                const room =
+                  reservation?.room ||
+                  {};
 
-          reservations: hotelMatches ? hotelReservations : matchingReservations,
+                const customerText = (
+                  reservation?.customers ||
+                  []
+                )
+                  .map((customer) =>
+                    [
+                      customer?.firstName,
+                      customer?.lastName,
+                      customer?.firstNameFr,
+                      customer?.lastNameFr,
+                      customer?.firstNameAr,
+                      customer?.lastNameAr,
+                      customer?.firstNameArabic,
+                      customer?.lastNameArabic,
+                      customer?.arFirstName,
+                      customer?.arLastName,
+                      customer?.frFirstName,
+                      customer?.frLastName,
+                    ]
+                      .filter(Boolean)
+                      .join(" "),
+                  )
+                  .join(" ");
 
-          hotelMatches,
-        };
-      })
-      .filter((group) => {
-        return group.hotelMatches || group.reservations.length > 0;
-      });
-  }, [allHotelGroups, search]);
+                const reservationText =
+                  [
+                    room?.number,
+                    room?.type,
+                    room?.capacity,
+                    room?.note,
+                    reservation?.number,
+                    reservation?.type,
+                    reservation?.capacity,
+                    reservation?.note,
+                    customerText,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                    .toLowerCase();
 
-  // =========================================================
-  // GLOBAL STATS
-  // =========================================================
+                return reservationText.includes(
+                  query,
+                );
+              },
+            );
 
-  const totalHotels = allHotelGroups.length;
+          return {
+            ...group,
+            reservations:
+              hotelMatches
+                ? hotelReservations
+                : matchingReservations,
+            hotelMatches,
+          };
+        })
+        .filter(
+          (group) =>
+            group.hotelMatches ||
+            group.reservations.length >
+            0,
+        );
+    }, [
+      allHotelGroups,
+      search,
+    ]);
 
-  const totalReservations = reservations.length;
+  // =====================================================
+  // STATISTICS
+  // =====================================================
 
-  const totalCapacity = reservations.reduce((sum, reservation) => {
-    const capacity = Number(
-      reservation?.room?.capacity ?? reservation?.capacity ?? 0,
+  const totalHotels =
+    allHotelGroups.length;
+
+  const totalReservations =
+    reservations.length;
+
+  const totalCapacity =
+    reservations.reduce(
+      (sum, reservation) => {
+        const capacity =
+          Number(
+            reservation?.room
+              ?.capacity ??
+            reservation?.capacity ??
+            0,
+          );
+
+        return sum + capacity;
+      },
+      0,
     );
 
-    return sum + capacity;
-  }, 0);
+  const totalOccupancy =
+    reservations.reduce(
+      (sum, reservation) => {
+        const occupancy =
+          Number(
+            reservation?.occupancy ??
+            reservation?.customers
+              ?.length ??
+            0,
+          );
 
-  const totalOccupancy = reservations.reduce((sum, reservation) => {
-    const occupancy = Number(
-      reservation?.occupancy ?? reservation?.customers?.length ?? 0,
+        return sum + occupancy;
+      },
+      0,
     );
 
-    return sum + occupancy;
-  }, 0);
+  const totalRemaining =
+    reservations.reduce(
+      (sum, reservation) => {
+        const capacity = Number(
+          reservation?.room?.capacity ??
+          reservation?.capacity ??
+          0,
+        );
 
-  const totalRemaining = Math.max(totalCapacity - totalOccupancy, 0);
+        const occupancy = Number(
+          reservation?.occupancy ??
+          reservation?.customers?.length ??
+          0,
+        );
 
-  // =========================================================
-  // CREATE HOTEL
-  // =========================================================
+        return (
+          sum +
+          Math.max(
+            capacity - occupancy,
+            0,
+          )
+        );
+      },
+      0,
+    );
 
-  const openHotelModal = () => {
-    if (!canCreateHotels) {
-      return;
-    }
+  // =====================================================
+  // ADD HOTEL
+  // =====================================================
 
-    if (!tripId) {
-      Swal.fire({
-        icon: "info",
-        title: "اختر رحلة أولاً",
-        text: "يجب تحديد الرحلة قبل إضافة فندق.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+  const openHotelModal =
+    async () => {
+      if (!canCreateHotels) {
+        return;
+      }
 
-      return;
-    }
+      if (!tripId) {
+        await swalInfo(
+          "اختر رحلة أولاً",
+          "يجب تحديد الرحلة قبل إضافة فندق.",
+        );
 
-    setHotelModal(true);
-  };
+        return;
+      }
 
-  // =========================================================
+      setHotelModal(true);
+    };
+
+  // =====================================================
   // CREATE RESERVATION
-  // =========================================================
+  // =====================================================
 
-  const handleCreateReservation = (hotel = null) => {
-    if (!canCreateReservations) {
-      return;
-    }
+  const handleCreateReservation =
+    async (hotel = null) => {
+      if (!canCreateReservations) {
+        return;
+      }
 
-    if (!tripId) {
-      Swal.fire({
-        icon: "warning",
-        title: "Select a trip",
-        text: "You must select a trip first.",
-        confirmButtonText: "OK",
-      });
+      if (!tripId) {
+        await swalWarning(
+          "اختر رحلة",
+          "يجب اختيار رحلة أولاً.",
+        );
 
-      return;
-    }
+        return;
+      }
 
-    // -------------------------------------------------------
-    // IMPORTANT:
-    //
-    // Do NOT block creation when there are no trip hotels.
-    //
-    // The reservation modal can select an existing hotel.
-    // The backend should attach a new reservation hotel
-    // to the trip automatically.
-    // -------------------------------------------------------
+      if (hotel?._id) {
+        setEditingReservation({
+          hotelId: hotel._id,
+        });
+      } else {
+        setEditingReservation(
+          null,
+        );
+      }
 
-    if (hotel?._id) {
-      setEditingReservation({
-        hotelId: hotel._id,
-      });
-    } else {
-      setEditingReservation(null);
-    }
+      setOpenModal(true);
+    };
 
-    setOpenModal(true);
-  };
+  // =====================================================
+  // EDIT RESERVATION
+  // =====================================================
 
-  // =========================================================
-  // EDIT
-  // =========================================================
+  const handleEditReservation =
+    (reservation) => {
+      if (
+        !canUpdateReservations ||
+        !reservation?._id
+      ) {
+        return;
+      }
 
-  const handleEditReservation = (reservation) => {
-    if (!canUpdateReservations) {
-      return;
-    }
-
-    if (!reservation?._id) {
-      return;
-    }
-
-    setEditingReservation(reservation);
-    setOpenModal(true);
-  };
-
-  // =========================================================
-  // DELETE
-  // =========================================================
-
-  const handleDeleteReservation = async (reservation) => {
-    if (!canDeleteReservations) {
-      return;
-    }
-
-    if (!reservation?._id) {
-      return;
-    }
-
-    const customerCount = Number(
-      reservation?.occupancy ?? reservation?.customers?.length ?? 0,
-    );
-
-    // -------------------------------------------------------
-    // CANNOT DELETE RESERVATION WITH CUSTOMERS
-    // -------------------------------------------------------
-
-    if (customerCount > 0) {
-      Swal.fire({
-        icon: "warning",
-        title: "Cannot delete reservation",
-        text: "This reservation contains travelers. Remove all travelers first, then delete the reservation.",
-        confirmButtonText: "OK",
-      });
-
-      return;
-    }
-
-    // -------------------------------------------------------
-    // CONFIRM
-    // -------------------------------------------------------
-
-    const roomNumber = reservation?.room?.number ?? reservation?.number ?? "";
-
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "Delete reservation?",
-      text: `Room ${roomNumber} will be removed from the actual reservations.`,
-      showCancelButton: true,
-      confirmButtonText: "Delete",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#dc2626",
-    });
-
-    if (!result.isConfirmed) {
-      return;
-    }
-
-    // -------------------------------------------------------
-    // DELETE
-    // -------------------------------------------------------
-
-    try {
-      await api.delete(`/reservations/${reservation._id}`);
-
-      setReservations((previous) =>
-        previous.filter((item) => String(item._id) !== String(reservation._id)),
+      setEditingReservation(
+        reservation,
       );
 
-      await Swal.fire({
-        icon: "success",
-        title: "Deleted",
-        text: "Reservation deleted successfully.",
-        confirmButtonText: "OK",
-        timer: 1400,
-        timerProgressBar: true,
-      });
-    } catch (error) {
-      console.error(
-        "DELETE RESERVATION ERROR:",
-        error.response?.data || error.message,
-      );
+      setOpenModal(true);
+    };
 
-      Swal.fire({
-        icon: "error",
-        title: "Delete failed",
-        text:
-          error.response?.data?.message ||
-          "An error occurred while deleting the reservation.",
-        confirmButtonText: "OK",
-      });
-    }
-  };
+  // =====================================================
+  // DELETE RESERVATION
+  // =====================================================
 
-  // =========================================================
-  // CLOSE MODAL
-  // =========================================================
+  const handleDeleteReservation =
+    async (
+      reservation,
+    ) => {
+      if (
+        !canDeleteReservations ||
+        !reservation?._id
+      ) {
+        return;
+      }
+
+      const customerCount =
+        Number(
+          reservation?.occupancy ??
+          reservation?.customers
+            ?.length ??
+          0,
+        );
+
+      if (customerCount > 0) {
+        await swalWarning(
+          "لا يمكن حذف الحجز",
+          "هذا الحجز يحتوي على معتمرين. قم بإزالة جميع المعتمرين أولاً، ثم احذف الحجز.",
+        );
+
+        return;
+      }
+
+      const roomNumber =
+        reservation?.room
+          ?.number ??
+        reservation?.number ??
+        "";
+
+      const result =
+        await swalConfirm(
+          "حذف الحجز؟",
+          `سيتم حذف الغرفة رقم ${roomNumber} من الحجوزات الفعلية.`,
+        );
+
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      try {
+        await api.delete(
+          `/reservations/${reservation._id}`,
+        );
+
+        setReservations(
+          (previous) =>
+            previous.filter(
+              (item) =>
+                String(
+                  item._id,
+                ) !==
+                String(
+                  reservation._id,
+                ),
+            ),
+        );
+
+        await swalSuccess(
+          "تم الحذف",
+        );
+      } catch (error) {
+        console.error(
+          "DELETE RESERVATION ERROR:",
+          error.response?.data ||
+          error.message,
+        );
+
+        await swalError(
+          "فشل الحذف",
+          error.response?.data
+            ?.message ||
+          "حدث خطأ أثناء حذف الحجز.",
+        );
+      }
+    };
+
+  // =====================================================
+  // MODAL
+  // =====================================================
 
   const closeModal = () => {
     setOpenModal(false);
-    setEditingReservation(null);
+    setEditingReservation(
+      null,
+    );
   };
 
-  // =========================================================
-  // TOGGLE HOTEL
-  // =========================================================
+  // =====================================================
+  // HOTEL TOGGLE
+  // =====================================================
 
-  const toggleHotel = (hotelId) => {
+  const toggleHotel = (
+    hotelId,
+  ) => {
     if (!hotelId) {
       return;
     }
 
-    const id = String(hotelId);
+    const id =
+      String(hotelId);
 
-    setOpenHotels((previous) => ({
-      ...previous,
-      [id]: !previous[id],
-    }));
+    setOpenHotels(
+      (previous) => ({
+        ...previous,
+        [id]: !previous[id],
+      }),
+    );
   };
 
-  // =========================================================
+  // =====================================================
   // REFRESH
-  // =========================================================
+  // =====================================================
 
-  const refreshReservations = async () => {
-    await Promise.all([loadReservations(), loadHotels()]);
-  };
+  const refreshReservations =
+    async () => {
+      await Promise.all([
+        loadReservations(),
+        loadHotels(),
+      ]);
+    };
 
-  // =========================================================
-  // NO READ PERMISSION
-  // =========================================================
+  // =====================================================
+  // HOTEL ADDED
+  // =====================================================
+
+  const handleHotelAdded =
+    async () => {
+      await loadHotels();
+    };
+
+  // =====================================================
+  // NO PERMISSION
+  // =====================================================
 
   if (!canReadReservations) {
     return (
-      <div dir="rtl" className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6">
-        <div className="mx-auto flex min-h-[60vh] max-w-[1600px] items-center justify-center">
-          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
-              <AlertCircle size={25} />
+      <div
+        dir="rtl"
+        className="min-h-screen bg-[#F8FAFC] px-4 py-8 sm:px-6"
+      >
+        <div className="mx-auto flex min-h-[70vh] max-w-[1600px] items-center justify-center">
+          <div className="w-full max-w-md overflow-hidden rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+            <div
+              className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl"
+              style={{
+                backgroundColor: `${ORANGE}12`,
+                color: ORANGE,
+              }}
+            >
+              <AlertCircle size={27} />
             </div>
 
-            <h2 className="mt-4 text-lg font-bold text-gray-800">
-              Access denied
+            <h2 className="mt-5 text-lg font-bold text-gray-900">
+              لا يمكن الوصول إلى الحجوزات
             </h2>
 
-            <p className="mt-2 text-sm text-gray-500">
-              You do not have permission to view reservations.
+            <p className="mt-2 text-sm leading-6 text-gray-500">
+              ليس لديك الصلاحية اللازمة لعرض الحجوزات.
             </p>
           </div>
         </div>
@@ -680,305 +879,83 @@ export default function Reservations() {
     );
   }
 
-  // =========================================================
-  // RENDER
-  // =========================================================
+  // =====================================================
+  // UI
+  // =====================================================
 
   return (
-    <div dir="rtl" className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-[1600px] p-4 sm:p-6">
-        {/* ================================================= */}
+    <div
+      dir="rtl"
+      className="min-h-screen bg-[#F8FAFC]"
+    >
+      <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+
         {/* HEADER */}
-        {/* ================================================= */}
 
-        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gray-900 text-white shadow-sm">
-                <Hotel size={21} />
-              </div>
+        <div className="mb-6 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+          <div
+            className="h-1.5 w-full"
+            style={{
+              background: `linear-gradient(to left, ${ORANGE}, ${BLUE})`,
+            }}
+          />
 
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">
-                  Actual Reservations
-                </h1>
+          <div className="p-5 sm:p-6">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
 
-                <p className="mt-1 text-xs text-gray-500">
-                  Manage the rooms actually reserved for travelers in the
-                  selected trip.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* ================================================= */}
-          {/* ACTION BUTTONS */}
-          {/* ================================================= */}
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            {/* ADD HOTEL */}
-
-            {canCreateHotels && (
-              <button
-                type="button"
-                onClick={openHotelModal}
-                className="
-                  group
-                  flex
-                  h-10
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  bg-gradient-to-l
-                  from-[#2563EB]
-                  to-[#1D4ED8]
-                  px-5
-                  text-[11px]
-                  font-bold
-                  text-white
-                  shadow-md
-                  shadow-blue-200
-                  transition-all
-                  hover:-translate-y-0.5
-                  hover:shadow-lg
-                  hover:shadow-blue-200
-                  active:translate-y-0
-                "
-              >
-                <span
-                  className="
-                    flex
-                    h-5
-                    w-5
-                    items-center
-                    justify-center
-                    rounded-md
-                    bg-white/15
-                  "
+              <div className="flex items-center gap-4">
+                <div
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+                  style={{
+                    backgroundColor:
+                      BLUE,
+                  }}
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                </span>
-                إضافة فندق
-              </button>
-            )}
-
-            {/* ADD RESERVATION */}
-
-            {canCreateReservations && (
-              <button
-                type="button"
-                onClick={() => handleCreateReservation()}
-                disabled={!tripId}
-                className="
-                  flex h-11 items-center justify-center
-                  gap-2 rounded-xl
-                  bg-gray-900 px-5
-                  text-xs font-bold text-white
-                  shadow-sm transition
-                  hover:bg-gray-800
-                  disabled:cursor-not-allowed
-                  disabled:opacity-40
-                "
-              >
-                <Plus size={16} />
-                Add reservation
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ================================================= */}
-        {/* TRIP SELECT */}
-        {/* ================================================= */}
-
-        {canReadTrips && (
-          <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <TripSelect tripId={tripId} setTripId={setTripId} />
-          </div>
-        )}
-
-        {/* ================================================= */}
-        {/* NO TRIP READ PERMISSION */}
-        {/* ================================================= */}
-
-        {!canReadTrips && (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-              <Hotel size={24} />
-            </div>
-
-            <h2 className="mt-4 text-sm font-bold text-gray-700">
-              Trip access unavailable
-            </h2>
-
-            <p className="mt-1 text-[10px] text-gray-400">
-              You do not have permission to view trips.
-            </p>
-          </div>
-        )}
-
-        {/* ================================================= */}
-        {/* NO TRIP */}
-        {/* ================================================= */}
-
-        {canReadTrips && !tripId && (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-              <Hotel size={24} />
-            </div>
-
-            <h2 className="mt-4 text-sm font-bold text-gray-700">
-              Select a trip
-            </h2>
-
-            <p className="mt-1 text-[10px] text-gray-400">
-              Select a trip to view its actual hotels and reservations.
-            </p>
-          </div>
-        )}
-
-        {/* ================================================= */}
-        {/* LOADING */}
-        {/* ================================================= */}
-
-        {canReadTrips && tripId && (loading || loadingHotels) && (
-          <div className="flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-20">
-            <div className="flex items-center gap-3 text-sm text-gray-500">
-              <Loader2 size={20} className="animate-spin" />
-              Loading reservations...
-            </div>
-          </div>
-        )}
-
-        {/* ================================================= */}
-        {/* CONTENT */}
-        {/* ================================================= */}
-
-        {canReadTrips && tripId && !loading && !loadingHotels && (
-          <>
-            {/* =========================================== */}
-            {/* STATS */}
-            {/* =========================================== */}
-
-            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard icon={Building2} title="Hotels" value={totalHotels} />
-
-              <StatCard
-                icon={BedDouble}
-                title="Reserved rooms"
-                value={totalReservations}
-              />
-
-              <StatCard icon={Users} title="Capacity" value={totalCapacity} />
-
-              <StatCard icon={Users} title="Remaining" value={totalRemaining} />
-            </div>
-
-            {/* =========================================== */}
-            {/* SEARCH */}
-            {/* =========================================== */}
-
-            <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="
-                      pointer-events-none
-                      absolute right-3 top-1/2
-                      -translate-y-1/2
-                      text-gray-400
-                    "
-                />
-
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="
-                      Search hotel, city, room, type or traveler...
-                    "
-                  className="
-                      h-11 w-full
-                      rounded-xl
-                      border border-gray-200
-                      bg-gray-50
-                      pr-10 pl-4
-                      text-xs
-                      outline-none
-                      transition
-                      focus:border-blue-400
-                      focus:bg-white
-                      focus:ring-2
-                      focus:ring-blue-100
-                    "
-                />
-
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch("")}
-                    className="
-                        absolute left-3 top-1/2
-                        -translate-y-1/2
-                        text-[9px]
-                        font-semibold
-                        text-gray-400
-                        hover:text-gray-700
-                      "
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* =========================================== */}
-            {/* NO HOTELS + NO RESERVATIONS */}
-            {/* =========================================== */}
-
-            {allHotelGroups.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
-                  <AlertCircle size={24} />
+                  <Hotel
+                    size={25}
+                    strokeWidth={1.8}
+                  />
                 </div>
 
-                <h2 className="mt-4 text-sm font-bold text-gray-700">
-                  No hotels for this trip
-                </h2>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
+                      الحجوزات الفعلية
+                    </h1>
 
-                <p className="mx-auto mt-1 max-w-md text-[10px] leading-5 text-gray-400">
-                  You can create an actual reservation and select the hotel
-                  where the reservation is actually made.
-                </p>
+                    {tripId && (
+                      <span
+                        className="rounded-full px-2.5 py-1 text-[10px] font-bold"
+                        style={{
+                          backgroundColor: `${BLUE}12`,
+                          color: BLUE,
+                        }}
+                      >
+                        الرحلة المحددة
+                      </span>
+                    )}
+                  </div>
 
-                {/* ADD HOTEL IN EMPTY STATE */}
+                  <p className="mt-1.5 max-w-2xl text-xs leading-5 text-gray-500 sm:text-sm">
+                    إدارة الفنادق والغرف المحجوزة للمعتمرين في الرحلة المحددة.
+                  </p>
+                </div>
+              </div>
 
+              <div className="flex flex-col gap-2 sm:flex-row">
                 {canCreateHotels && (
                   <button
                     type="button"
-                    onClick={openHotelModal}
-                    className="
-                        mx-auto mt-5
-                        flex h-10
-                        items-center
-                        gap-2
-                        rounded-xl
-                        bg-gradient-to-l
-                        from-[#2563EB]
-                        to-[#1D4ED8]
-                        px-4
-                        text-[10px]
-                        font-bold
-                        text-white
-                        shadow-md
-                        shadow-blue-200
-                        transition-all
-                        hover:-translate-y-0.5
-                        hover:shadow-lg
-                        hover:shadow-blue-200
-                      "
+                    onClick={
+                      openHotelModal
+                    }
+                    className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor:
+                        ORANGE,
+                    }}
                   >
-                    <Plus size={14} />
+                    <Plus size={16} />
                     إضافة فندق
                   </button>
                 )}
@@ -986,139 +963,468 @@ export default function Reservations() {
                 {canCreateReservations && (
                   <button
                     type="button"
-                    onClick={() => handleCreateReservation()}
-                    className="
-                        mx-auto mt-3
-                        flex h-10
-                        items-center
-                        gap-2
-                        rounded-xl
-                        bg-gray-900
-                        px-4
-                        text-[10px]
-                        font-bold
-                        text-white
-                        transition
-                        hover:bg-gray-800
-                      "
+                    onClick={() =>
+                      handleCreateReservation()
+                    }
+                    className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor:
+                        BLUE,
+                    }}
                   >
-                    <Plus size={14} />
-                    Add reservation
+                    <Plus size={16} />
+                    إضافة حجز
                   </button>
                 )}
               </div>
-            )}
+            </div>
+          </div>
+        </div>
 
-            {/* =========================================== */}
-            {/* SEARCH EMPTY */}
-            {/* =========================================== */}
+        {/* TRIP */}
 
-            {allHotelGroups.length > 0 && hotelGroups.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
-                <Search size={24} className="mx-auto text-gray-300" />
+        {canReadTrips && (
+          <div className="mb-5 rounded-3xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <div
+                className="flex h-8 w-8 items-center justify-center rounded-xl"
+                style={{
+                  backgroundColor: `${BLUE}12`,
+                  color: BLUE,
+                }}
+              >
+                <Building2 size={15} />
+              </div>
 
-                <h2 className="mt-4 text-sm font-bold text-gray-700">
-                  No results
-                </h2>
+              <div>
+                <p className="text-xs font-extrabold text-gray-800">
+                  الرحلة
+                </p>
 
-                <p className="mt-1 text-[10px] text-gray-400">
-                  Try searching for a hotel, room number, or traveler name.
+                <p className="text-[10px] text-gray-400">
+                  اختر الرحلة لإدارة حجوزاتها
                 </p>
               </div>
-            )}
+            </div>
 
-            {/* =========================================== */}
-            {/* HOTEL TABLES */}
-            {/* =========================================== */}
-
-            {hotelGroups.length > 0 && (
-              <div className="space-y-4">
-                {hotelGroups.map((hotelGroup) => {
-                  const hotel = hotelGroup?.hotel;
-
-                  const hotelId = hotel?._id;
-
-                  if (!hotelId) {
-                    return null;
-                  }
-
-                  return (
-                    <HotelReservationTable
-                      key={String(hotelId)}
-                      hotelData={hotelGroup}
-                      reservations={hotelGroup.reservations}
-                      isOpen={openHotels[String(hotelId)] !== false}
-                      onToggle={() => toggleHotel(hotelId)}
-                      onAddReservation={
-                        canCreateReservations
-                          ? () => handleCreateReservation(hotel)
-                          : undefined
-                      }
-                      onEdit={
-                        canUpdateReservations
-                          ? handleEditReservation
-                          : undefined
-                      }
-                      onDelete={
-                        canDeleteReservations
-                          ? handleDeleteReservation
-                          : undefined
-                      }
-                      onRefresh={refreshReservations}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </>
+            <TripSelect
+              tripId={tripId}
+              setTripId={setTripId}
+            />
+          </div>
         )}
+
+        {!canReadTrips && (
+          <EmptyState
+            icon={AlertCircle}
+            title="لا يمكن عرض الرحلات"
+            description="ليس لديك الصلاحية اللازمة لعرض الرحلات."
+          />
+        )}
+
+        {canReadTrips &&
+          !tripId && (
+            <EmptyState
+              icon={Hotel}
+              title="اختر رحلة أولاً"
+              description="حدد الرحلة التي تريد إدارة حجوزاتها."
+            />
+          )}
+
+        {/* LOADING */}
+
+        {canReadTrips &&
+          tripId &&
+          (loading ||
+            loadingHotels) && (
+            <div className="rounded-3xl border border-gray-200 bg-white p-10 shadow-sm">
+              <div className="flex flex-col items-center justify-center">
+                <Loader2
+                  size={30}
+                  className="animate-spin"
+                  style={{
+                    color: BLUE,
+                  }}
+                />
+
+                <p className="mt-3 text-xs font-bold text-gray-500">
+                  جاري تحميل البيانات...
+                </p>
+              </div>
+            </div>
+          )}
+
+        {/* CONTENT */}
+
+        {canReadTrips &&
+          tripId &&
+          !loading &&
+          !loadingHotels && (
+            <>
+              {/* STATS */}
+
+              <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard
+                  icon={Building2}
+                  title="الفنادق"
+                  value={
+                    totalHotels
+                  }
+                  iconColor={
+                    BLUE
+                  }
+                />
+
+                <StatCard
+                  icon={BedDouble}
+                  title="الغرف المحجوزة"
+                  value={
+                    totalReservations
+                  }
+                  iconColor={
+                    ORANGE
+                  }
+                />
+
+                <StatCard
+                  icon={Users}
+                  title="السعة"
+                  value={
+                    totalCapacity
+                  }
+                  iconColor={
+                    BLUE
+                  }
+                />
+
+                <StatCard
+                  icon={Users}
+                  title="الأماكن المتبقية"
+                  value={
+                    totalRemaining
+                  }
+                  iconColor={
+                    ORANGE
+                  }
+                />
+              </div>
+
+              {/* SEARCH */}
+
+              {allHotelGroups.length >
+                0 && (
+                  <div className="mb-5 rounded-3xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-sm font-extrabold text-gray-800">
+                          الفنادق والحجوزات
+                        </h2>
+
+                        <p className="mt-1 text-[10px] text-gray-400">
+                          ابحث باسم الفندق أو الغرفة أو المعتمر
+                        </p>
+                      </div>
+
+                      <div className="relative w-full sm:max-w-sm">
+                        <Search
+                          size={16}
+                          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+
+                        <input
+                          value={search}
+                          onChange={(
+                            event,
+                          ) =>
+                            setSearch(
+                              event
+                                .target
+                                .value,
+                            )
+                          }
+                          placeholder="بحث..."
+                          className="h-10 w-full rounded-xl border border-gray-200 bg-gray-50 pr-10 pl-10 text-xs outline-none transition focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                        />
+
+                        {search && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSearch(
+                                "",
+                              )
+                            }
+                            className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                          >
+                            <X
+                              size={14}
+                            />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+              {/* NO HOTELS */}
+
+              {allHotelGroups.length ===
+                0 && (
+                  <div className="rounded-3xl border border-gray-200 bg-white px-6 py-14 text-center shadow-sm">
+                    <div
+                      className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl"
+                      style={{
+                        backgroundColor: `${ORANGE}12`,
+                        color: ORANGE,
+                      }}
+                    >
+                      <Hotel
+                        size={27}
+                      />
+                    </div>
+
+                    <h2 className="mt-5 text-base font-extrabold text-gray-900">
+                      لا توجد فنادق
+                    </h2>
+
+                    <p className="mt-2 text-xs text-gray-500">
+                      أضف فندقًا إلى هذه الرحلة للبدء.
+                    </p>
+
+                    {canCreateHotels && (
+                      <button
+                        type="button"
+                        onClick={
+                          openHotelModal
+                        }
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white"
+                        style={{
+                          backgroundColor:
+                            ORANGE,
+                        }}
+                      >
+                        <Plus size={16} />
+                        إضافة فندق
+                      </button>
+                    )}
+                  </div>
+                )}
+
+              {/* SEARCH EMPTY */}
+
+              {allHotelGroups.length >
+                0 &&
+                hotelGroups.length ===
+                0 && (
+                  <div className="rounded-3xl border border-gray-200 bg-white px-6 py-14 text-center shadow-sm">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
+                      <Search
+                        size={24}
+                      />
+                    </div>
+
+                    <h2 className="mt-4 text-sm font-extrabold text-gray-800">
+                      لا توجد نتائج
+                    </h2>
+
+                    <p className="mt-1 text-xs text-gray-400">
+                      جرّب البحث بكلمة مختلفة.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSearch(
+                          "",
+                        )
+                      }
+                      className="mt-4 rounded-xl px-4 py-2 text-xs font-bold text-white"
+                      style={{
+                        backgroundColor:
+                          BLUE,
+                      }}
+                    >
+                      مسح البحث
+                    </button>
+                  </div>
+                )}
+
+              {/* HOTEL TABLES */}
+
+              {hotelGroups.length >
+                0 && (
+                  <div className="space-y-4">
+                    {hotelGroups.map(
+                      (
+                        hotelGroup,
+                      ) => {
+                        const hotel =
+                          hotelGroup?.hotel;
+
+                        const hotelId =
+                          hotel?._id;
+
+                        if (
+                          !hotelId
+                        ) {
+                          return null;
+                        }
+
+                        return (
+                          <HotelReservationTable
+                            key={String(
+                              hotelId,
+                            )}
+                            hotelData={
+                              hotelGroup
+                            }
+                            reservations={
+                              hotelGroup.reservations
+                            }
+                            isOpen={
+                              openHotels[
+                              String(
+                                hotelId,
+                              )
+                              ] !==
+                              false
+                            }
+                            onToggle={() =>
+                              toggleHotel(
+                                hotelId,
+                              )
+                            }
+                            onAddReservation={
+                              canCreateReservations
+                                ? () =>
+                                  handleCreateReservation(
+                                    hotel,
+                                  )
+                                : undefined
+                            }
+                            onEditReservation={
+                              canUpdateReservations
+                                ? handleEditReservation
+                                : undefined
+                            }
+                            onDeleteReservation={
+                              canDeleteReservations
+                                ? handleDeleteReservation
+                                : undefined
+                            }
+                            onRefresh={
+                              refreshReservations
+                            }
+                            onReservationCustomersChange={
+                              handleReservationCustomersChange
+                            }
+                          />
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+            </>
+          )}
       </div>
 
-      {/* =================================================== */}
       {/* RESERVATION MODAL */}
-      {/* =================================================== */}
 
       {openModal && (
         <ReservationModal
           tripId={tripId}
           hotels={hotels}
-          reservation={editingReservation}
+          reservation={
+            editingReservation
+          }
           close={closeModal}
-          refresh={refreshReservations}
+          refresh={
+            refreshReservations
+          }
         />
       )}
 
-      {/* =================================================== */}
       {/* HOTEL MODAL */}
-      {/* =================================================== */}
 
-      {hotelModal && tripId && (
-        <HotelModal
-          tripId={tripId}
-          close={() => setHotelModal(false)}
-          refresh={refreshReservations}
-        />
-      )}
+      {hotelModal &&
+        tripId && (
+          <HotelModal
+            tripId={tripId}
+            close={() =>
+              setHotelModal(false)
+            }
+            refresh={
+              handleHotelAdded
+            }
+          />
+        )}
     </div>
   );
 }
 
-// ===========================================================
-// STAT CARD
-// ===========================================================
+// =====================================================
+// EMPTY STATE
+// =====================================================
 
-function StatCard({ icon: Icon, title, value }) {
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+}) {
+  return (
+    <div className="rounded-3xl border border-gray-200 bg-white px-6 py-14 text-center shadow-sm">
+      <div
+        className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl"
+        style={{
+          backgroundColor: `${BLUE}12`,
+          color: BLUE,
+        }}
+      >
+        <Icon size={27} />
+      </div>
+
+      <h2 className="mt-5 text-base font-extrabold text-gray-900">
+        {title}
+      </h2>
+
+      <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-gray-500">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+// =====================================================
+// STAT CARD
+// =====================================================
+
+function StatCard({
+  icon: Icon,
+  title,
+  value,
+  iconColor = BLUE,
+}) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="mb-1 text-[10px] font-medium text-gray-400">{title}</p>
-
-          <p className="text-xl font-bold text-gray-900">{value}</p>
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          style={{
+            backgroundColor: `${iconColor}12`,
+            color: iconColor,
+          }}
+        >
+          <Icon size={18} />
         </div>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-50 text-gray-500">
-          <Icon size={19} />
+        <div className="min-w-0 flex-1 text-right">
+          <p className="truncate text-[10px] font-bold text-gray-400">
+            {title}
+          </p>
+
+          <p className="mt-1 text-xl font-extrabold text-gray-900">
+            {value}
+          </p>
         </div>
       </div>
     </div>

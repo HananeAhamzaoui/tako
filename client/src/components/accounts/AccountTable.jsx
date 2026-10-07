@@ -4,7 +4,12 @@ import {
   useState,
 } from "react";
 
-import Swal from "sweetalert2";
+import {
+  swalConfirm,
+  swalSuccess,
+  swalError,
+  swalWarning,
+} from "../../utils/swal";
 
 import {
   ChevronDown,
@@ -124,7 +129,7 @@ export default function AccountTable({
 
     try {
       const res = await api.get(
-        `/accounts?tripId=${ tripId } `,
+        `/accounts?tripId=${tripId}`,
       );
 
       setAccounts(
@@ -139,6 +144,12 @@ export default function AccountTable({
       );
 
       setAccounts([]);
+
+      await swalError(
+        "تعذر تحميل الحسابات",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء تحميل حسابات الرحلة."
+      );
     }
   };
 
@@ -155,31 +166,19 @@ export default function AccountTable({
       return;
     }
 
-    const confirmed = await Swal.fire({
-      icon: "warning",
-      title: "حذف الحساب؟",
-      text: "هل أنت متأكد من حذف هذا الحساب؟",
-      showCancelButton: true,
-      confirmButtonText: "حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
-      reverseButtons: true,
-    });
+    const confirmed = await swalConfirm(
+      "حذف الحساب؟",
+      "هل أنت متأكد من حذف هذا الحساب؟"
+    );
 
     if (!confirmed.isConfirmed) {
       return;
     }
 
     try {
-      await api.delete(`/accounts/${ id }`);
+      await api.delete(`/accounts/${id}`);
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم حذف الحساب",
-        timer: 1300,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تم حذف الحساب");
 
       await load();
 
@@ -192,15 +191,11 @@ export default function AccountTable({
         error,
       );
 
-      await Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text:
-          error.response?.data?.message ||
-          "حدث خطأ أثناء حذف الحساب.",
-        confirmButtonText: "حسنا",
-        confirmButtonColor: "#0f172a",
-      });
+      await swalError(
+        "خطأ",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء حذف الحساب."
+      );
     }
   };
 
@@ -323,7 +318,6 @@ export default function AccountTable({
   // =====================================================
 
   const openPayment = (account) => {
-    
     if (!canCreatePayments) {
       return;
     }
@@ -367,7 +361,7 @@ export default function AccountTable({
 
     try {
       const res = await api.get(
-        `/payments/account/${ accountId }`,
+        `/payments/account/${accountId}`,
       );
 
       const payments = Array.isArray(
@@ -381,14 +375,14 @@ export default function AccountTable({
       ].sort((a, b) => {
         const dateA = new Date(
           a?.createdAt ||
-            a?.paymentDate ||
-            0,
+          a?.paymentDate ||
+          0,
         ).getTime();
 
         const dateB = new Date(
           b?.createdAt ||
-            b?.paymentDate ||
-            0,
+          b?.paymentDate ||
+          0,
         ).getTime();
 
         return dateB - dateA;
@@ -427,8 +421,10 @@ export default function AccountTable({
     } catch (error) {
       setSelectedReceiptAccount(null);
 
-      alert(
-        "Impossible de charger les reçus.",
+      await swalError(
+        "تعذر تحميل الوصولات",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء تحميل وصولات الحساب."
       );
     }
   };
@@ -455,1140 +451,1124 @@ export default function AccountTable({
 
     try {
       const response = await api.get(
-        `/receipts/${ receiptId }/pdf`,
-{
-  responseType: "blob",
+        `/receipts/${receiptId}/pdf`,
+        {
+          responseType: "blob",
         },
       );
 
-const blob = new Blob(
-  [response.data],
-  {
-    type: "application/pdf",
-  },
-);
+      const blob = new Blob(
+        [response.data],
+        {
+          type: "application/pdf",
+        },
+      );
 
-const url =
-  window.URL.createObjectURL(blob);
+      const url =
+        window.URL.createObjectURL(blob);
 
-window.open(
-  url,
-  "_blank",
-  "noopener,noreferrer",
-);
+      window.open(
+        url,
+        "_blank",
+        "noopener,noreferrer",
+      );
 
-setTimeout(() => {
-  window.URL.revokeObjectURL(url);
-}, 10000);
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 10000);
     } catch (error) {
-  console.error(
-    "OPEN PDF ERROR:",
-    error,
-  );
+      console.error(
+        "OPEN PDF ERROR:",
+        error,
+      );
 
-  alert(
-    error.response?.data?.message ||
-    "Impossible d'ouvrir le reçu PDF.",
-  );
-}
+      await swalError(
+        "تعذر فتح الوصل",
+        error.response?.data?.message ||
+        "تعذر فتح وصل PDF."
+      );
+    }
   };
 
-// =====================================================
-// DELETE PAYMENT
-// =====================================================
+  // =====================================================
+  // DELETE PAYMENT
+  // =====================================================
 
-const deletePayment = async (payment) => {
-  const paymentId = payment?._id;
+  const deletePayment = async (payment) => {
+    const paymentId = payment?._id;
 
-  if (!paymentId || deletingPayment) {
-    return;
-  }
-
-  if (!canDeletePayments) {
-    return;
-  }
-
-  const confirmed = await Swal.fire({
-    icon: "warning",
-    title: "حذف الدفعة؟",
-    text:
-      "سيتم حذف الدفعة والوصل المرتبط بها. هذه العملية نهائية ولا يمكن التراجع عنها.",
-    showCancelButton: true,
-    confirmButtonText: "حذف",
-    cancelButtonText: "إلغاء",
-    confirmButtonColor: "#dc2626",
-    cancelButtonColor: "#64748b",
-    reverseButtons: true,
-  });
-
-  if (!confirmed.isConfirmed) {
-    return;
-  }
-
-  try {
-    setDeletingPayment(paymentId);
-
-    await api.delete(
-      `/payments/${paymentId}`,
-    );
-
-    await Swal.fire({
-      icon: "success",
-      title: "تم حذف الدفعة",
-      timer: 1300,
-      showConfirmButton: false,
-    });
-
-    if (selectedReceiptAccount?._id) {
-      await loadReceipts(
-        selectedReceiptAccount._id,
-      );
-    } else {
-      setSelectedReceipts((prev) =>
-        prev.filter(
-          (item) =>
-            String(item?._id) !==
-            String(paymentId),
-        ),
-      );
+    if (!paymentId || deletingPayment) {
+      return;
     }
 
-    await load();
-
-    if (setRefresh) {
-      setRefresh((prev) => !prev);
+    if (!canDeletePayments) {
+      return;
     }
-  } catch (error) {
-    console.error(
-      "DELETE PAYMENT ERROR:",
-      error,
+
+    const confirmed = await swalConfirm(
+      "حذف الدفعة؟",
+      "سيتم حذف الدفعة والوصل المرتبط بها. هذه العملية نهائية ولا يمكن التراجع عنها."
     );
 
-    await Swal.fire({
-      icon: "error",
-      title: "خطأ",
-      text:
+    if (!confirmed.isConfirmed) {
+      return;
+    }
+
+    try {
+      setDeletingPayment(paymentId);
+
+      await api.delete(
+        `/payments/${paymentId}`,
+      );
+
+      await swalSuccess("تم حذف الدفعة");
+
+      if (selectedReceiptAccount?._id) {
+        await loadReceipts(
+          selectedReceiptAccount._id,
+        );
+      } else {
+        setSelectedReceipts((prev) =>
+          prev.filter(
+            (item) =>
+              String(item?._id) !==
+              String(paymentId),
+          ),
+        );
+      }
+
+      await load();
+
+      if (setRefresh) {
+        setRefresh((prev) => !prev);
+      }
+    } catch (error) {
+      console.error(
+        "DELETE PAYMENT ERROR:",
+        error,
+      );
+
+      await swalError(
+        "خطأ",
         error.response?.data?.message ||
-        "تعذر حذف الدفعة.",
-      confirmButtonText: "حسنا",
-      confirmButtonColor: "#0f172a",
-    });
-  } finally {
-    setDeletingPayment(null);
-  }
-};
+        "تعذر حذف الدفعة."
+      );
+    } finally {
+      setDeletingPayment(null);
+    }
+  };
 
-// =====================================================
-// EMPTY
-// =====================================================
+  // =====================================================
+  // EMPTY
+  // =====================================================
 
-if (accounts.length === 0) {
-  return (
-    <div
-      dir="rtl"
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-    >
-      <div className="h-1.5 bg-[#D17146]" />
+  if (accounts.length === 0) {
+    return (
+      <div
+        dir="rtl"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <div className="h-1.5 bg-[#D17146]" />
 
-      <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2E72A8]/10 text-[#2E72A8]">
-          <Wallet
-            size={30}
-            strokeWidth={1.8}
-          />
-        </div>
-
-        <h3 className="text-base font-bold text-slate-700">
-          لا توجد حسابات
-        </h3>
-
-        <p className="mt-2 text-sm text-slate-500">
-          لا توجد حسابات مرتبطة بهذه الرحلة حاليا.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// =====================================================
-// RETURN
-// =====================================================
-
-return (
-  <>
-    <div
-      dir="rtl"
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-    >
-      {/* ================================================= */}
-      {/* TABLE TOP BAR */}
-      {/* ================================================= */}
-
-      <div className="border-b border-slate-200 bg-white px-4 py-4 sm:px-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E72A8]/10 text-[#2E72A8]">
-              <Wallet size={20} />
-            </div>
-
-            <div>
-              <h2 className="text-base font-bold text-slate-800">
-                حسابات الرحلة
-              </h2>
-
-              <p className="text-xs text-slate-500">
-                {accounts.length}{" "}
-                {accounts.length === 1
-                  ? "حساب"
-                  : "حسابات"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-xl bg-[#D17146]/10 px-3 py-2">
-            <Users
-              size={16}
-              className="text-[#D17146]"
+        <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2E72A8]/10 text-[#2E72A8]">
+            <Wallet
+              size={30}
+              strokeWidth={1.8}
             />
-
-            <span className="text-xs font-semibold text-[#A9542F]">
-              إدارة الحسابات والمدفوعات
-            </span>
           </div>
+
+          <h3 className="text-base font-bold text-slate-700">
+            لا توجد حسابات
+          </h3>
+
+          <p className="mt-2 text-sm text-slate-500">
+            لا توجد حسابات مرتبطة بهذه الرحلة حاليا.
+          </p>
         </div>
       </div>
+    );
+  }
 
-      {/* ================================================= */}
-      {/* TABLE */}
-      {/* ================================================= */}
+  // =====================================================
+  // RETURN
+  // =====================================================
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-right text-sm">
+  return (
+    <>
+      <div
+        dir="rtl"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        {/* ================================================= */}
+        {/* TABLE TOP BAR */}
+        {/* ================================================= */}
 
-          {/* =================================================
-                HEADER
-            ================================================= */}
+        <div className="border-b border-slate-200 bg-white px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E72A8]/10 text-[#2E72A8]">
+                <Wallet size={20} />
+              </div>
 
-          <thead>
-            <tr className="border-b border-slate-200 bg-slate-50">
-              <th className="px-4 py-4 font-bold text-slate-600">
-                المسؤول
-              </th>
+              <div>
+                <h2 className="text-base font-bold text-slate-800">
+                  حسابات الرحلة
+                </h2>
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                النوع
-              </th>
+                <p className="text-xs text-slate-500">
+                  {accounts.length}{" "}
+                  {accounts.length === 1
+                    ? "حساب"
+                    : "حسابات"}
+                </p>
+              </div>
+            </div>
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                الهاتف
-              </th>
+            <div className="flex items-center gap-2 rounded-xl bg-[#D17146]/10 px-3 py-2">
+              <Users
+                size={16}
+                className="text-[#D17146]"
+              />
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                السعر
-              </th>
+              <span className="text-xs font-semibold text-[#A9542F]">
+                إدارة الحسابات والمدفوعات
+              </span>
+            </div>
+          </div>
+        </div>
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                المدفوع
-              </th>
+        {/* ================================================= */}
+        {/* TABLE */}
+        {/* ================================================= */}
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                المتبقي
-              </th>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1100px] text-right text-sm">
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                الحالة
-              </th>
+            {/* =================================================
+                  HEADER
+              ================================================= */}
 
-              <th className="px-4 py-4 font-bold text-slate-600">
-                إجراءات
-              </th>
-            </tr>
-          </thead>
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50">
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  المسؤول
+                </th>
 
-          {/* =================================================
-                BODY
-            ================================================= */}
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  النوع
+                </th>
 
-          <tbody>
-            {accounts.map((account) => {
-              const customers =
-                Array.isArray(
-                  account.customers,
-                )
-                  ? account.customers
-                  : [];
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  الهاتف
+                </th>
 
-              const notes =
-                getNotes(account);
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  السعر
+                </th>
 
-              const totalAgreedPrice =
-                Number(
-                  account.totalAgreedPrice ??
-                  account.agreedPrice ??
-                  0,
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  المدفوع
+                </th>
+
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  المتبقي
+                </th>
+
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  الحالة
+                </th>
+
+                <th className="px-4 py-4 font-bold text-slate-600">
+                  إجراءات
+                </th>
+              </tr>
+            </thead>
+
+            {/* =================================================
+                  BODY
+              ================================================= */}
+
+            <tbody>
+              {accounts.map((account) => {
+                const customers =
+                  Array.isArray(
+                    account.customers,
+                  )
+                    ? account.customers
+                    : [];
+
+                const notes =
+                  getNotes(account);
+
+                const totalAgreedPrice =
+                  Number(
+                    account.totalAgreedPrice ??
+                    account.agreedPrice ??
+                    0,
+                  );
+
+                const totalPaid = Number(
+                  account.totalPaid || 0,
                 );
 
-              const totalPaid = Number(
-                account.totalPaid || 0,
-              );
+                const backendRemaining =
+                  Number(account.remaining);
 
-              const backendRemaining =
-                Number(account.remaining);
+                const remaining =
+                  Number.isFinite(
+                    backendRemaining,
+                  )
+                    ? backendRemaining
+                    : totalAgreedPrice -
+                    totalPaid;
 
-              const remaining =
-                Number.isFinite(
-                  backendRemaining,
-                )
-                  ? backendRemaining
-                  : totalAgreedPrice -
-                  totalPaid;
+                const isFullyPaid =
+                  remaining === 0;
 
-              const isFullyPaid =
-                remaining === 0;
+                const isOverpaid =
+                  remaining < 0;
 
-              const isOverpaid =
-                remaining < 0;
+                const isExpanded =
+                  Boolean(
+                    expandedAccounts[
+                    account._id
+                    ],
+                  );
 
-              const isExpanded =
-                Boolean(
-                  expandedAccounts[
-                  account._id
-                  ],
-                );
-
-              return (
-                <Fragment
-                  key={account._id}
-                >
-                  {/* =================================================
-                        ACCOUNT ROW
-                    ================================================= */}
-
-                  <tr
-                    className={`border-b border-slate-100 transition ${isExpanded
-                        ? "bg-[#2E72A8]/[0.035]"
-                        : "bg-white hover:bg-slate-50"
-                      }`}
+                return (
+                  <Fragment
+                    key={account._id}
                   >
-                    {/* RESPONSIBLE */}
+                    {/* =================================================
+                          ACCOUNT ROW
+                      ================================================= */}
 
-                    <td className="px-4 py-4 align-top">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toggleAccount(
-                            account._id,
-                          )
-                        }
-                        className="group flex w-full items-start gap-3 text-right"
-                      >
-                        <span
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${isExpanded
-                              ? "bg-[#2E72A8] text-white"
-                              : "bg-[#2E72A8]/10 text-[#2E72A8] group-hover:bg-[#2E72A8]/20"
-                            }`}
+                    <tr
+                      className={`border-b border-slate-100 transition ${isExpanded
+                          ? "bg-[#2E72A8]/[0.035]"
+                          : "bg-white hover:bg-slate-50"
+                        }`}
+                    >
+                      {/* RESPONSIBLE */}
+
+                      <td className="px-4 py-4 align-top">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleAccount(
+                              account._id,
+                            )
+                          }
+                          className="group flex w-full items-start gap-3 text-right"
                         >
-                          {isExpanded ? (
-                            <ChevronUp
-                              size={16}
-                            />
-                          ) : (
-                            <ChevronDown
-                              size={16}
-                            />
-                          )}
-                        </span>
+                          <span
+                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${isExpanded
+                                ? "bg-[#2E72A8] text-white"
+                                : "bg-[#2E72A8]/10 text-[#2E72A8] group-hover:bg-[#2E72A8]/20"
+                              }`}
+                          >
+                            {isExpanded ? (
+                              <ChevronUp
+                                size={16}
+                              />
+                            ) : (
+                              <ChevronDown
+                                size={16}
+                              />
+                            )}
+                          </span>
 
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-2">
-                            <span className="font-bold text-slate-800">
-                              {getResponsibleName(
-                                account,
-                              )}
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-2">
+                              <span className="font-bold text-slate-800">
+                                {getResponsibleName(
+                                  account,
+                                )}
+                              </span>
+
+                              {customers.length >
+                                0 && (
+                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                                    {customers.length}
+                                  </span>
+                                )}
                             </span>
 
-                            {customers.length >
+                            {notes.length >
                               0 && (
-                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                                  {customers.length}
+                                <span className="mt-1.5 block max-w-[230px] text-xs leading-5 text-slate-500">
+                                  {notes
+                                    .slice(
+                                      0,
+                                      2,
+                                    )
+                                    .map(
+                                      (
+                                        note,
+                                        index,
+                                      ) => (
+                                        <span
+                                          key={`${account._id}-note-${index}`}
+                                          className="block truncate"
+                                        >
+                                          • {note}
+                                        </span>
+                                      ),
+                                    )}
+
+                                  {notes.length >
+                                    2 && (
+                                      <span className="text-[#2E72A8]">
+                                        +
+                                        {notes.length -
+                                          2}{" "}
+                                        ملاحظات أخرى
+                                      </span>
+                                    )}
                                 </span>
                               )}
                           </span>
+                        </button>
+                      </td>
 
-                          {notes.length >
-                            0 && (
-                              <span className="mt-1.5 block max-w-[230px] text-xs leading-5 text-slate-500">
-                                {notes
-                                  .slice(
-                                    0,
-                                    2,
-                                  )
-                                  .map(
-                                    (
-                                      note,
-                                      index,
-                                    ) => (
-                                      <span
-                                        key={`${account._id}-note-${index}`}
-                                        className="block truncate"
-                                      >
-                                        • {note}
-                                      </span>
-                                    ),
-                                  )}
+                      {/* TYPE */}
 
-                                {notes.length >
-                                  2 && (
-                                    <span className="text-[#2E72A8]">
-                                      +
-                                      {notes.length -
-                                        2}{" "}
-                                      ملاحظات أخرى
-                                    </span>
-                                  )}
-                              </span>
-                            )}
-                        </span>
-                      </button>
-                    </td>
-
-                    {/* TYPE */}
-
-                    <td className="px-4 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${account.type ===
-                            "family"
-                            ? "bg-[#D17146]/10 text-[#A9542F]"
-                            : "bg-[#2E72A8]/10 text-[#2E72A8]"
-                          }`}
-                      >
-                        {account.type ===
-                          "family" ? (
-                          <Users size={13} />
-                        ) : (
-                          <User size={13} />
-                        )}
-
-                        {account.type ===
-                          "family"
-                          ? "عائلة"
-                          : "فرد"}
-                      </span>
-                    </td>
-
-                    {/* PHONE */}
-
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-2 text-slate-600">
-                        <span dir="ltr">
-                          {account.phone ||
-                            "—"}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* PRICE */}
-
-                    <td className="px-4 py-4">
-                      <div className="rounded-xl bg-slate-50 px-3 py-2">
-                        <div className="mt-0.5 whitespace-nowrap font-bold text-slate-800">
-                          {formatAmount(
-                            totalAgreedPrice,
-                          )}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* PAID */}
-
-                    <td className="px-4 py-4">
-                      <div className="rounded-xl bg-green-50 px-3 py-2">
-                        <div className="mt-0.5 whitespace-nowrap font-bold text-green-700">
-                          {formatAmount(
-                            totalPaid,
-                          )}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* REMAINING */}
-
-                    <td className="px-4 py-4">
-                      <div
-                        className={`rounded-xl px-3 py-2 ${isOverpaid
-                            ? "bg-[#2E72A8]/10"
-                            : isFullyPaid
-                              ? "bg-green-50"
-                              : "bg-[#D17146]/10"
-                          }`}
-                      >
-                        <div
-                          className={`mt-0.5 whitespace-nowrap font-bold ${isOverpaid
-                              ? "text-[#2E72A8]"
-                              : isFullyPaid
-                                ? "text-green-700"
-                                : "text-[#A9542F]"
+                      <td className="px-4 py-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${account.type ===
+                              "family"
+                              ? "bg-[#D17146]/10 text-[#A9542F]"
+                              : "bg-[#2E72A8]/10 text-[#2E72A8]"
                             }`}
                         >
-                          {formatAmount(
-                            remaining,
+                          {account.type ===
+                            "family" ? (
+                            <Users size={13} />
+                          ) : (
+                            <User size={13} />
                           )}
+
+                          {account.type ===
+                            "family"
+                            ? "عائلة"
+                            : "فرد"}
+                        </span>
+                      </td>
+
+                      {/* PHONE */}
+
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-2 text-slate-600">
+                          <span dir="ltr">
+                            {account.phone ||
+                              "—"}
+                          </span>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* STATUS */}
+                      {/* PRICE */}
 
-                    <td className="px-4 py-4">
-                      {isOverpaid ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E72A8]/10 px-3 py-1.5 text-xs font-bold text-[#2E72A8]">
-                          <BadgeCheck
-                            size={14}
-                          />
-                          لنا مستحقات
-                        </span>
-                      ) : isFullyPaid ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1.5 text-xs font-bold text-green-700">
-                          <CheckCircle2
-                            size={14}
-                          />
-                          مكتمل
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D17146]/10 px-3 py-1.5 text-xs font-bold text-[#A9542F]">
-                          <AlertCircle
-                            size={14}
-                          />
-                          غير مكتمل
-                        </span>
-                      )}
-                    </td>
+                      <td className="px-4 py-4">
+                        <div className="rounded-xl bg-slate-50 px-3 py-2">
+                          <div className="mt-0.5 whitespace-nowrap font-bold text-slate-800">
+                            {formatAmount(
+                              totalAgreedPrice,
+                            )}
+                          </div>
+                        </div>
+                      </td>
 
-                    {/* ACTIONS */}
+                      {/* PAID */}
 
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <td className="px-4 py-4">
+                        <div className="rounded-xl bg-green-50 px-3 py-2">
+                          <div className="mt-0.5 whitespace-nowrap font-bold text-green-700">
+                            {formatAmount(
+                              totalPaid,
+                            )}
+                          </div>
+                        </div>
+                      </td>
 
-                        {/* EDIT */}
+                      {/* REMAINING */}
 
-                        {canUpdateAccounts && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onEdit?.(
-                                account,
-                              )
-                            }
-                            title="تعديل الحساب"
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/5 hover:text-[#2E72A8]"
+                      <td className="px-4 py-4">
+                        <div
+                          className={`rounded-xl px-3 py-2 ${isOverpaid
+                              ? "bg-[#2E72A8]/10"
+                              : isFullyPaid
+                                ? "bg-green-50"
+                                : "bg-[#D17146]/10"
+                            }`}
+                        >
+                          <div
+                            className={`mt-0.5 whitespace-nowrap font-bold ${isOverpaid
+                                ? "text-[#2E72A8]"
+                                : isFullyPaid
+                                  ? "text-green-700"
+                                  : "text-[#A9542F]"
+                              }`}
                           >
-                            <Pencil
+                            {formatAmount(
+                              remaining,
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* STATUS */}
+
+                      <td className="px-4 py-4">
+                        {isOverpaid ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2E72A8]/10 px-3 py-1.5 text-xs font-bold text-[#2E72A8]">
+                            <BadgeCheck
                               size={14}
                             />
-                            تعديل
-                          </button>
+                            لنا مستحقات
+                          </span>
+                        ) : isFullyPaid ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1.5 text-xs font-bold text-green-700">
+                            <CheckCircle2
+                              size={14}
+                            />
+                            مكتمل
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D17146]/10 px-3 py-1.5 text-xs font-bold text-[#A9542F]">
+                            <AlertCircle
+                              size={14}
+                            />
+                            غير مكتمل
+                          </span>
                         )}
+                      </td>
 
-                        {/* ADD PAYMENT */}
+                      {/* ACTIONS */}
 
-                        {canCreatePayments &&
-                          remaining >
-                          0 && (
+                      <td className="px-4 py-4">
+                        <div className="flex flex-wrap items-center gap-2">
+
+                          {/* EDIT */}
+
+                          {canUpdateAccounts && (
                             <button
                               type="button"
                               onClick={() =>
-                                openPayment(
+                                onEdit?.(
                                   account,
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E72A8] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#255f8e] hover:shadow"
+                              title="تعديل الحساب"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/5 hover:text-[#2E72A8]"
                             >
-                              <CreditCard
+                              <Pencil
                                 size={14}
                               />
-                              إضافة دفعة
+                              تعديل
                             </button>
                           )}
 
-                        {/* RECEIPTS */}
+                          {/* ADD PAYMENT */}
 
-                        {canReadReceipts && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openReceipts(
-                                account,
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D17146]/30 bg-[#D17146]/5 px-3 py-2 text-xs font-bold text-[#A9542F] transition hover:bg-[#D17146]/10"
-                          >
-                            <Receipt
-                              size={14}
-                            />
-                            الوصولات
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                          {canCreatePayments &&
+                            remaining >
+                            0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openPayment(
+                                    account,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E72A8] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#255f8e] hover:shadow"
+                              >
+                                <CreditCard
+                                  size={14}
+                                />
+                                إضافة دفعة
+                              </button>
+                            )}
 
-                  {/* =================================================
-                        ACCOUNT MEMBERS
-                    ================================================= */}
+                          {/* RECEIPTS */}
 
-                  {isExpanded && (
-                    <tr>
-                      <td
-                        colSpan={8}
-                        className="border-b border-slate-200 bg-slate-50 p-4 sm:p-5"
-                      >
-                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
-                          {/* MEMBERS HEADER */}
-
-                          <div className="border-b border-slate-200 bg-gradient-to-l from-[#2E72A8]/10 to-white px-5 py-4">
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E72A8] text-white">
-                                  <Users
-                                    size={20}
-                                  />
-                                </div>
-
-                                <div>
-                                  <h3 className="font-bold text-slate-800">
-                                    أعضاء الحساب
-                                  </h3>
-
-                                  <p className="mt-0.5 text-xs text-slate-500">
-                                    تفاصيل الأعضاء والأسعار والمتطلبات
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="rounded-full bg-[#D17146]/10 px-3 py-1.5 text-xs font-bold text-[#A9542F]">
-                                {customers.length}{" "}
-                                عضو
-                              </div>
-                            </div>
-                          </div>
-
-                          {customers.length ===
-                            0 ? (
-                            <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-                              <Users
-                                size={28}
-                                className="mb-3 text-slate-300"
+                          {canReadReceipts && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openReceipts(
+                                  account,
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D17146]/30 bg-[#D17146]/5 px-3 py-2 text-xs font-bold text-[#A9542F] transition hover:bg-[#D17146]/10"
+                            >
+                              <Receipt
+                                size={14}
                               />
-
-                              <p className="text-sm font-semibold text-slate-500">
-                                لا يوجد أعضاء في هذا الحساب
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="overflow-x-auto">
-                              <table className="w-full min-w-[900px] text-right text-xs">
-
-                                {/* MEMBERS HEADER */}
-
-                                <thead>
-                                  <tr className="border-b border-slate-200 bg-slate-50">
-                                    <th className="px-4 py-3 font-bold text-slate-500">
-                                      #
-                                    </th>
-
-                                    <th className="px-4 py-3 font-bold text-slate-500">
-                                      الاسم
-                                    </th>
-
-                                    <th className="px-4 py-3 font-bold text-slate-500">
-                                      البرنامج
-                                    </th>
-
-                                    <th className="px-4 py-3 font-bold text-slate-500">
-                                      سعر البرنامج
-                                    </th>
-
-                                    <th className="px-4 py-3 font-bold text-slate-500">
-                                      السعر المتفق
-                                    </th>
-
-                                    <th className="px-4 py-3 font-bold text-slate-500">
-                                      المتطلبات
-                                    </th>
-                                  </tr>
-                                </thead>
-
-                                {/* MEMBERS BODY */}
-
-                                <tbody>
-                                  {customers.map(
-                                    (
-                                      customer,
-                                      index,
-                                    ) => {
-                                      const requirements =
-                                        getRequirementStatus(
-                                          customer,
-                                        );
-
-                                      const isResponsible =
-                                        String(
-                                          account
-                                            .responsibleCustomerId
-                                            ?._id,
-                                        ) ===
-                                        String(
-                                          customer._id,
-                                        );
-
-                                      return (
-                                        <tr
-                                          key={
-                                            customer._id
-                                          }
-                                          className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50"
-                                        >
-                                          {/* NUMBER */}
-
-                                          <td className="px-4 py-4">
-                                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-bold text-slate-500">
-                                              {index +
-                                                1}
-                                            </span>
-                                          </td>
-
-                                          {/* NAME */}
-
-                                          <td className="px-4 py-4">
-                                            <div className="flex items-center gap-2">
-                                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2E72A8]/10 text-[#2E72A8]">
-                                                <User
-                                                  size={15}
-                                                />
-                                              </div>
-
-                                              <div>
-                                                <div className="font-bold text-slate-800">
-                                                  {getCustomerName(
-                                                    customer,
-                                                  )}
-                                                </div>
-
-                                                {isResponsible && (
-                                                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#D17146]/10 px-2 py-0.5 text-[10px] font-bold text-[#A9542F]">
-                                                    <BadgeCheck
-                                                      size={
-                                                        10
-                                                      }
-                                                    />
-                                                    المسؤول
-                                                  </span>
-                                                )}
-                                              </div>
-                                            </div>
-                                          </td>
-
-                                          {/* PROGRAM */}
-
-                                          <td className="px-4 py-4">
-                                            <div className="flex items-center gap-2 text-slate-700">
-                                              <FileText
-                                                size={
-                                                  14
-                                                }
-                                                className="text-[#2E72A8]"
-                                              />
-
-                                              <span>
-                                                {getProgramName(
-                                                  customer,
-                                                )}
-                                              </span>
-                                            </div>
-                                          </td>
-
-                                          {/* PROGRAM PRICE */}
-
-                                          <td className="px-4 py-4">
-                                            <span className="font-semibold text-slate-600">
-                                              {formatAmount(
-                                                customer.programPrice,
-                                              )}
-                                            </span>
-                                          </td>
-
-                                          {/* AGREED PRICE */}
-
-                                          <td className="px-4 py-4">
-                                            <span className="rounded-lg bg-[#D17146]/10 px-3 py-1.5 font-bold text-[#A9542F]">
-                                              {formatAmount(
-                                                customer.agreedPrice,
-                                              )}
-                                            </span>
-                                          </td>
-
-                                          {/* REQUIREMENTS */}
-
-                                          <td className="px-4 py-4">
-                                            <div className="flex flex-wrap gap-1.5">
-
-                                              {/* VISA */}
-
-                                              <span
-                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${requirements.visa
-                                                    ? "bg-green-100 text-green-700"
-                                                    : "bg-red-50 text-red-600"
-                                                  }`}
-                                              >
-                                                <BadgeCheck
-                                                  size={
-                                                    11
-                                                  }
-                                                />
-
-                                                {requirements.visa
-                                                  ? "تأشيرة"
-                                                  : "بلا تأشيرة"}
-                                              </span>
-
-                                              {/* TICKET */}
-
-                                              <span
-                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${requirements.ticket
-                                                    ? "bg-green-100 text-green-700"
-                                                    : "bg-red-50 text-red-600"
-                                                  }`}
-                                              >
-                                                <Ticket
-                                                  size={
-                                                    11
-                                                  }
-                                                />
-
-                                                {requirements.ticket
-                                                  ? "تذكرة"
-                                                  : "بلا تذكرة"}
-                                              </span>
-
-                                              {/* HOUSING */}
-
-                                              <span
-                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${requirements.housing
-                                                    ? "bg-green-100 text-green-700"
-                                                    : "bg-red-50 text-red-600"
-                                                  }`}
-                                              >
-                                                <Home
-                                                  size={
-                                                    11
-                                                  }
-                                                />
-
-                                                {requirements.housing
-                                                  ? "سكن"
-                                                  : "بلا سكن"}
-                                              </span>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      );
-                                    },
-                                  )}
-                                </tbody>
-
-                                {/* TOTALS */}
-
-                                <tfoot>
-                                  <tr className="border-t-2 border-[#2E72A8]/10 bg-slate-50 font-bold">
-                                    <td
-                                      colSpan={3}
-                                      className="px-4 py-4 text-slate-700"
-                                    >
-                                      مجموع الأعضاء
-                                    </td>
-
-                                    <td className="px-4 py-4 text-slate-700">
-                                      {formatAmount(
-                                        customers.reduce(
-                                          (
-                                            total,
-                                            customer,
-                                          ) =>
-                                            total +
-                                            (Number(
-                                              customer.programPrice,
-                                            ) ||
-                                              0),
-                                          0,
-                                        ),
-                                      )}
-                                    </td>
-
-                                    <td className="px-4 py-4 text-[#A9542F]">
-                                      {formatAmount(
-                                        customers.reduce(
-                                          (
-                                            total,
-                                            customer,
-                                          ) =>
-                                            total +
-                                            (Number(
-                                              customer.agreedPrice,
-                                            ) ||
-                                              0),
-                                          0,
-                                        ),
-                                      )}
-                                    </td>
-
-                                    <td />
-                                  </tr>
-                                </tfoot>
-                              </table>
-                            </div>
+                              الوصولات
+                            </button>
                           )}
                         </div>
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
 
-    {/* =====================================================
-          PAYMENT MODAL
-      ===================================================== */}
+                    {/* =================================================
+                          ACCOUNT MEMBERS
+                      ================================================= */}
 
-    {paymentOpen &&
-      selectedAccount && (
-        <PaymentModal
-          account={selectedAccount}
-          onClose={closePayment}
-          onSaved={handlePaymentSaved}
-        />
-      )}
+                    {isExpanded && (
+                      <tr>
+                        <td
+                          colSpan={8}
+                          className="border-b border-slate-200 bg-slate-50 p-4 sm:p-5"
+                        >
+                          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-    {/* =====================================================
-          RECEIPTS MODAL
-      ===================================================== */}
+                            {/* MEMBERS HEADER */}
 
-    {receiptsOpen && (
-      <div
-        dir="rtl"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5"
-      >
-        <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                            <div className="border-b border-slate-200 bg-gradient-to-l from-[#2E72A8]/10 to-white px-5 py-4">
+                              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-center gap-3">
+                                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E72A8] text-white">
+                                    <Users
+                                      size={20}
+                                    />
+                                  </div>
 
-          {/* MODAL HEADER */}
+                                  <div>
+                                    <h3 className="font-bold text-slate-800">
+                                      أعضاء الحساب
+                                    </h3>
 
-          <div className="shrink-0 border-b border-slate-200 bg-white">
-            <div className="h-1.5 bg-[#2E72A8]" />
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                      تفاصيل الأعضاء والأسعار والمتطلبات
+                                    </p>
+                                  </div>
+                                </div>
 
-            <div className="flex items-center justify-between px-5 py-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D17146]/10 text-[#D17146]">
-                  <Receipt size={21} />
-                </div>
-
-                <div>
-                  <h2 className="text-lg font-bold text-slate-800">
-                    الوصولات
-                  </h2>
-
-                  {selectedReceiptAccount && (
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {getResponsibleName(
-                        selectedReceiptAccount,
-                      )}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeReceipts}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X size={19} />
-              </button>
-            </div>
-          </div>
-
-          {/* MODAL BODY */}
-
-          <div className="min-h-0 overflow-y-auto bg-slate-50 p-4 sm:p-5">
-            {selectedReceipts.length ===
-              0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                  <Receipt size={27} />
-                </div>
-
-                <h3 className="font-bold text-slate-700">
-                  لا توجد وصولات
-                </h3>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  لا توجد دفعات مسجلة لهذا الحساب.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {selectedReceipts.map(
-                  (payment, index) => {
-                    const receiptId =
-                      typeof payment.receiptId ===
-                        "object"
-                        ? payment.receiptId?._id
-                        : payment.receiptId;
-
-                    const receiptNumber =
-                      typeof payment.receiptId ===
-                        "object"
-                        ? payment.receiptId
-                          ?.receiptNumber
-                        : null;
-
-                    const paymentId =
-                      payment._id;
-
-                    const isDeleting =
-                      deletingPayment ===
-                      paymentId;
-
-                    return (
-                      <div
-                        key={paymentId}
-                        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-                      >
-                        <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-
-                          {/* PAYMENT INFO */}
-
-                          <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2E72A8]/10 text-[#2E72A8]">
-                              <Receipt
-                                size={18}
-                              />
-                            </div>
-
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-slate-800">
-                                  {receiptNumber ||
-                                    `وصل ${index + 1}`}
-                                </span>
-
-                                <span className="rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-bold text-green-600">
-                                  دفعة
-                                </span>
-                              </div>
-
-                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                                <span className="font-bold text-[#A9542F]">
-                                  {formatAmount(
-                                    payment.amount,
-                                  )}
-                                </span>
-
-                                <span>
-                                  •
-                                </span>
-
-                                <span>
-                                  {payment.method ||
-                                    "—"}
-                                </span>
-
-                                {payment.paymentDate && (
-                                  <>
-                                    <span>
-                                      •
-                                    </span>
-
-                                    <span>
-                                      {new Date(
-                                        payment.paymentDate,
-                                      ).toLocaleDateString(
-                                        "fr-FR",
-                                      )}
-                                    </span>
-                                  </>
-                                )}
+                                <div className="rounded-full bg-[#D17146]/10 px-3 py-1.5 text-xs font-bold text-[#A9542F]">
+                                  {customers.length}{" "}
+                                  عضو
+                                </div>
                               </div>
                             </div>
-                          </div>
 
-                          {/* ACTIONS */}
-
-                          <div className="flex items-center gap-2 sm:shrink-0">
-                            {receiptId && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openPdf(
-                                    receiptId,
-                                  )
-                                }
-                                disabled={
-                                  isDeleting
-                                }
-                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#2E72A8] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#255f8e] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
-                              >
-                                <Eye
-                                  size={14}
+                            {customers.length ===
+                              0 ? (
+                              <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+                                <Users
+                                  size={28}
+                                  className="mb-3 text-slate-300"
                                 />
-                                عرض PDF
-                              </button>
-                            )}
 
-                            {canDeletePayments && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  deletePayment(
-                                    payment,
-                                  )
-                                }
-                                disabled={
-                                  isDeleting ||
-                                  Boolean(
-                                    deletingPayment,
-                                  )
-                                }
-                                title="حذف الدفعة"
-                                aria-label="حذف الدفعة"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                {isDeleting ? (
-                                  <span className="text-xs font-bold">
-                                    ...
-                                  </span>
-                                ) : (
-                                  <Trash2
-                                    size={16}
-                                  />
-                                )}
-                              </button>
+                                <p className="text-sm font-semibold text-slate-500">
+                                  لا يوجد أعضاء في هذا الحساب
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="overflow-x-auto">
+                                <table className="w-full min-w-[900px] text-right text-xs">
+
+                                  {/* MEMBERS HEADER */}
+
+                                  <thead>
+                                    <tr className="border-b border-slate-200 bg-slate-50">
+                                      <th className="px-4 py-3 font-bold text-slate-500">
+                                        #
+                                      </th>
+
+                                      <th className="px-4 py-3 font-bold text-slate-500">
+                                        الاسم
+                                      </th>
+
+                                      <th className="px-4 py-3 font-bold text-slate-500">
+                                        البرنامج
+                                      </th>
+
+                                      <th className="px-4 py-3 font-bold text-slate-500">
+                                        سعر البرنامج
+                                      </th>
+
+                                      <th className="px-4 py-3 font-bold text-slate-500">
+                                        السعر المتفق
+                                      </th>
+
+                                      <th className="px-4 py-3 font-bold text-slate-500">
+                                        المتطلبات
+                                      </th>
+                                    </tr>
+                                  </thead>
+
+                                  {/* MEMBERS BODY */}
+
+                                  <tbody>
+                                    {customers.map(
+                                      (
+                                        customer,
+                                        index,
+                                      ) => {
+                                        const requirements =
+                                          getRequirementStatus(
+                                            customer,
+                                          );
+
+                                        const isResponsible =
+                                          String(
+                                            account
+                                              .responsibleCustomerId
+                                              ?._id,
+                                          ) ===
+                                          String(
+                                            customer._id,
+                                          );
+
+                                        return (
+                                          <tr
+                                            key={
+                                              customer._id
+                                            }
+                                            className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50"
+                                          >
+                                            {/* NUMBER */}
+
+                                            <td className="px-4 py-4">
+                                              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-bold text-slate-500">
+                                                {index +
+                                                  1}
+                                              </span>
+                                            </td>
+
+                                            {/* NAME */}
+
+                                            <td className="px-4 py-4">
+                                              <div className="flex items-center gap-2">
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2E72A8]/10 text-[#2E72A8]">
+                                                  <User
+                                                    size={15}
+                                                  />
+                                                </div>
+
+                                                <div>
+                                                  <div className="font-bold text-slate-800">
+                                                    {getCustomerName(
+                                                      customer,
+                                                    )}
+                                                  </div>
+
+                                                  {isResponsible && (
+                                                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#D17146]/10 px-2 py-0.5 text-[10px] font-bold text-[#A9542F]">
+                                                      <BadgeCheck
+                                                        size={
+                                                          10
+                                                        }
+                                                      />
+                                                      المسؤول
+                                                    </span>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            </td>
+
+                                            {/* PROGRAM */}
+
+                                            <td className="px-4 py-4">
+                                              <div className="flex items-center gap-2 text-slate-700">
+                                                <FileText
+                                                  size={
+                                                    14
+                                                  }
+                                                  className="text-[#2E72A8]"
+                                                />
+
+                                                <span>
+                                                  {getProgramName(
+                                                    customer,
+                                                  )}
+                                                </span>
+                                              </div>
+                                            </td>
+
+                                            {/* PROGRAM PRICE */}
+
+                                            <td className="px-4 py-4">
+                                              <span className="font-semibold text-slate-600">
+                                                {formatAmount(
+                                                  customer.programPrice,
+                                                )}
+                                              </span>
+                                            </td>
+
+                                            {/* AGREED PRICE */}
+
+                                            <td className="px-4 py-4">
+                                              <span className="rounded-lg bg-[#D17146]/10 px-3 py-1.5 font-bold text-[#A9542F]">
+                                                {formatAmount(
+                                                  customer.agreedPrice,
+                                                )}
+                                              </span>
+                                            </td>
+
+                                            {/* REQUIREMENTS */}
+
+                                            <td className="px-4 py-4">
+                                              <div className="flex flex-wrap gap-1.5">
+
+                                                {/* VISA */}
+
+                                                <span
+                                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${requirements.visa
+                                                      ? "bg-green-100 text-green-700"
+                                                      : "bg-red-50 text-red-600"
+                                                    }`}
+                                                >
+                                                  <BadgeCheck
+                                                    size={
+                                                      11
+                                                    }
+                                                  />
+
+                                                  {requirements.visa
+                                                    ? "تأشيرة"
+                                                    : "بلا تأشيرة"}
+                                                </span>
+
+                                                {/* TICKET */}
+
+                                                <span
+                                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${requirements.ticket
+                                                      ? "bg-green-100 text-green-700"
+                                                      : "bg-red-50 text-red-600"
+                                                    }`}
+                                                >
+                                                  <Ticket
+                                                    size={
+                                                      11
+                                                    }
+                                                  />
+
+                                                  {requirements.ticket
+                                                    ? "تذكرة"
+                                                    : "بلا تذكرة"}
+                                                </span>
+
+                                                {/* HOUSING */}
+
+                                                <span
+                                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${requirements.housing
+                                                      ? "bg-green-100 text-green-700"
+                                                      : "bg-red-50 text-red-600"
+                                                    }`}
+                                                >
+                                                  <Home
+                                                    size={
+                                                      11
+                                                    }
+                                                  />
+
+                                                  {requirements.housing
+                                                    ? "سكن"
+                                                    : "بلا سكن"}
+                                                </span>
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        );
+                                      },
+                                    )}
+                                  </tbody>
+
+                                  {/* TOTALS */}
+
+                                  <tfoot>
+                                    <tr className="border-t-2 border-[#2E72A8]/10 bg-slate-50 font-bold">
+                                      <td
+                                        colSpan={3}
+                                        className="px-4 py-4 text-slate-700"
+                                      >
+                                        مجموع الأعضاء
+                                      </td>
+
+                                      <td className="px-4 py-4 text-slate-700">
+                                        {formatAmount(
+                                          customers.reduce(
+                                            (
+                                              total,
+                                              customer,
+                                            ) =>
+                                              total +
+                                              (Number(
+                                                customer.programPrice,
+                                              ) ||
+                                                0),
+                                            0,
+                                          ),
+                                        )}
+                                      </td>
+
+                                      <td className="px-4 py-4 text-[#A9542F]">
+                                        {formatAmount(
+                                          customers.reduce(
+                                            (
+                                              total,
+                                              customer,
+                                            ) =>
+                                              total +
+                                              (Number(
+                                                customer.agreedPrice,
+                                              ) ||
+                                                0),
+                                            0,
+                                          ),
+                                        )}
+                                      </td>
+
+                                      <td />
+                                    </tr>
+                                  </tfoot>
+                                </table>
+                              </div>
                             )}
                           </div>
-                        </div>
-                      </div>
-                    );
-                  },
-                )}
-              </div>
-            )}
-          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
-    )}
-  </>
-);
+
+      {/* =====================================================
+            PAYMENT MODAL
+        ===================================================== */}
+
+      {paymentOpen &&
+        selectedAccount && (
+          <PaymentModal
+            account={selectedAccount}
+            onClose={closePayment}
+            onSaved={handlePaymentSaved}
+          />
+        )}
+
+      {/* =====================================================
+            RECEIPTS MODAL
+        ===================================================== */}
+
+      {receiptsOpen && (
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+            {/* MODAL HEADER */}
+
+            <div className="shrink-0 border-b border-slate-200 bg-white">
+              <div className="h-1.5 bg-[#2E72A8]" />
+
+              <div className="flex items-center justify-between px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D17146]/10 text-[#D17146]">
+                    <Receipt size={21} />
+                  </div>
+
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-800">
+                      الوصولات
+                    </h2>
+
+                    {selectedReceiptAccount && (
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {getResponsibleName(
+                          selectedReceiptAccount,
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeReceipts}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X size={19} />
+                </button>
+              </div>
+            </div>
+
+            {/* MODAL BODY */}
+
+            <div className="min-h-0 overflow-y-auto bg-slate-50 p-4 sm:p-5">
+              {selectedReceipts.length ===
+                0 ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                    <Receipt size={27} />
+                  </div>
+
+                  <h3 className="font-bold text-slate-700">
+                    لا توجد وصولات
+                  </h3>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    لا توجد دفعات مسجلة لهذا الحساب.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {selectedReceipts.map(
+                    (payment, index) => {
+                      const receiptId =
+                        typeof payment.receiptId ===
+                          "object"
+                          ? payment.receiptId?._id
+                          : payment.receiptId;
+
+                      const receiptNumber =
+                        typeof payment.receiptId ===
+                          "object"
+                          ? payment.receiptId
+                            ?.receiptNumber
+                          : null;
+
+                      const paymentId =
+                        payment._id;
+
+                      const isDeleting =
+                        deletingPayment ===
+                        paymentId;
+
+                      return (
+                        <div
+                          key={paymentId}
+                          className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+                        >
+                          <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+
+                            {/* PAYMENT INFO */}
+
+                            <div className="flex items-start gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2E72A8]/10 text-[#2E72A8]">
+                                <Receipt
+                                  size={18}
+                                />
+                              </div>
+
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-slate-800">
+                                    {receiptNumber ||
+                                      `وصل ${index + 1}`}
+                                  </span>
+
+                                  <span className="rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-bold text-green-600">
+                                    دفعة
+                                  </span>
+                                </div>
+
+                                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                  <span className="font-bold text-[#A9542F]">
+                                    {formatAmount(
+                                      payment.amount,
+                                    )}
+                                  </span>
+
+                                  <span>
+                                    •
+                                  </span>
+
+                                  <span>
+                                    {payment.method ||
+                                      "—"}
+                                  </span>
+
+                                  {payment.paymentDate && (
+                                    <>
+                                      <span>
+                                        •
+                                      </span>
+
+                                      <span>
+                                        {new Date(
+                                          payment.paymentDate,
+                                        ).toLocaleDateString(
+                                          "fr-FR",
+                                        )}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* ACTIONS */}
+
+                            <div className="flex items-center gap-2 sm:shrink-0">
+                              {receiptId && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openPdf(
+                                      receiptId,
+                                    )
+                                  }
+                                  disabled={
+                                    isDeleting
+                                  }
+                                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#2E72A8] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#255f8e] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                                >
+                                  <Eye
+                                    size={14}
+                                  />
+                                  عرض PDF
+                                </button>
+                              )}
+
+                              {canDeletePayments && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    deletePayment(
+                                      payment,
+                                    )
+                                  }
+                                  disabled={
+                                    isDeleting ||
+                                    Boolean(
+                                      deletingPayment,
+                                    )
+                                  }
+                                  title="حذف الدفعة"
+                                  aria-label="حذف الدفعة"
+                                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {isDeleting ? (
+                                    <span className="text-xs font-bold">
+                                      ...
+                                    </span>
+                                  ) : (
+                                    <Trash2
+                                      size={16}
+                                    />
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    },
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }

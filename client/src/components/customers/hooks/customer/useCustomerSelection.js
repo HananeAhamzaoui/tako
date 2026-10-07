@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import Swal from "sweetalert2";
+import { swalWarning } from "../../../../utils/swal";
 
 import { getCustomerPermissions } from "./customerHelpers";
 
@@ -86,17 +86,10 @@ export default function useCustomerSelection(cardCustomers, user) {
     );
 
     if (!canUpdateCustomer && !canDeleteCustomer) {
-      await Swal.fire({
-        icon: "warning",
-        title: "ليس لديك صلاحية",
-        text: "لا تملك صلاحية تنفيذ إجراءات جماعية على هذا المعتمر.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalWarning(
+        "ليس لديك صلاحية",
+        "لا تملك صلاحية تنفيذ إجراءات جماعية على هذا المعتمر."
+      );
 
       return;
     }

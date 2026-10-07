@@ -1,4 +1,4 @@
-import Swal from "sweetalert2";
+import { swalError, swalWarning, swalConfirm, swalSuccess } from "../../../utils/swal";
 
 import {
   getCustomerPermissions,
@@ -56,20 +56,12 @@ export default function useCustomerTableActions({
     if (loadingInfoCustomerId) return;
 
     try {
-      setLoadingInfoCustomerId(
-        String(customerId)
-      );
+      setLoadingInfoCustomerId(String(customerId));
 
-      const fullCustomer =
-        await getCustomerRequest(
-          customerId
-        );
+      const fullCustomer = await getCustomerRequest(customerId);
 
       if (!fullCustomer) {
-        await Swal.fire({
-          icon: "warning",
-          title: "لم يتم العثور على المعتمر",
-        });
+        await swalWarning("لم يتم العثور على المعتمر");
 
         return;
       }
@@ -77,19 +69,13 @@ export default function useCustomerTableActions({
       setActiveCustomer(fullCustomer);
       setShowInfoModal(true);
     } catch (error) {
-      console.error(
-        "Error loading customer:",
-        error
-      );
 
-      await Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text:
-          error?.response?.data?.message ||
-          error?.message ||
-          "تعذر تحميل بيانات المعتمر",
-      });
+      await swalError(
+        "حدث خطأ",
+        error?.response?.data?.message ||
+        error?.message ||
+        "تعذر تحميل بيانات المعتمر"
+      );
     } finally {
       setLoadingInfoCustomerId(null);
     }
@@ -127,15 +113,10 @@ export default function useCustomerTableActions({
 
     if (deletingCustomerId) return;
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "هل أنت متأكد؟",
-      text: "سيتم حذف المعتمر نهائيا.",
-      showCancelButton: true,
-      confirmButtonText: "حذف",
-      cancelButtonText: "إلغاء",
-      reverseButtons: true,
-    });
+    const result = await swalConfirm(
+      "هل أنت متأكد؟",
+      "سيتم حذف المعتمر نهائيًا."
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -184,27 +165,19 @@ export default function useCustomerTableActions({
         }),
       ]);
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم الحذف",
-        text: "تم حذف المعتمر بنجاح.",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تم حذف المعتمر بنجاح");
     } catch (error) {
       console.error(
         "Error deleting customer:",
         error
       );
 
-      await Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text:
-          error?.response?.data?.message ||
-          error?.message ||
-          "تعذر حذف المعتمر",
-      });
+      await swalError(
+        "حدث خطأ",
+        error?.response?.data?.message ||
+        error?.message ||
+        "تعذر حذف المعتمر"
+      );
     } finally {
       setDeletingCustomerId(null);
     }

@@ -10,8 +10,6 @@ import {
   FolderArchive,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
-
 import api from "../../api";
 
 import DocumentTable from "../../components/documents/DocumentTable";
@@ -24,6 +22,14 @@ import { downloadDocumentsAsZip } from "../../utils/downloadDocumentsAsZip";
 import {
   getCustomerPermissions,
 } from "../../components/customers/hooks/customer/customerHelpers";
+
+import {
+  swalSuccess,
+  swalError,
+  swalWarning,
+  swalInfo,
+  swalConfirm,
+} from "../../utils/swal";
 
 // =====================================================
 // CURRENT USER
@@ -402,13 +408,11 @@ export default function Passports() {
         error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text:
-          error.response?.data?.message ||
-          "تعذر تحميل بيانات جوازات السفر.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error.response?.data?.message ||
+        "تعذر تحميل بيانات جوازات السفر.",
+      );
     } finally {
       setLoading(false);
     }
@@ -717,13 +721,11 @@ export default function Passports() {
         error,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل التحميل",
-        text:
-          error.message ||
-          "تعذر تحميل ملف جواز السفر.",
-      });
+      await swalError(
+        "فشل التحميل",
+        error.message ||
+        "تعذر تحميل ملف جواز السفر.",
+      );
     } finally {
       setDownloadingId(null);
     }
@@ -745,12 +747,10 @@ export default function Passports() {
       );
 
     if (!documentsWithFiles.length) {
-      Swal.fire({
-        icon: "info",
-        title: "لا توجد ملفات",
-        text:
-          "لا توجد ملفات جوازات سفر متاحة للتحميل.",
-      });
+      await swalInfo(
+        "لا توجد ملفات",
+        "لا توجد ملفات جوازات سفر متاحة للتحميل.",
+      );
 
       return;
     }
@@ -769,35 +769,25 @@ export default function Passports() {
             "passports",
         });
 
-      Swal.fire({
-        icon: "success",
-        title:
-          "تم إنشاء الملف المضغوط",
-
-        text: `تمت إضافة ${addedFiles} جواز سفر إلى ملف ZIP واحد.`,
-
-        timer: 1800,
-
-        showConfirmButton: false,
-      });
+      await swalSuccess(
+        "تم إنشاء الملف المضغوط",
+      );
     } catch (error) {
       console.error(
         "DOWNLOAD PASSPORTS ZIP ERROR:",
         error,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل التحميل",
-        text:
-          error.message ===
-            "NO_FILES"
-            ? "لا توجد ملفات جوازات سفر متاحة."
-            : error.message ===
-              "NO_FILES_DOWNLOADED"
-              ? "تعذر تحميل ملفات جوازات السفر."
-              : "تعذر إنشاء ملف ZIP.",
-      });
+      await swalError(
+        "فشل التحميل",
+        error.message ===
+          "NO_FILES"
+          ? "لا توجد ملفات جوازات سفر متاحة."
+          : error.message ===
+            "NO_FILES_DOWNLOADED"
+            ? "تعذر تحميل ملفات جوازات السفر."
+            : "تعذر إنشاء ملف ZIP.",
+      );
     } finally {
       setDownloadingAll(false);
     }
@@ -821,12 +811,10 @@ export default function Passports() {
       );
 
     if (!rowPermissions.canCreate) {
-      Swal.fire({
-        icon: "error",
-        title: "غير مسموح",
-        text:
-          "ليس لديك صلاحية إضافة جواز السفر لهذا العميل.",
-      });
+      swalError(
+        "غير مسموح",
+        "ليس لديك صلاحية إضافة جواز السفر لهذا العميل.",
+      );
 
       return;
     }
@@ -842,12 +830,10 @@ export default function Passports() {
       document &&
       completion.complete
     ) {
-      Swal.fire({
-        icon: "info",
-        title: "جواز السفر مكتمل",
-        text:
-          "جواز السفر مكتمل بالفعل. استخدم التعديل.",
-      });
+      swalInfo(
+        "جواز السفر مكتمل",
+        "جواز السفر مكتمل بالفعل. استخدم التعديل.",
+      );
 
       return;
     }
@@ -886,12 +872,10 @@ export default function Passports() {
       );
 
     if (!completion.complete) {
-      Swal.fire({
-        icon: "warning",
-        title: "بيانات غير مكتملة",
-        text:
-          `لا يمكن تعديل جواز السفر قبل إكمال جميع البيانات (${completion.count}/3).`,
-      });
+      swalWarning(
+        "بيانات غير مكتملة",
+        `لا يمكن تعديل جواز السفر قبل إكمال جميع البيانات (${completion.count}/3).`,
+      );
 
       return;
     }
@@ -902,12 +886,10 @@ export default function Passports() {
       );
 
     if (!rowPermissions.canUpdate) {
-      Swal.fire({
-        icon: "error",
-        title: "غير مسموح",
-        text:
-          "ليس لديك صلاحية تعديل جواز السفر لهذا العميل.",
-      });
+      swalError(
+        "غير مسموح",
+        "ليس لديك صلاحية تعديل جواز السفر لهذا العميل.",
+      );
 
       return;
     }
@@ -965,12 +947,10 @@ export default function Passports() {
     // =================================================
 
     if (!customer) {
-      Swal.fire({
-        icon: "error",
-        title: "غير مسموح",
-        text:
-          "تعذر تحديد صاحب العميل.",
-      });
+      await swalError(
+        "غير مسموح",
+        "تعذر تحديد صاحب العميل.",
+      );
 
       return;
     }
@@ -981,12 +961,10 @@ export default function Passports() {
       );
 
     if (!rowPermissions.canDelete) {
-      Swal.fire({
-        icon: "error",
-        title: "غير مسموح",
-        text:
-          "ليس لديك صلاحية حذف جواز السفر لهذا العميل.",
-      });
+      await swalError(
+        "غير مسموح",
+        "ليس لديك صلاحية حذف جواز السفر لهذا العميل.",
+      );
 
       return;
     }
@@ -1001,12 +979,10 @@ export default function Passports() {
       );
 
     if (!completion.complete) {
-      Swal.fire({
-        icon: "warning",
-        title: "بيانات غير مكتملة",
-        text:
-          "لا يمكن تنفيذ هذا الإجراء لأن بيانات جواز السفر غير مكتملة.",
-      });
+      await swalWarning(
+        "بيانات غير مكتملة",
+        "لا يمكن تنفيذ هذا الإجراء لأن بيانات جواز السفر غير مكتملة.",
+      );
 
       return;
     }
@@ -1016,26 +992,10 @@ export default function Passports() {
     // =================================================
 
     const result =
-      await Swal.fire({
-        title:
-          "إزالة بيانات جواز السفر؟",
-
-        text:
-          "سيتم حذف بيانات جواز السفر.",
-
-        icon: "warning",
-
-        showCancelButton: true,
-
-        confirmButtonText:
-          "إزالة",
-
-        cancelButtonText:
-          "إلغاء",
-
-        confirmButtonColor:
-          "#dc2626",
-      });
+      await swalConfirm(
+        "إزالة بيانات جواز السفر؟",
+        "سيتم حذف بيانات جواز السفر.",
+      );
 
     if (!result.isConfirmed) {
       return;
@@ -1066,14 +1026,9 @@ export default function Passports() {
 
       await fetchData();
 
-      Swal.fire({
-        icon: "success",
-        title: "تمت الإزالة",
-        text:
-          "تمت إزالة بيانات جواز السفر بنجاح.",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      await swalSuccess(
+        "تمت الإزالة",
+      );
     } catch (error) {
       console.error(
         "CLEAR PASSPORT ERROR:",
@@ -1081,13 +1036,11 @@ export default function Passports() {
         error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text:
-          error.response?.data?.message ||
-          "تعذر إزالة بيانات جواز السفر.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error.response?.data?.message ||
+        "تعذر إزالة بيانات جواز السفر.",
+      );
     } finally {
       setDeletingId(null);
     }

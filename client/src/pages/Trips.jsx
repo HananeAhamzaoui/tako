@@ -18,7 +18,7 @@ import {
   Users,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalConfirm } from "../utils/swal";
 
 import api from "../api";
 
@@ -331,7 +331,7 @@ export default function Trips() {
 
   const updateTripMutation = useMutation({
     mutationFn: async ({ id, data }) => {
-      const response = await api.put(`/ trips / ${ id } `, data);
+      const response = await api.put(`/ trips / ${id} `, data);
 
       return response.data;
     },
@@ -352,7 +352,7 @@ export default function Trips() {
 
   const deleteTripMutation = useMutation({
     mutationFn: async (id) => {
-      const response = await api.delete(`/ trips / ${ id } `);
+      const response = await api.delete(`/ trips / ${id} `);
 
       return response.data;
     },
@@ -436,17 +436,10 @@ export default function Trips() {
       return;
     }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "حذف الرحلة؟",
-      text: `هل أنت متأكد من حذف "${trip.name || "هذه الرحلة"}"؟`,
-      showCancelButton: true,
-      confirmButtonText: "نعم، حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#6b7280",
-      reverseButtons: true,
-    });
+    const result = await swalConfirm(
+      "حذف الرحلة؟",
+      `هل أنت متأكد من حذف "${trip.name || "هذه الرحلة"}"؟`
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -468,7 +461,7 @@ export default function Trips() {
       return;
     }
 
-    navigate(`/ trips / ${ trip._id } `);
+    navigate(`/ trips / ${trip._id} `);
   };
 
   // =====================================================
@@ -597,23 +590,23 @@ export default function Trips() {
         {(createTripMutation.isError ||
           updateTripMutation.isError ||
           deleteTripMutation.isError) && (
-          <div className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3 text-sm text-red-600 shadow-xl">
-            <AlertCircle
-              size={18}
-              className="mt-0.5 shrink-0"
-            />
+            <div className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3 text-sm text-red-600 shadow-xl">
+              <AlertCircle
+                size={18}
+                className="mt-0.5 shrink-0"
+              />
 
-            <span>
-              {createTripMutation.error?.response?.data
-                ?.message ||
-                updateTripMutation.error?.response?.data
+              <span>
+                {createTripMutation.error?.response?.data
                   ?.message ||
-                deleteTripMutation.error?.response?.data
-                  ?.message ||
-                "حدث خطأ ما"}
-            </span>
-          </div>
-        )}
+                  updateTripMutation.error?.response?.data
+                    ?.message ||
+                  deleteTripMutation.error?.response?.data
+                    ?.message ||
+                  "حدث خطأ ما"}
+              </span>
+            </div>
+          )}
       </>
     );
   }
@@ -986,20 +979,20 @@ export default function Trips() {
       {(createTripMutation.isError ||
         updateTripMutation.isError ||
         deleteTripMutation.isError) && (
-        <div className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3 text-sm text-red-600 shadow-xl">
-          <AlertCircle
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
+          <div className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white px-4 py-3 text-sm text-red-600 shadow-xl">
+            <AlertCircle
+              size={18}
+              className="mt-0.5 shrink-0"
+            />
 
-          <span>
-            {createTripMutation.error?.response?.data?.message ||
-              updateTripMutation.error?.response?.data?.message ||
-              deleteTripMutation.error?.response?.data?.message ||
-              "حدث خطأ ما"}
-          </span>
-        </div>
-      )}
+            <span>
+              {createTripMutation.error?.response?.data?.message ||
+                updateTripMutation.error?.response?.data?.message ||
+                deleteTripMutation.error?.response?.data?.message ||
+                "حدث خطأ ما"}
+            </span>
+          </div>
+        )}
     </div>
   );
 }

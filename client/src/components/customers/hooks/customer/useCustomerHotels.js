@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import Swal from "sweetalert2";
+import { swalError, swalSuccess, swalWarning } from "../../../../utils/swal";
 
 import api from "../../../../api";
 
@@ -111,35 +111,11 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
     const customers = Array.isArray(room?.customers) ? room.customers : [];
 
     if (customers.length > 0) {
-      await Swal.fire({
-        icon: "warning",
-        title: "لا يمكن حذف الغرفة",
-        html: `
-          <div dir="rtl" class="text-center">
-            <p class="text-sm text-slate-600">
-              الغرفة رقم
-              <strong class="text-slate-900">
-                ${room?.number || "—"}
-              </strong>
-              تحتوي حالياً على
-              <strong class="text-red-600">
-                ${customers.length}
-              </strong>
-              ${customers.length === 1 ? "معتمر" : "معتمرين"}.
-            </p>
-
-            <p class="mt-3 text-xs leading-6 text-slate-400">
-              يجب نقل جميع المعتمرين إلى غرف أخرى قبل حذف هذه الغرفة.
-            </p>
-          </div>
-        `,
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalWarning(
+        "لا يمكن حذف الغرفة",
+        `الغرفة رقم ${room?.number || "—"} تحتوي على ${customers.length} ${customers.length === 1 ? "معتمر" : "معتمرين"
+        }. يجب نقلهم أولاً.`
+      );
 
       return;
     }
@@ -165,18 +141,7 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
         queryKey: ["hotels"],
       });
 
-      await Swal.fire({
-        toast: true,
-        position: "top-start",
-        icon: "success",
-        title: `تم حذف الغرفة رقم ${room?.number || ""}`,
-        showConfirmButton: false,
-        timer: 1800,
-        timerProgressBar: true,
-        customClass: {
-          popup: "rounded-xl",
-        },
-      });
+      await swalSuccess(`تم حذف الغرفة رقم ${room?.number || ""}`);
     } catch (error) {
       console.error("DELETE ROOM ERROR:", error);
 
@@ -185,38 +150,22 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
       const status = error?.response?.status;
 
       if (status === 400) {
-        await Swal.fire({
-          icon: "warning",
-          title: "لا يمكن حذف الغرفة",
-          text:
-            responseData?.message ||
-            "لا يمكن حذف الغرفة لأنها تحتوي على معتمرين.",
-          confirmButtonText: "حسناً",
-          confirmButtonColor: "#2563EB",
-          customClass: {
-            popup: "rounded-3xl",
-            confirmButton: "rounded-xl px-6 py-2.5",
-          },
-        });
+        await swalWarning(
+          "لا يمكن حذف الغرفة",
+          responseData?.message ||
+          "لا يمكن حذف الغرفة لأنها تحتوي على معتمرين."
+        );
 
         return;
       }
 
-      await Swal.fire({
-        icon: "error",
-        title: "تعذر حذف الغرفة",
-        text:
-          responseData?.message ||
-          responseData?.error ||
-          error?.message ||
-          "حدث خطأ أثناء حذف الغرفة.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#EF4444",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalError(
+        "تعذر حذف الغرفة",
+        responseData?.message ||
+        responseData?.error ||
+        error?.message ||
+        "حدث خطأ أثناء حذف الغرفة."
+      );
     }
   };
 

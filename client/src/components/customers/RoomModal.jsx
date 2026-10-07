@@ -13,6 +13,8 @@ import {
   Hash,
 } from "lucide-react";
 
+import { swalError } from "../../utils/swal";
+
 import api from "../../api";
 
 export default function RoomModal({
@@ -99,12 +101,12 @@ export default function RoomModal({
 
     if (!isEditMode) {
       if (!tripId) {
-        alert("الرحلة غير موجودة");
+        await swalError("الرحلة غير موجودة", "الرحلة غير موجودة");
         return;
       }
 
       if (!hotel?._id) {
-        alert("الفندق غير موجود");
+        await swalError("الفندق غير موجود", "الفندق غير موجود");
         return;
       }
     }
@@ -114,14 +116,17 @@ export default function RoomModal({
     // -----------------------------------------------------
 
     if (isEditMode && !editingRoom?._id) {
-      alert("الغرفة غير موجودة");
+      await swalError("الغرفة غير موجودة", "الغرفة غير موجودة");
       return;
     }
 
     const capacity = Number(room.capacity);
 
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 5) {
-      alert("اختر سعة الغرفة بشكل صحيح");
+      await swalError(
+        "سعة الغرفة غير صحيحة",
+        "اختر سعة الغرفة بشكل صحيح",
+      );
       return;
     }
 
@@ -171,13 +176,12 @@ export default function RoomModal({
 
       close();
     } catch (error) {
-      console.error("Room save error:", error);
-
-      alert(
+      await swalError(
+        "تعذر حفظ الغرفة",
         error.response?.data?.message ||
-          (isEditMode
-            ? "حدث خطأ أثناء تعديل الغرفة"
-            : "حدث خطأ أثناء إضافة الغرفة"),
+        (isEditMode
+          ? "حدث خطأ أثناء تعديل الغرفة"
+          : "حدث خطأ أثناء إضافة الغرفة"),
       );
     } finally {
       setSaving(false);
@@ -260,11 +264,10 @@ export default function RoomModal({
         ================================================= */}
 
         <div
-          className={`absolute inset-x-0 top-0 h-1.5 ${
-            isEditMode
+          className={`absolute inset-x-0 top-0 h-1.5 ${isEditMode
               ? "bg-gradient-to-l from-blue-600 via-indigo-500 to-orange-500"
               : "bg-gradient-to-l from-orange-500 via-orange-400 to-blue-500"
-          }`}
+            }`}
         />
 
         {/* =================================================
@@ -277,11 +280,10 @@ export default function RoomModal({
 
             <div className="flex items-center gap-4">
               <div
-                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg ${
-                  isEditMode
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg ${isEditMode
                     ? "bg-gradient-to-br from-indigo-600 to-blue-700 shadow-blue-200"
                     : "bg-gradient-to-br from-blue-600 to-blue-700 shadow-blue-200"
-                }`}
+                  }`}
               >
                 {isEditMode ? (
                   <Pencil size={25} strokeWidth={2.2} />
@@ -412,11 +414,10 @@ export default function RoomModal({
                     type="button"
                     disabled={saving}
                     onClick={() => updateRoom("type", item.value)}
-                    className={`relative overflow-hidden rounded-2xl border p-3 text-right transition-all ${
-                      selected
+                    className={`relative overflow-hidden rounded-2xl border p-3 text-right transition-all ${selected
                         ? "border-orange-300 bg-gradient-to-br from-orange-50 to-white shadow-md shadow-orange-100"
                         : "border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/40"
-                    } disabled:cursor-not-allowed disabled:opacity-60`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                   >
                     {selected && (
                       <div className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-white">
@@ -425,19 +426,17 @@ export default function RoomModal({
                     )}
 
                     <div
-                      className={`mb-2 flex h-9 w-9 items-center justify-center rounded-xl ${
-                        selected
+                      className={`mb-2 flex h-9 w-9 items-center justify-center rounded-xl ${selected
                           ? "bg-orange-500 text-white"
                           : "bg-slate-100 text-slate-500"
-                      }`}
+                        }`}
                     >
                       <Icon size={17} />
                     </div>
 
                     <p
-                      className={`text-xs font-bold ${
-                        selected ? "text-orange-700" : "text-slate-700"
-                      }`}
+                      className={`text-xs font-bold ${selected ? "text-orange-700" : "text-slate-700"
+                        }`}
                     >
                       {item.label}
                     </p>
@@ -486,18 +485,18 @@ export default function RoomModal({
                     type="button"
                     disabled={saving}
                     onClick={() => updateRoom("capacity", item.value)}
-                    className={`flex min-h-[78px] flex-col items-center justify-center rounded-2xl border transition-all ${
-                      selected
+                    className={`flex min-h-[78px] flex-col items-center justify-center rounded-2xl border transition-all ${selected
                         ? "border-blue-400 bg-blue-600 text-white shadow-lg shadow-blue-100"
                         : "border-slate-200 bg-white text-slate-500 hover:border-blue-200 hover:bg-blue-50"
-                    } disabled:cursor-not-allowed disabled:opacity-60`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                   >
-                    <span className="text-xl font-extrabold">{item.label}</span>
+                    <span className="text-xl font-extrabold">
+                      {item.label}
+                    </span>
 
                     <span
-                      className={`mt-1 text-[8px] font-medium ${
-                        selected ? "text-blue-100" : "text-slate-400"
-                      }`}
+                      className={`mt-1 text-[8px] font-medium ${selected ? "text-blue-100" : "text-slate-400"
+                        }`}
                     >
                       {item.value === "1" ? "شخص" : "أشخاص"}
                     </span>
@@ -533,9 +532,9 @@ export default function RoomModal({
             </div>
 
             <textarea
-              placeholder={`مثال:
-قريبة من المصعد
-تحتاج سرير إضافي
+              placeholder={`مثال: 
+قريبة من المصعد 
+تحتاج سرير إضافي 
 إطلالة جيدة`}
               value={room.note}
               onChange={(e) => updateRoom("note", e.target.value)}
@@ -591,7 +590,9 @@ export default function RoomModal({
                     <Plus size={17} strokeWidth={2.5} />
                   )}
 
-                  <span>{isEditMode ? "حفظ التعديلات" : "إضافة الغرفة"}</span>
+                  <span>
+                    {isEditMode ? "حفظ التعديلات" : "إضافة الغرفة"}
+                  </span>
                 </>
               )}
             </button>

@@ -172,8 +172,8 @@ const navItems = [
 
                     ${
                       isActive
-                        ? "bg-blue-50 text-blue-600"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-blue-600"
+                        ? "bg-brand/10 text-brand"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-brand"
                     }
 
                     ${collapsed ? "justify-center" : ""}
@@ -193,7 +193,7 @@ const navItems = [
                             w-1
                             h-7
                             rounded-l-full
-                            bg-blue-600
+                            bg-brand
                           "
                         />
                       )}
@@ -260,10 +260,10 @@ const navItems = [
         <div className="p-3 border-t border-slate-200">
           {!collapsed && (
             <div className="px-3 py-3 mb-2">
-              <p className="text-xs text-slate-400">Tako Tours</p>
+              <p className="text-xs font-semibold text-brand">Takotours</p>
 
-              <p className="text-[11px] text-slate-300 mt-1">
-                نظام إدارة الرحلات
+              <p className="mt-1 text-[11px] text-slate-400">
+                وكالة الأسفار والسياحة
               </p>
             </div>
           )}
@@ -283,7 +283,7 @@ const navItems = [
               rounded-xl
               text-slate-500
               hover:bg-slate-50
-              hover:text-blue-600
+              hover:text-brand
               transition
 
               ${collapsed ? "justify-center" : ""}

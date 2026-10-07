@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Swal from "sweetalert2";
+import { swalWarning, swalConfirm, swalSuccess, swalError } from "../../../utils/swal";
 import api from "../../../api";
 
 export default function useCustomerModal({
@@ -525,28 +525,20 @@ export default function useCustomerModal({
       newSource.phone || "",
     ).trim();
 
-    if (
-      !["agency", "person"].includes(
-        sourceType,
-      )
-    ) {
-      await Swal.fire({
-        icon: "warning",
-        title: "نوع العميل غير صحيح",
-        text: "يرجى اختيار نوع عميل صحيح.",
-        confirmButtonText: "حسنًا",
-      });
+    if (!["agency", "person"].includes(sourceType)) {
+      await swalWarning(
+        "نوع العميل غير صحيح",
+        "يرجى اختيار نوع عميل صحيح."
+      );
 
       return null;
     }
 
     if (!sourceName) {
-      await Swal.fire({
-        icon: "warning",
-        title: "اسم العميل مطلوب",
-        text: "يرجى إدخال اسم العميل.",
-        confirmButtonText: "حسنًا",
-      });
+      await swalWarning(
+        "اسم العميل مطلوب",
+        "يرجى إدخال اسم العميل."
+      );
 
       return null;
     }
@@ -633,28 +625,12 @@ export default function useCustomerModal({
     // PAYMENTS EXIST
     // -------------------------------------------------------
 
-    const result = await Swal.fire({
-      icon: "warning",
-
-      title: "الحساب الحالي يحتوي على دفعات",
-
-      text:
-        paymentCount > 0
-          ? `هذا الحساب يحتوي على ${paymentCount} دفعة. إذا قمت بنقل المعتمر إلى الحساب الجديد، ستبقى الدفعات الحالية مرتبطة بالحساب الحالي ولن يتم نقلها إلى الحساب الجديد. هل تريد المتابعة؟`
-          : "هذا الحساب يحتوي على دفعات. إذا قمت بنقل المعتمر إلى الحساب الجديد، ستبقى الدفعات الحالية مرتبطة بالحساب الحالي ولن يتم نقلها إلى الحساب الجديد. هل تريد المتابعة؟",
-
-      showCancelButton: true,
-
-      confirmButtonText: "متابعة",
-
-      cancelButtonText: "إلغاء",
-
-      reverseButtons: true,
-
-      focusCancel: true,
-
-      allowOutsideClick: false,
-    });
+    const result = await swalConfirm(
+      "الحساب يحتوي على دفعات",
+      paymentCount > 0
+        ? `يوجد ${paymentCount} دفعة. ستبقى في الحساب الحالي. هل تريد المتابعة؟`
+        : "ستبقى الدفعات في الحساب الحالي. هل تريد المتابعة؟"
+    );
 
     // -------------------------------------------------------
     // CANCEL
@@ -711,12 +687,10 @@ export default function useCustomerModal({
         passportPartsCount > 0 &&
         passportPartsCount < 3
       ) {
-        await Swal.fire({
-          icon: "warning",
-          title: "معلومات الجواز غير مكتملة",
-          text: "يجب إدخال رقم الجواز وتاريخ انتهاء الصلاحية وصورة الجواز معًا.",
-          confirmButtonText: "حسنًا",
-        });
+        await swalWarning(
+          "معلومات الجواز غير مكتملة",
+          "يجب إدخال رقم الجواز وتاريخ الانتهاء وصورة الجواز معًا."
+        );
 
         return;
       }
@@ -1087,17 +1061,11 @@ export default function useCustomerModal({
       // SUCCESS
       // =====================================================
 
-      await Swal.fire({
-        icon: "success",
-
-        title: isEdit
+      await swalSuccess(
+        isEdit
           ? "تم حفظ التعديلات"
-          : "تم إضافة المعتمر",
-
-        timer: 1300,
-
-        showConfirmButton: false,
-      });
+          : "تم إضافة المعتمر"
+      );
 
       close();
     } catch (error) {
@@ -1125,11 +1093,7 @@ export default function useCustomerModal({
           .join("\n");
       }
 
-      await Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text,
-      });
+      await swalError("خطأ", text);
     } finally {
       setSaving(false);
     }

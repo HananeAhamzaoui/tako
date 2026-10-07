@@ -10,7 +10,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalError, swalSuccess, swalWarning } from "../../utils/swal";
 import api from "../../api";
 
 export default function ReservationModal({
@@ -114,59 +114,49 @@ export default function ReservationModal({
     event?.preventDefault();
 
     if (!tripId) {
-      Swal.fire({
-        icon: "warning",
-        title: "اختر الرحلة",
-        text: "يجب اختيار رحلة أولاً.",
-        confirmButtonText: "حسنًا",
-      });
+      await swalWarning(
+        "اختر الرحلة",
+        "يجب اختيار رحلة أولاً."
+      );
 
       return;
     }
 
     if (!reservationData.hotelId) {
-      Swal.fire({
-        icon: "warning",
-        title: "الفندق مطلوب",
-        text: "اختر الفندق الذي تم حجز الغرفة فيه.",
-        confirmButtonText: "حسنًا",
-      });
+      await swalWarning(
+        "الفندق مطلوب",
+        "اختر الفندق الذي تم حجز الغرفة فيه."
+      );
 
       return;
     }
 
-    const number = Number(reservationData.number);
+    const number = String(reservationData.number ?? "").trim();
 
     const capacity = Number(reservationData.capacity);
 
-    if (!Number.isInteger(number) || number < 1) {
-      Swal.fire({
-        icon: "warning",
-        title: "رقم الغرفة غير صحيح",
-        text: "يجب أن يكون رقم الغرفة رقمًا صحيحًا أكبر من صفر.",
-        confirmButtonText: "حسنًا",
-      });
+    if (!number) {
+      await swalWarning(
+        "رقم الغرفة مطلوب",
+        "أدخل رقم أو رمز الغرفة."
+      );
 
       return;
     }
 
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 5) {
-      Swal.fire({
-        icon: "warning",
-        title: "السعة غير صحيحة",
-        text: "سعة الغرفة يجب أن تكون بين 1 و5.",
-        confirmButtonText: "حسنًا",
-      });
+      await swalWarning(
+        "السعة غير صحيحة",
+        "سعة الغرفة يجب أن تكون بين 1 و5."
+      );
 
       return;
     }
 
     if (!["عائلة", "رجال", "نساء"].includes(reservationData.type)) {
-      Swal.fire({
-        icon: "warning",
-        title: "نوع الغرفة غير صحيح",
-        confirmButtonText: "حسنًا",
-      });
+      await swalWarning(
+        "نوع الغرفة غير صحيح"
+      );
 
       return;
     }
@@ -186,9 +176,15 @@ export default function ReservationModal({
       let response;
 
       if (isEditing) {
-        response = await api.put(`/reservations/${reservation._id}`, payload);
+        response = await api.put(
+          `/reservations/${reservation._id}`,
+          payload
+        );
       } else {
-        response = await api.post("/reservations", payload);
+        response = await api.post(
+          "/reservations",
+          payload
+        );
       }
 
       if (!response?.data) {
@@ -197,16 +193,11 @@ export default function ReservationModal({
 
       await refresh?.();
 
-      await Swal.fire({
-        icon: "success",
-        title: isEditing ? "تم تحديث الحجز" : "تم إنشاء الحجز",
-        text: isEditing
-          ? "تم تحديث الغرفة المحجوزة بنجاح."
-          : "تم إنشاء الغرفة المحجوزة بنجاح.",
-        confirmButtonText: "حسنًا",
-        timer: 1500,
-        timerProgressBar: true,
-      });
+      await swalSuccess(
+        isEditing
+          ? "تم تحديث الغرفة المحجوزة بنجاح"
+          : "تم إنشاء الغرفة المحجوزة بنجاح"
+      );
 
       close();
     } catch (error) {
@@ -215,12 +206,11 @@ export default function ReservationModal({
         error.response?.data || error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر حفظ الحجز",
-        text: error.response?.data?.message || "حدث خطأ أثناء حفظ الحجز.",
-        confirmButtonText: "حسنًا",
-      });
+      await swalError(
+        "تعذر حفظ الحجز",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء حفظ الحجز."
+      );
     } finally {
       setSaving(false);
     }
@@ -284,8 +274,7 @@ export default function ReservationModal({
                 </p>
 
                 <p className="mt-1 text-[9px] leading-5 text-blue-600">
-                  هذه البيانات تمثل الغرفة التي حجزتها فعليًا في الفندق. لا
-                  يشترط أن تكون نفس الفندق أو الغرفة التي تم تسجيل المسافر فيها.
+                  هذه البيانات تمثل الغرفة التي حجزتها في الفندق.
                 </p>
               </div>
             </div>
@@ -345,15 +334,13 @@ export default function ReservationModal({
                   />
 
                   <input
-                    type="number"
-                    min="1"
-                    step="1"
+                    type="text"
                     value={reservationData.number}
                     onChange={(event) =>
                       handleChange("number", event.target.value)
                     }
                     disabled={saving}
-                    placeholder="مثال: 301"
+                    placeholder="مثال: 301 أو HR564664"
                     className="h-11 w-full rounded-xl border border-gray-200 pr-10 pl-4 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
                   />
                 </div>
@@ -401,11 +388,10 @@ export default function ReservationModal({
                     type="button"
                     disabled={saving}
                     onClick={() => handleChange("capacity", value)}
-                    className={`h-11 rounded-xl border text-xs font-bold transition ${
-                      Number(reservationData.capacity) === value
+                    className={`h-11 rounded-xl border text-xs font-bold transition ${Number(reservationData.capacity) === value
                         ? "border-blue-500 bg-blue-50 text-blue-600"
                         : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
-                    } disabled:opacity-40`}
+                      } disabled:opacity-40`}
                   >
                     {value}
                   </button>

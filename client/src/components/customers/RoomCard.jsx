@@ -11,7 +11,7 @@ import {
   StickyNote,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalWarning, swalConfirm } from "../../utils/swal";
 
 import CustomerCard from "./CustomerCard";
 
@@ -86,28 +86,18 @@ export default function RoomCard({
 
   const handleDeleteRoom = async () => {
     if (customers.length > 0) {
-      await Swal.fire({
-        icon: "warning",
-        title: "لا يمكن حذف الغرفة",
-        text: "يجب إزالة المعتمرين من الغرفة أولاً.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#3b82f6",
-      });
+      await swalWarning(
+        "لا يمكن حذف الغرفة",
+        "يجب إزالة المعتمرين من الغرفة أولاً."
+      );
 
       return;
     }
 
-    const result = await Swal.fire({
-      icon: "warning",
-      title: "حذف الغرفة؟",
-      text: "هل أنت متأكد من حذف هذه الغرفة؟ لا يمكن التراجع عن هذا الإجراء.",
-      showCancelButton: true,
-      confirmButtonText: "نعم، حذف",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#64748b",
-      reverseButtons: true,
-    });
+    const result = await swalConfirm(
+      "حذف الغرفة؟",
+      "هل أنت متأكد من حذف هذه الغرفة؟ لا يمكن التراجع عن هذا الإجراء."
+    );
 
     if (!result.isConfirmed) {
       return;

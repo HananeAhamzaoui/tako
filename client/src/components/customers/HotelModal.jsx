@@ -15,6 +15,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { swalError } from "../../utils/swal";
+
 import api from "../../api";
 
 export default function HotelModal({
@@ -66,7 +68,6 @@ export default function HotelModal({
 
   useEffect(() => {
     if (!tripId) {
-      console.error("HotelModal: tripId is required");
       setLoadingHotels(false);
       return;
     }
@@ -80,7 +81,6 @@ export default function HotelModal({
 
   const loadHotels = async () => {
     if (!tripId) {
-      console.error("HotelModal: Cannot load hotels without tripId");
       setHotels([]);
       setLoadingHotels(false);
       return;
@@ -134,11 +134,6 @@ export default function HotelModal({
 
       setHotels(availableHotels);
     } catch (error) {
-      console.error(
-        "GET AVAILABLE HOTELS ERROR:",
-        error.response?.data || error.message,
-      );
-
       setHotels([]);
     } finally {
       setLoadingHotels(false);
@@ -200,8 +195,7 @@ export default function HotelModal({
     // =================================================
 
     if (!tripId) {
-      alert("يجب اختيار رحلة أولاً");
-      console.error("HotelModal: tripId is missing while attaching hotel");
+      await swalError("الرحلة مطلوبة", "يجب اختيار رحلة أولاً");
       return;
     }
 
@@ -210,7 +204,7 @@ export default function HotelModal({
     // =================================================
 
     if (!selectedExistingHotel?._id) {
-      alert("اختر فندقًا أولاً");
+      await swalError("الفندق مطلوب", "اختر فندقًا أولاً");
       return;
     }
 
@@ -248,16 +242,11 @@ export default function HotelModal({
 
       close();
     } catch (error) {
-      console.error(
-        "ATTACH HOTEL ERROR:",
-        error.response?.data || error.message,
-      );
-
       const message =
         error.response?.data?.message ||
         "حدث خطأ أثناء إضافة الفندق إلى الرحلة";
 
-      alert(message);
+      await swalError("تعذر إضافة الفندق", message);
 
       // =================================================
       // IF ALREADY ATTACHED
@@ -284,8 +273,7 @@ export default function HotelModal({
     // =================================================
 
     if (!tripId) {
-      alert("يجب اختيار رحلة أولاً");
-      console.error("HotelModal: tripId is missing while creating hotel");
+      await swalError("الرحلة مطلوبة", "يجب اختيار رحلة أولاً");
       return;
     }
 
@@ -294,7 +282,7 @@ export default function HotelModal({
     // =================================================
 
     if (!form.name.trim()) {
-      alert("أدخل اسم الفندق");
+      await swalError("اسم الفندق مطلوب", "أدخل اسم الفندق");
       return;
     }
 
@@ -303,7 +291,7 @@ export default function HotelModal({
     // =================================================
 
     if (!form.city.trim()) {
-      alert("أدخل المدينة");
+      await swalError("المدينة مطلوبة", "أدخل المدينة");
       return;
     }
 
@@ -347,14 +335,10 @@ export default function HotelModal({
 
       close();
     } catch (error) {
-      console.error(
-        "CREATE HOTEL FOR TRIP ERROR:",
-        error.response?.data || error.message,
-      );
-
-      alert(
+      await swalError(
+        "تعذر إنشاء الفندق",
         error.response?.data?.message ||
-          "حدث خطأ أثناء إنشاء الفندق وإضافته إلى الرحلة",
+        "حدث خطأ أثناء إنشاء الفندق وإضافته إلى الرحلة",
       );
     } finally {
       setLoading(false);
@@ -599,8 +583,6 @@ export default function HotelModal({
                 اختر فندقًا موجودًا أو أنشئ فندقًا جديدًا
               </p>
 
-              {/* TRIP ID DEBUG / CONFIRMATION */}
-
               <div className="mt-1.5 flex items-center gap-1.5">
                 <Check size={11} className="text-emerald-500" strokeWidth={3} />
 
@@ -641,10 +623,9 @@ export default function HotelModal({
                 text-[10px]
                 font-extrabold
                 transition-all
-                ${
-                  mode === "existing"
-                    ? "bg-white text-blue-600 shadow-sm"
-                    : "text-slate-400 hover:text-slate-600"
+                ${mode === "existing"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-400 hover:text-slate-600"
                 }
               `}
             >
@@ -667,10 +648,9 @@ export default function HotelModal({
                 text-[10px]
                 font-extrabold
                 transition-all
-                ${
-                  mode === "new"
-                    ? "bg-white text-blue-600 shadow-sm"
-                    : "text-slate-400 hover:text-slate-600"
+                ${mode === "new"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-slate-400 hover:text-slate-600"
                 }
               `}
             >
@@ -877,10 +857,9 @@ export default function HotelModal({
                             text-right
                             transition-all
                             last:mb-0
-                            ${
-                              isSelected
-                                ? "border-blue-300 bg-blue-50 shadow-sm"
-                                : "border-transparent bg-white hover:border-slate-200 hover:bg-slate-50"
+                            ${isSelected
+                              ? "border-blue-300 bg-blue-50 shadow-sm"
+                              : "border-transparent bg-white hover:border-slate-200 hover:bg-slate-50"
                             }
                           `}
                         >
@@ -893,10 +872,9 @@ export default function HotelModal({
                               items-center
                               justify-center
                               rounded-xl
-                              ${
-                                isSelected
-                                  ? "bg-blue-600 text-white"
-                                  : "bg-blue-50 text-blue-500"
+                              ${isSelected
+                                ? "bg-blue-600 text-white"
+                                : "bg-blue-50 text-blue-500"
                               }
                             `}
                           >
@@ -914,10 +892,9 @@ export default function HotelModal({
                                   truncate
                                   text-[11px]
                                   font-extrabold
-                                  ${
-                                    isSelected
-                                      ? "text-blue-700"
-                                      : "text-slate-700"
+                                  ${isSelected
+                                    ? "text-blue-700"
+                                    : "text-slate-700"
                                   }
                                 `}
                               >
@@ -955,7 +932,9 @@ export default function HotelModal({
                             >
                               <MapPin size={11} className="text-orange-400" />
 
-                              <span>{hotel?.city || "المدينة غير محددة"}</span>
+                              <span>
+                                {hotel?.city || "المدينة غير محددة"}
+                              </span>
                             </div>
                           </div>
 
@@ -1067,7 +1046,9 @@ export default function HotelModal({
                     type="text"
                     placeholder="مثال: فندق دار الإيمان"
                     value={form.name}
-                    onChange={(event) => updateForm("name", event.target.value)}
+                    onChange={(event) =>
+                      updateForm("name", event.target.value)
+                    }
                     disabled={loading}
                     autoFocus
                     className="
@@ -1146,7 +1127,9 @@ export default function HotelModal({
 
                   <select
                     value={form.type}
-                    onChange={(event) => updateForm("type", event.target.value)}
+                    onChange={(event) =>
+                      updateForm("type", event.target.value)
+                    }
                     disabled={loading}
                     className="
                       w-full
@@ -1187,7 +1170,9 @@ export default function HotelModal({
                 <textarea
                   placeholder="أضف أي ملاحظات خاصة بالفندق..."
                   value={form.note}
-                  onChange={(event) => updateForm("note", event.target.value)}
+                  onChange={(event) =>
+                    updateForm("note", event.target.value)
+                  }
                   disabled={loading}
                   rows={4}
                   className="

@@ -15,7 +15,12 @@ import {
   Download,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import {
+  swalSuccess,
+  swalError,
+  swalWarning,
+  swalInfo,
+} from "../utils/swal";
 
 import HotelModal from "../components/customers/HotelModal";
 import RoomModal from "../components/customers/RoomModal";
@@ -114,19 +119,12 @@ export default function Customers() {
   // ADD HOTEL
   // =====================================================
 
-  const openHotelModal = () => {
+  const openHotelModal = async () => {
     if (!tripId) {
-      Swal.fire({
-        icon: "info",
-        title: "اختر رحلة أولاً",
-        text: "يجب تحديد الرحلة قبل إضافة فندق.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalInfo(
+        "اختر رحلة أولاً",
+        "يجب تحديد الرحلة قبل إضافة فندق."
+      );
 
       return;
     }
@@ -138,19 +136,12 @@ export default function Customers() {
   // RESERVE SEATS
   // =====================================================
 
-  const openReserveSeatsModal = () => {
+  const openReserveSeatsModal = async () => {
     if (!tripId) {
-      Swal.fire({
-        icon: "info",
-        title: "اختر رحلة أولاً",
-        text: "يجب تحديد الرحلة قبل حجز المقاعد.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-3xl",
-          confirmButton: "rounded-xl px-6 py-2.5",
-        },
-      });
+      await swalInfo(
+        "اختر رحلة أولاً",
+        "يجب تحديد الرحلة قبل حجز المقاعد."
+      );
 
       return;
     }
@@ -164,31 +155,14 @@ export default function Customers() {
     try {
       await refreshCustomers();
 
-      await Swal.fire({
-        toast: true,
-        position: "top-start",
-        icon: "success",
-        title: "تم حجز المقاعد بنجاح",
-        showConfirmButton: false,
-        timer: 1800,
-        timerProgressBar: true,
-        customClass: {
-          popup: "rounded-xl",
-        },
-      });
+      await swalSuccess("تم حجز المقاعد بنجاح");
     } catch (error) {
       console.error("RESERVATION REFRESH ERROR:", error);
 
-      await Swal.fire({
-        icon: "error",
-        title: "تم الحجز ولكن تعذر التحديث",
-        text: "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-2xl",
-        },
-      });
+      await swalError(
+        "تم الحجز ولكن تعذر التحديث",
+        "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة."
+      );
     }
   };
 
@@ -196,18 +170,12 @@ export default function Customers() {
   // OPEN ROOM
   // =====================================================
 
-  const openRoomModal = (hotel) => {
+  const openRoomModal = async (hotel) => {
     if (!tripId) {
-      Swal.fire({
-        icon: "info",
-        title: "الرحلة غير موجودة",
-        text: "اختر رحلة أولاً قبل إضافة غرفة.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-2xl",
-        },
-      });
+      await swalInfo(
+        "الرحلة غير موجودة",
+        "اختر رحلة أولاً قبل إضافة غرفة."
+      );
 
       return;
     }
@@ -215,16 +183,10 @@ export default function Customers() {
     const result = handleOpenRoom(hotel);
 
     if (!result) {
-      Swal.fire({
-        icon: "error",
-        title: "الفندق غير موجود",
-        text: "تعذر تحديد الفندق الذي ستضاف إليه الغرفة.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-2xl",
-        },
-      });
+      await swalError(
+        "الفندق غير موجود",
+        "تعذر تحديد الفندق الذي ستضاف إليه الغرفة."
+      );
 
       return;
     }
@@ -236,20 +198,14 @@ export default function Customers() {
   // OPEN EDIT ROOM
   // =====================================================
 
-  const openRoomEditModal = (payload) => {
+  const openRoomEditModal = async (payload) => {
     const result = handleOpenRoomEdit(payload);
 
     if (!result) {
-      Swal.fire({
-        icon: "error",
-        title: "تعذر فتح الغرفة",
-        text: "تعذر تحديد الغرفة أو الفندق المرتبط بها.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-2xl",
-        },
-      });
+      await swalError(
+        "تعذر فتح الغرفة",
+        "تعذر تحديد الغرفة أو الفندق المرتبط بها."
+      );
 
       return;
     }
@@ -312,16 +268,10 @@ export default function Customers() {
     } catch (error) {
       console.error("GET CUSTOMER INFO ERROR:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر تحميل بيانات المعتمر",
-        text: "حدث خطأ أثناء تحميل بيانات المعتمر.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-2xl",
-        },
-      });
+      await swalError(
+        "تعذر تحميل بيانات المعتمر",
+        "حدث خطأ أثناء تحميل بيانات المعتمر."
+      );
     }
   };
 
@@ -337,31 +287,14 @@ export default function Customers() {
     try {
       await refreshCustomers();
 
-      await Swal.fire({
-        toast: true,
-        position: "top-start",
-        icon: "success",
-        title: "تم تحديث البيانات",
-        showConfirmButton: false,
-        timer: 1600,
-        timerProgressBar: true,
-        customClass: {
-          popup: "rounded-xl",
-        },
-      });
+      await swalSuccess("تم تحديث البيانات");
     } catch (error) {
       console.error("REFRESH CUSTOMERS ERROR:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "تعذر تحديث البيانات",
-        text: "حدث خطأ أثناء تحديث المعلومات.",
-        confirmButtonText: "حسناً",
-        confirmButtonColor: "#2563EB",
-        customClass: {
-          popup: "rounded-2xl",
-        },
-      });
+      await swalError(
+        "تعذر تحديث البيانات",
+        "حدث خطأ أثناء تحديث المعلومات."
+      );
     }
   };
 
@@ -908,7 +841,7 @@ export default function Customers() {
 
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
-                      className={`
+                      className={` 
                         relative
                         flex
                         h-12

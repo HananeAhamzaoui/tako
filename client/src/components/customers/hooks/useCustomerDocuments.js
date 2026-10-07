@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { swalError } from "../../../utils/swal";
+
 import api from "../../../api";
 
 import {
@@ -191,7 +193,8 @@ export default function useCustomerDocuments({ customer }) {
         error.response?.data || error.message,
       );
 
-      alert(
+      await swalError(
+        "تعذر تحديث حالة التأكيد",
         error.response?.data?.message || "حدث خطأ أثناء تحديث حالة التأكيد",
       );
     } finally {
@@ -454,11 +457,6 @@ export default function useCustomerDocuments({ customer }) {
       setPassportFile(null);
       setPassportFormError("");
     } catch (error) {
-      console.error(
-        "SAVE PASSPORT ERROR:",
-        error.response?.data || error.message,
-      );
-
       const message =
         error.response?.data?.message ||
         error.message ||
@@ -466,7 +464,7 @@ export default function useCustomerDocuments({ customer }) {
 
       setPassportFormError(message);
 
-      alert(message);
+      await swalError("تعذر حفظ الجواز", message);
     } finally {
       setSavingType(null);
     }
@@ -607,10 +605,11 @@ export default function useCustomerDocuments({ customer }) {
     } catch (error) {
       console.error("SAVE VISA ERROR:", error.response?.data || error.message);
 
-      alert(
+      await swalError(
+        "تعذر رفع التأشيرة",
         error.response?.data?.message ||
-          error.message ||
-          "حدث خطأ أثناء رفع التأشيرة",
+        error.message ||
+        "حدث خطأ أثناء رفع التأشيرة",
       );
     } finally {
       setSavingType(null);
@@ -711,10 +710,11 @@ export default function useCustomerDocuments({ customer }) {
         error.response?.data || error.message,
       );
 
-      alert(
+      await swalError(
+        "تعذر رفع التذكرة",
         error.response?.data?.message ||
-          error.message ||
-          "حدث خطأ أثناء رفع التذكرة",
+        error.message ||
+        "حدث خطأ أثناء رفع التذكرة",
       );
     } finally {
       setSavingType(null);

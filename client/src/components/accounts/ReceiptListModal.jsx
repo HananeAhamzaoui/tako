@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalError } from "../../utils/swal";
 import api from "../../api";
 
 // =====================================================
@@ -152,13 +152,7 @@ export default function ReceiptListModal({ account, onClose }) {
     } catch (err) {
       console.error("Open receipt error:", err);
 
-      await Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text: "تعذر فتح الإيصال.",
-        confirmButtonText: "حسنا",
-        confirmButtonColor: "#0f172a",
-      });
+      await swalError("خطأ", "تعذر فتح الإيصال.");
     } finally {
       setOpeningReceipt(null);
     }

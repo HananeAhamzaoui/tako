@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { X, Check, Users, Loader2, Search } from "lucide-react";
 
-import Swal from "sweetalert2";
+import { swalError, swalSuccess, swalWarning } from "../../utils/swal";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -120,7 +120,7 @@ export default function ReservationCustomerModal({
   // TOGGLE CUSTOMER
   // =====================================================
 
-  const toggleCustomer = (customer) => {
+  const toggleCustomer = async (customer) => {
     // No update permission
     if (!canEdit) {
       return;
@@ -148,12 +148,10 @@ export default function ReservationCustomerModal({
     const capacity = Number(reservation?.room?.capacity) || 0;
 
     if (selectedCustomers.length >= capacity) {
-      Swal.fire({
-        icon: "warning",
-        title: "الغرفة ممتلئة",
-        text: `سعة الغرفة هي ${capacity} أشخاص فقط`,
-        confirmButtonText: "حسناً",
-      });
+      await swalWarning(
+        "الغرفة ممتلئة",
+        `سعة الغرفة هي ${capacity} أشخاص فقط`
+      );
 
       return;
     }
@@ -213,32 +211,24 @@ export default function ReservationCustomerModal({
     },
 
     onSuccess: async () => {
-      await Swal.fire({
-        icon: "success",
-        title: "تم الحفظ",
-        text: "تم تحديث نزلاء الحجز بنجاح",
-        confirmButtonText: "حسناً",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تم تحديث نزلاء الحجز بنجاح");
 
       await onSaved?.();
 
       close();
     },
 
-    onError: (error) => {
+    onError: async (error) => {
       console.error(
         "SAVE RESERVATION CUSTOMERS ERROR:",
         error.response?.data || error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text: error?.response?.data?.message || "حدث خطأ أثناء تحديث النزلاء",
-        confirmButtonText: "حسناً",
-      });
+      await swalError(
+        "خطأ",
+        error?.response?.data?.message ||
+        "حدث خطأ أثناء تحديث النزلاء"
+      );
     },
   });
 
@@ -333,10 +323,9 @@ export default function ReservationCustomerModal({
                 text-sm
                 font-bold
 
-                ${
-                  selectedCount >= capacity
-                    ? "bg-red-100 text-red-700"
-                    : "bg-green-100 text-green-700"
+                ${selectedCount >= capacity
+                  ? "bg-red-100 text-red-700"
+                  : "bg-green-100 text-green-700"
                 }
               `}
             >
@@ -366,7 +355,7 @@ export default function ReservationCustomerModal({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="البحث عن مسافر..."
+              placeholder="البحث عن معتمر..."
               className="
                 w-full
                 rounded-xl
@@ -400,11 +389,11 @@ export default function ReservationCustomerModal({
             </div>
           ) : isError ? (
             <div className="py-12 text-center text-red-500">
-              تعذر تحميل المسافرين
+              تعذر تحميل المعتمرين
             </div>
           ) : filteredCustomers.length === 0 ? (
             <div className="py-12 text-center text-gray-500">
-              لا يوجد مسافرون
+              لا يوجد معتمرون
             </div>
           ) : (
             <div className="space-y-2">
@@ -447,15 +436,14 @@ export default function ReservationCustomerModal({
                         text-right
                         transition
 
-                        ${
-                          isSelected
-                            ? "border-green-300 bg-green-50"
-                            : assignedToAnotherReservation
-                              ? "cursor-not-allowed border-gray-100 bg-gray-50 opacity-50"
-                              : !canEdit
-                                ? "cursor-default border-gray-200 bg-gray-50"
-                                : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
-                        }
+                        ${isSelected
+                        ? "border-green-300 bg-green-50"
+                        : assignedToAnotherReservation
+                          ? "cursor-not-allowed border-gray-100 bg-gray-50 opacity-50"
+                          : !canEdit
+                            ? "cursor-default border-gray-200 bg-gray-50"
+                            : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+                      }
                       `}
                   >
                     {/* CHECKBOX */}
@@ -471,11 +459,10 @@ export default function ReservationCustomerModal({
                           rounded-md
                           border
 
-                          ${
-                            isSelected
-                              ? "border-green-600 bg-green-600 text-white"
-                              : "border-gray-300 bg-white"
-                          }
+                          ${isSelected
+                          ? "border-green-600 bg-green-600 text-white"
+                          : "border-gray-300 bg-white"
+                        }
                         `}
                     >
                       {isSelected && <Check size={16} />}

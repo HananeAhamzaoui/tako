@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Armchair, Loader2, X, Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Swal from "sweetalert2";
+import { swalWarning, swalError, swalSuccess } from "../../utils/swal";
 import api from "../../api";
 
 export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
@@ -59,11 +59,10 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
     const name = newSource.name.trim();
 
     if (!name) {
-      await Swal.fire({
-        icon: "warning",
-        title: "اسم العميل مطلوب",
-        text: "يرجى إدخال اسم العميل.",
-      });
+      await swalWarning(
+        "اسم العميل مطلوب",
+        "يرجى إدخال اسم العميل."
+      );
 
       return null;
     }
@@ -105,11 +104,10 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
     } catch (error) {
       console.error("CREATE SOURCE ERROR:", error);
 
-      await Swal.fire({
-        icon: "error",
-        title: "خطأ",
-        text: error.response?.data?.message || "حدث خطأ أثناء إنشاء العميل.",
-      });
+      await swalError(
+        "خطأ",
+        error.response?.data?.message || "حدث خطأ أثناء إنشاء العميل."
+      );
 
       return null;
     } finally {
@@ -127,21 +125,19 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
     const seatCount = Number(count);
 
     if (!tripId) {
-      await Swal.fire({
-        icon: "warning",
-        title: "اختر رحلة",
-        text: "يجب اختيار رحلة أولاً.",
-      });
+      await swalWarning(
+        "اختر رحلة",
+        "يجب اختيار رحلة أولاً."
+      );
 
       return;
     }
 
     if (!Number.isInteger(seatCount) || seatCount < 1) {
-      await Swal.fire({
-        icon: "warning",
-        title: "عدد المقاعد غير صحيح",
-        text: "أدخل عدداً صحيحاً أكبر من صفر.",
-      });
+      await swalWarning(
+        "عدد المقاعد غير صحيح",
+        "أدخل عدداً صحيحاً أكبر من صفر."
+      );
 
       return;
     }
@@ -165,11 +161,10 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
     // =======================================================
 
     if (!finalSourceId) {
-      await Swal.fire({
-        icon: "warning",
-        title: "العميل مطلوب",
-        text: "يرجى اختيار عميل أو إنشاء عميل جديد.",
-      });
+      await swalWarning(
+        "العميل مطلوب",
+        "يرجى اختيار عميل أو إنشاء عميل جديد."
+      );
 
       return;
     }
@@ -183,24 +178,17 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
         sourceId: finalSourceId,
       });
 
-      await Swal.fire({
-        icon: "success",
-        title: "تم حجز المقاعد",
-        text: `تم حجز ${seatCount} مقعد.`,
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      await swalSuccess(`تم حجز ${seatCount} مقعد.`);
 
       onSaved?.();
       onClose();
     } catch (error) {
       console.error("RESERVE SEATS ERROR:", error);
 
-      await Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text: error?.response?.data?.message || "تعذر حجز المقاعد.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error?.response?.data?.message || "تعذر حجز المقاعد."
+      );
     } finally {
       setLoading(false);
     }

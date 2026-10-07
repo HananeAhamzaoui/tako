@@ -16,7 +16,13 @@ import {
   TicketCheck,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import {
+  swalSuccess,
+  swalError,
+  swalWarning,
+  swalInfo,
+  swalConfirm,
+} from "../../utils/swal";
 
 import api from "../../api";
 
@@ -122,11 +128,10 @@ export default function Tickets() {
         error.response?.data || error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text: error.response?.data?.message || "تعذر تحميل بيانات التذاكر.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error.response?.data?.message || "تعذر تحميل بيانات التذاكر.",
+      );
     } finally {
       setLoading(false);
     }
@@ -307,7 +312,8 @@ export default function Tickets() {
         document.path ||
         "";
 
-      link.download = String(file).split("/").pop() || `ticket_${document._id}`;
+      link.download =
+        String(file).split("/").pop() || `ticket_${document._id}`;
 
       window.document.body.appendChild(link);
 
@@ -319,11 +325,10 @@ export default function Tickets() {
     } catch (error) {
       console.error("DOWNLOAD TICKET ERROR:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل التحميل",
-        text: error.message || "تعذر تحميل ملف التذكرة.",
-      });
+      await swalError(
+        "فشل التحميل",
+        error.message || "تعذر تحميل ملف التذكرة.",
+      );
     } finally {
       setDownloadingId(null);
     }
@@ -344,11 +349,10 @@ export default function Tickets() {
     );
 
     if (!documentsWithFiles.length) {
-      Swal.fire({
-        icon: "info",
-        title: "لا توجد ملفات",
-        text: "لا توجد تذاكر متاحة للتحميل.",
-      });
+      await swalInfo(
+        "لا توجد ملفات",
+        "لا توجد تذاكر متاحة للتحميل.",
+      );
 
       return;
     }
@@ -362,26 +366,20 @@ export default function Tickets() {
         documentType: "tickets",
       });
 
-      Swal.fire({
-        icon: "success",
-        title: "تم إنشاء الملف المضغوط",
-        text: `تمت إضافة ${addedFiles} تذكرة إلى ملف ZIP واحد.`,
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      await swalSuccess(
+        `تم إنشاء الملف المضغوط وإضافة ${addedFiles} تذكرة إلى ملف ZIP واحد.`,
+      );
     } catch (error) {
       console.error("DOWNLOAD TICKETS ZIP ERROR:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل التحميل",
-        text:
-          error.message === "NO_FILES"
-            ? "لا توجد ملفات تذاكر متاحة."
-            : error.message === "NO_FILES_DOWNLOADED"
-              ? "تعذر تحميل ملفات التذاكر."
-              : "تعذر إنشاء ملف ZIP.",
-      });
+      await swalError(
+        "فشل التحميل",
+        error.message === "NO_FILES"
+          ? "لا توجد ملفات تذاكر متاحة."
+          : error.message === "NO_FILES_DOWNLOADED"
+            ? "تعذر تحميل ملفات التذاكر."
+            : "تعذر إنشاء ملف ZIP.",
+      );
     } finally {
       setDownloadingAll(false);
     }
@@ -424,15 +422,10 @@ export default function Tickets() {
       return;
     }
 
-    const result = await Swal.fire({
-      title: "إزالة بيانات التذكرة؟",
-      text: "سيتم حذف بيانات التذكرة.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "إزالة",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#dc2626",
-    });
+    const result = await swalConfirm(
+      "إزالة بيانات التذكرة؟",
+      "سيتم حذف بيانات التذكرة.",
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -451,24 +444,18 @@ export default function Tickets() {
 
       await fetchData();
 
-      Swal.fire({
-        icon: "success",
-        title: "تمت الإزالة",
-        text: "تمت إزالة بيانات التذكرة بنجاح.",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      await swalSuccess("تمت الإزالة");
     } catch (error) {
       console.error(
         "CLEAR TICKET ERROR:",
         error.response?.data || error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text: error.response?.data?.message || "تعذر إزالة بيانات التذكرة.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error.response?.data?.message ||
+        "تعذر إزالة بيانات التذكرة.",
+      );
     } finally {
       setDeletingId(null);
     }
@@ -516,11 +503,10 @@ export default function Tickets() {
     }
 
     if (selectedFile.type !== "application/pdf") {
-      Swal.fire({
-        icon: "error",
-        title: "ملف غير صالح",
-        text: "يرجى اختيار ملف PDF.",
-      });
+      swalError(
+        "ملف غير صالح",
+        "يرجى اختيار ملف PDF.",
+      );
 
       event.target.value = "";
 
@@ -533,21 +519,19 @@ export default function Tickets() {
 
   const handleBulkTicketUpload = async () => {
     if (!selectedTrip) {
-      Swal.fire({
-        icon: "warning",
-        title: "اختر رحلة",
-        text: "يرجى اختيار رحلة قبل استيراد التذاكر.",
-      });
+      await swalWarning(
+        "اختر رحلة",
+        "يرجى اختيار رحلة قبل استيراد التذاكر.",
+      );
 
       return;
     }
 
     if (!bulkFile) {
-      Swal.fire({
-        icon: "warning",
-        title: "اختر ملف PDF",
-        text: "يرجى اختيار ملف التذاكر PDF.",
-      });
+      await swalWarning(
+        "اختر ملف PDF",
+        "يرجى اختيار ملف التذاكر PDF.",
+      );
 
       return;
     }
@@ -564,7 +548,10 @@ export default function Tickets() {
       // Keep the exact existing TripSelect relationship.
       formData.append("tripId", selectedTrip);
 
-      const response = await api.post("/documents/tickets/split", formData);
+      const response = await api.post(
+        "/documents/tickets/split",
+        formData,
+      );
 
       setBulkResult(response.data);
 
@@ -575,15 +562,13 @@ export default function Tickets() {
         error.response?.data || error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل الاستيراد",
-        text:
-          error.response?.data?.message ||
-          error.response?.data?.error ||
-          error.message ||
-          "تعذر معالجة ملف التذاكر.",
-      });
+      await swalError(
+        "فشل الاستيراد",
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "تعذر معالجة ملف التذاكر.",
+      );
     } finally {
       setBulkUploading(false);
     }
@@ -1243,7 +1228,9 @@ export default function Tickets() {
                           <Loader2 size={16} className="animate-spin" />
                         )}
 
-                        {bulkUploading ? "جاري المعالجة..." : "معالجة التذاكر"}
+                        {bulkUploading
+                          ? "جاري المعالجة..."
+                          : "معالجة التذاكر"}
                       </button>
                     </div>
                   </>
@@ -1253,7 +1240,10 @@ export default function Tickets() {
 
                     <div className="rounded-2xl border border-green-100 bg-green-50 p-5">
                       <div className="flex items-center gap-3">
-                        <CheckCircle2 size={25} className="text-green-600" />
+                        <CheckCircle2
+                          size={25}
+                          className="text-green-600"
+                        />
 
                         <div>
                           <p className="text-sm font-bold text-green-800">
@@ -1301,7 +1291,10 @@ export default function Tickets() {
                       </div>
 
                       <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-center">
-                        <CircleX size={20} className="mx-auto text-red-600" />
+                        <CircleX
+                          size={20}
+                          className="mx-auto text-red-600"
+                        />
 
                         <p className="mt-2 text-2xl font-extrabold text-red-700">
                           {bulkResult.unmatchedCount || 0}
@@ -1412,7 +1405,9 @@ export default function Tickets() {
                               </span>
 
                               <span className="shrink-0 font-semibold text-green-600">
-                                {Math.round(Number(item.confidence || 0) * 100)}
+                                {Math.round(
+                                  Number(item.confidence || 0) * 100,
+                                )}
                                 %
                               </span>
                             </div>

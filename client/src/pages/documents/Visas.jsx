@@ -11,7 +11,13 @@ import {
   FolderArchive,
 } from "lucide-react";
 
-import Swal from "sweetalert2";
+import {
+  swalSuccess,
+  swalError,
+  swalWarning,
+  swalInfo,
+  swalConfirm,
+} from "../../utils/swal";
 
 import api from "../../api";
 
@@ -103,11 +109,10 @@ export default function Visas() {
         error.response?.data || error.message,
       );
 
-      Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text: error.response?.data?.message || "تعذر تحميل بيانات التأشيرات.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error.response?.data?.message || "تعذر تحميل بيانات التأشيرات.",
+      );
     } finally {
       setLoading(false);
     }
@@ -283,11 +288,10 @@ export default function Visas() {
     } catch (error) {
       console.error("DOWNLOAD VISA ERROR:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل التحميل",
-        text: error.message || "تعذر تحميل ملف التأشيرة.",
-      });
+      await swalError(
+        "فشل التحميل",
+        error.message || "تعذر تحميل ملف التأشيرة.",
+      );
     } finally {
       setDownloadingId(null);
     }
@@ -301,11 +305,10 @@ export default function Visas() {
     const documentsWithFiles = filteredVisas.filter((visa) => visa?.image);
 
     if (!documentsWithFiles.length) {
-      Swal.fire({
-        icon: "info",
-        title: "لا توجد ملفات",
-        text: "لا توجد ملفات تأشيرات متاحة للتحميل.",
-      });
+      await swalInfo(
+        "لا توجد ملفات",
+        "لا توجد ملفات تأشيرات متاحة للتحميل.",
+      );
 
       return;
     }
@@ -319,26 +322,20 @@ export default function Visas() {
         documentType: "visas",
       });
 
-      Swal.fire({
-        icon: "success",
-        title: "تم إنشاء الملف المضغوط",
-        text: `تمت إضافة ${addedFiles} ملف إلى ملف ZIP واحد.`,
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      await swalSuccess(
+        `تم إنشاء الملف المضغوط، وتمت إضافة ${addedFiles} ملف إلى ملف ZIP واحد.`,
+      );
     } catch (error) {
       console.error("DOWNLOAD VISAS ZIP ERROR:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "فشل التحميل",
-        text:
-          error.message === "NO_FILES"
-            ? "لا توجد ملفات تأشيرات متاحة."
-            : error.message === "NO_FILES_DOWNLOADED"
-              ? "تعذر تحميل ملفات التأشيرات."
-              : "تعذر إنشاء ملف ZIP.",
-      });
+      await swalError(
+        "فشل التحميل",
+        error.message === "NO_FILES"
+          ? "لا توجد ملفات تأشيرات متاحة."
+          : error.message === "NO_FILES_DOWNLOADED"
+            ? "تعذر تحميل ملفات التأشيرات."
+            : "تعذر إنشاء ملف ZIP.",
+      );
     } finally {
       setDownloadingAll(false);
     }
@@ -381,15 +378,10 @@ export default function Visas() {
       return;
     }
 
-    const result = await Swal.fire({
-      title: "إزالة بيانات التأشيرة؟",
-      text: "سيتم حذف بيانات التأشيرة.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "إزالة",
-      cancelButtonText: "إلغاء",
-      confirmButtonColor: "#dc2626",
-    });
+    const result = await swalConfirm(
+      "إزالة بيانات التأشيرة؟",
+      "سيتم حذف بيانات التأشيرة.",
+    );
 
     if (!result.isConfirmed) {
       return;
@@ -406,21 +398,19 @@ export default function Visas() {
 
       await fetchData();
 
-      Swal.fire({
-        icon: "success",
-        title: "تمت الإزالة",
-        text: "تمت إزالة بيانات التأشيرة بنجاح وأصبحت حالتها قيد الانتظار.",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      await swalSuccess(
+        "تمت إزالة بيانات التأشيرة بنجاح وأصبحت حالتها قيد الانتظار.",
+      );
     } catch (error) {
-      console.error("CLEAR VISA ERROR:", error.response?.data || error.message);
+      console.error(
+        "CLEAR VISA ERROR:",
+        error.response?.data || error.message,
+      );
 
-      Swal.fire({
-        icon: "error",
-        title: "حدث خطأ",
-        text: error.response?.data?.message || "تعذر إزالة بيانات التأشيرة.",
-      });
+      await swalError(
+        "حدث خطأ",
+        error.response?.data?.message || "تعذر إزالة بيانات التأشيرة.",
+      );
     } finally {
       setDeletingId(null);
     }
