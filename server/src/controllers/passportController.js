@@ -5,6 +5,8 @@ const logAudit = require("../utils/auditLogger");
 const {
   getCustomerName,
   createPassport,
+  checkDuplicatePassportNumber,
+  normalizePassportData,
 } = require("../services/passportService");
 
 // =====================================================
@@ -74,15 +76,10 @@ exports.createPassport = async (req, res) => {
 
     const passport = await createPassport({
       customerId,
-
       number,
-
       expiryDate,
-
       image,
-
       note,
-
       userId: req.user.id,
     });
 
@@ -123,7 +120,53 @@ exports.updatePassport = async (req, res) => {
       });
     }
 
+    const customer = await Customer.findById(
+      passport.customerId,
+    );
+
+    if (!customer) {
+      return res.status(404).json({
+        message: "Customer not found",
+      });
+    }
+
     const oldData = passport.toObject();
+
+    // =====================================================
+    // CHECK DUPLICATE PASSPORT NUMBER
+    // =====================================================
+
+    const passportData = normalizePassportData({
+      number:
+        req.body.number !== undefined
+          ? req.body.number
+          : passport.number,
+
+      expiryDate:
+        req.body.expiryDate !== undefined
+          ? req.body.expiryDate
+          : passport.expiryDate,
+
+      image:
+        req.body.image !== undefined
+          ? req.body.image
+          : passport.image,
+
+      note:
+        req.body.note !== undefined
+          ? req.body.note
+          : passport.note,
+    });
+
+    await checkDuplicatePassportNumber({
+      number: passportData.number,
+      tripId: customer.tripId,
+      excludePassportId: passport._id,
+    });
+
+    // =====================================================
+    // UPDATE PASSPORT
+    // =====================================================
 
     Object.keys(req.body).forEach((field) => {
       passport[field] = req.body[field];
@@ -136,10 +179,6 @@ exports.updatePassport = async (req, res) => {
     await passport.save();
 
     const newData = passport.toObject();
-
-    const customer = await Customer.findById(
-      passport.customerId,
-    );
 
     const customerName = getCustomerName(customer);
 
@@ -176,8 +215,8 @@ exports.updatePassport = async (req, res) => {
       });
     }
 
-    res.status(500).json({
-      message: error.message,
+    return res.status(error.statusCode || 500).json({
+      message: error.message || "Server error",
     });
   }
 };
@@ -207,6 +246,12 @@ exports.uploadPassportImage = async (req, res) => {
     const customer = await Customer.findById(
       passport.customerId,
     );
+
+    if (!customer) {
+      return res.status(404).json({
+        message: "Customer not found",
+      });
+    }
 
     const customerName = getCustomerName(customer);
 
@@ -282,6 +327,12 @@ exports.deletePassport = async (req, res) => {
     const customer = await Customer.findById(
       passport.customerId,
     );
+
+    if (!customer) {
+      return res.status(404).json({
+        message: "Customer not found",
+      });
+    }
 
     const customerName = getCustomerName(customer);
 

@@ -17,9 +17,9 @@ const reservationSchema = new mongoose.Schema(
     },
 
     number: {
-      type: Number,
+      type: String,
       required: true,
-      min: 1,
+      trim: true,
     },
 
     type: {

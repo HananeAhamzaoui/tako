@@ -4,6 +4,7 @@ const Trip = require("../../models/Trip");
 const Room = require("../../models/Room");
 const Visa = require("../../models/Visa");
 const Ticket = require("../../models/Ticket");
+const Passport = require("../../models/Passport");
 
 const {
   isValidObjectId,
@@ -189,6 +190,141 @@ exports.moveCustomerTrip = async (req, res) => {
     }
 
     // =================================================
+    // CHECK PASSPORT DUPLICATES IN DESTINATION TRIP
+    // =================================================
+
+    const passportIds = customersBeforeMove
+      .map((accountCustomer) =>
+        accountCustomer.passportId,
+      )
+      .filter(Boolean);
+
+    if (passportIds.length > 0) {
+      const passports = await Passport.find({
+        _id: {
+          $in: passportIds,
+        },
+      }).select(
+        "_id number customerId",
+      );
+
+      // =================================================
+      // GET NON-EMPTY PASSPORT NUMBERS
+      // =================================================
+
+      const passportNumbers = passports
+        .map((passport) => ({
+          passportId: passport._id,
+          number:
+            typeof passport.number === "string"
+              ? passport.number.trim()
+              : passport.number,
+        }))
+        .filter(
+          (passport) =>
+            passport.number !== undefined &&
+            passport.number !== null &&
+            String(passport.number).trim() !== "",
+        );
+
+      // =================================================
+      // CHECK DUPLICATES BETWEEN CUSTOMERS BEING MOVED
+      // =================================================
+
+      const movingPassportNumbers = new Set();
+
+      for (const passport of passportNumbers) {
+        const normalizedNumber =
+          String(passport.number).trim();
+
+        if (
+          movingPassportNumbers.has(
+            normalizedNumber,
+          )
+        ) {
+          return res.status(409).json({
+            message:
+              "رقم جواز السفر مستخدم بالفعل في هذه الرحلة.",
+          });
+        }
+
+        movingPassportNumbers.add(
+          normalizedNumber,
+        );
+      }
+
+      // =================================================
+      // CHECK PASSPORTS ALREADY IN DESTINATION TRIP
+      // =================================================
+
+      const existingCustomersInDestination =
+        await Customer.find({
+          tripId: newTrip._id,
+
+          passportId: {
+            $nin: passportIds,
+            $ne: null,
+          },
+        }).select(
+          "_id passportId",
+        );
+
+      const existingPassportIds =
+        existingCustomersInDestination
+          .map(
+            (destinationCustomer) =>
+              destinationCustomer.passportId,
+          )
+          .filter(Boolean);
+
+      if (existingPassportIds.length > 0) {
+        const existingPassports =
+          await Passport.find({
+            _id: {
+              $in: existingPassportIds,
+            },
+          }).select(
+            "_id number",
+          );
+
+        const existingNumbers =
+          new Set(
+            existingPassports
+              .map((passport) =>
+                typeof passport.number === "string"
+                  ? passport.number.trim()
+                  : passport.number,
+              )
+              .filter(
+                (number) =>
+                  number !== undefined &&
+                  number !== null &&
+                  String(number).trim() !== "",
+              )
+              .map((number) =>
+                String(number).trim(),
+              ),
+          );
+
+        for (const passport of passportNumbers) {
+          const normalizedNumber =
+            String(passport.number).trim();
+
+          if (
+            existingNumbers.has(
+              normalizedNumber,
+            )
+          ) {
+            return res.status(409).json({
+              message:
+                "رقم جواز السفر مستخدم بالفعل في هذه الرحلة.",
+            });
+          }
+        }
+      }
+    }
+
+    // =================================================
     // SAVE OLD TRIP
     // =================================================
 
@@ -353,12 +489,12 @@ exports.moveCustomerTrip = async (req, res) => {
       error,
     );
 
-    return res.status(500).json({
+    return res.status(
+      error.statusCode || 500,
+    ).json({
       message:
+        error.message ||
         "Failed to move customer",
-
-      error:
-        error.message,
     });
   }
 };

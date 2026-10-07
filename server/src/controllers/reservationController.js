@@ -11,11 +11,6 @@ const logAudit = require("../utils/auditLogger");
 // =====================================================
 // CUSTOMER CONTROLLER
 // =====================================================
-//
-// We reuse the customer controller's trip query instead
-// of duplicating Customer.find({ tripId }) here.
-//
-// =====================================================
 
 const customerController = require("./customerController");
 
@@ -165,7 +160,9 @@ exports.getReservationsByTrip = async (req, res) => {
     // GET RESERVATION IDS
     // -------------------------------------------------
 
-    const reservationIds = reservations.map((reservation) => reservation._id);
+    const reservationIds = reservations.map(
+      (reservation) => reservation._id,
+    );
 
     // -------------------------------------------------
     // GET CUSTOMERS ASSIGNED TO RESERVATIONS
@@ -174,14 +171,14 @@ exports.getReservationsByTrip = async (req, res) => {
     const customers =
       reservationIds.length > 0
         ? await Customer.find({
-            reservationId: {
-              $in: reservationIds,
-            },
-          })
-            .select(
-              "_id accountId programId programPrice agreedPrice arFirstName arLastName frFirstName frLastName note confirmed tripId roomId reservationId visaRequired ticketRequired passportId visaId ticketId createdBy",
-            )
-            .lean()
+          reservationId: {
+            $in: reservationIds,
+          },
+        })
+          .select(
+            "_id accountId programId programPrice agreedPrice arFirstName arLastName frFirstName frLastName note confirmed tripId roomId reservationId visaRequired ticketRequired passportId visaId ticketId createdBy",
+          )
+          .lean()
         : [];
 
     // -------------------------------------------------
@@ -235,7 +232,10 @@ exports.getReservationsByTrip = async (req, res) => {
 
         occupancy,
 
-        remaining: Math.max(reservation.capacity - occupancy, 0),
+        remaining: Math.max(
+          reservation.capacity - occupancy,
+          0,
+        ),
       };
     });
 
@@ -252,22 +252,6 @@ exports.getReservationsByTrip = async (req, res) => {
 // =====================================================
 // GET ALL CUSTOMERS OF A TRIP
 // =====================================================
-//
-// IMPORTANT:
-//
-// The actual customer query lives in customerController.
-//
-// This endpoint simply delegates to it.
-//
-// No hotel query.
-// No room query.
-// No reservation query.
-//
-// It returns every customer where:
-//
-// customer.tripId === selected tripId
-//
-// =====================================================
 
 exports.getCustomersForTrip = async (req, res) => {
   return customerController.getCustomersForTrip(req, res);
@@ -279,7 +263,14 @@ exports.getCustomersForTrip = async (req, res) => {
 
 exports.createReservation = async (req, res) => {
   try {
-    const { tripId, hotelId, number, type, capacity, note } = req.body;
+    const {
+      tripId,
+      hotelId,
+      number,
+      type,
+      capacity,
+      note,
+    } = req.body;
 
     // -------------------------------------------------
     // VALIDATE TRIP
@@ -321,7 +312,10 @@ exports.createReservation = async (req, res) => {
     // CHECK HOTEL ATTACHED TO TRIP
     // -------------------------------------------------
 
-    const hotelAttached = await isHotelAttachedToTrip(tripId, hotelId);
+    const hotelAttached = await isHotelAttachedToTrip(
+      tripId,
+      hotelId,
+    );
 
     if (!hotelAttached) {
       return res.status(400).json({
@@ -333,9 +327,9 @@ exports.createReservation = async (req, res) => {
     // VALIDATE ROOM NUMBER
     // -------------------------------------------------
 
-    const parsedNumber = Number(number);
+    const parsedNumber = String(number || "").trim();
 
-    if (!Number.isInteger(parsedNumber) || parsedNumber < 1) {
+    if (!parsedNumber) {
       return res.status(400).json({
         message: "رقم الغرفة غير صالح",
       });
@@ -381,7 +375,8 @@ exports.createReservation = async (req, res) => {
 
     if (existingReservation) {
       return res.status(409).json({
-        message: "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
+        message:
+          "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
       });
     }
 
@@ -401,8 +396,7 @@ exports.createReservation = async (req, res) => {
     // -------------------------------------------------
     // AUDIT
     // -------------------------------------------------
-console.log("AUTH USER:", req.user);
-console.log("AUTH USER ID:", req.user?._id);
+
     await logAudit({
       userId: req.user.id,
 
@@ -423,7 +417,9 @@ console.log("AUTH USER ID:", req.user?._id);
     // RESPONSE
     // -------------------------------------------------
 
-    const populatedReservation = await Reservation.findById(reservation._id)
+    const populatedReservation = await Reservation.findById(
+      reservation._id,
+    )
       .populate("tripId")
       .populate("hotelId")
       .lean();
@@ -434,7 +430,8 @@ console.log("AUTH USER ID:", req.user?._id);
 
     if (error.code === 11000) {
       return res.status(409).json({
-        message: "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
+        message:
+          "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
       });
     }
 
@@ -452,7 +449,14 @@ exports.updateReservation = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const { tripId, hotelId, number, type, capacity, note } = req.body;
+    const {
+      tripId,
+      hotelId,
+      number,
+      type,
+      capacity,
+      note,
+    } = req.body;
 
     // -------------------------------------------------
     // VALIDATE RESERVATION ID
@@ -518,7 +522,10 @@ exports.updateReservation = async (req, res) => {
     // CHECK HOTEL ATTACHED TO TRIP
     // -------------------------------------------------
 
-    const hotelAttached = await isHotelAttachedToTrip(tripId, hotelId);
+    const hotelAttached = await isHotelAttachedToTrip(
+      tripId,
+      hotelId,
+    );
 
     if (!hotelAttached) {
       return res.status(400).json({
@@ -530,9 +537,9 @@ exports.updateReservation = async (req, res) => {
     // VALIDATE NUMBER
     // -------------------------------------------------
 
-    const parsedNumber = Number(number);
+    const parsedNumber = String(number || "").trim();
 
-    if (!Number.isInteger(parsedNumber) || parsedNumber < 1) {
+    if (!parsedNumber) {
       return res.status(400).json({
         message: "رقم الغرفة غير صالح",
       });
@@ -567,20 +574,6 @@ exports.updateReservation = async (req, res) => {
     }
 
     // -------------------------------------------------
-    // CHECK CURRENT CUSTOMERS
-    // -------------------------------------------------
-
-    const customerCount = await Customer.countDocuments({
-      reservationId: reservation._id,
-    });
-
-    if (parsedCapacity < customerCount) {
-      return res.status(400).json({
-        message: `لا يمكن جعل سعة الغرفة ${parsedCapacity} لأن بها ${customerCount} مسافرين`,
-      });
-    }
-
-    // -------------------------------------------------
     // CHECK DUPLICATE
     // -------------------------------------------------
 
@@ -598,7 +591,8 @@ exports.updateReservation = async (req, res) => {
 
     if (duplicate) {
       return res.status(409).json({
-        message: "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
+        message:
+          "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
       });
     }
 
@@ -644,7 +638,9 @@ exports.updateReservation = async (req, res) => {
     // RESPONSE
     // -------------------------------------------------
 
-    const populatedReservation = await Reservation.findById(reservation._id)
+    const populatedReservation = await Reservation.findById(
+      reservation._id,
+    )
       .populate("tripId")
       .populate("hotelId")
       .lean();
@@ -655,7 +651,8 @@ exports.updateReservation = async (req, res) => {
 
     if (error.code === 11000) {
       return res.status(409).json({
-        message: "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
+        message:
+          "رقم الغرفة هذا مستخدم بالفعل في هذا الفندق ضمن هذه الرحلة",
       });
     }
 
@@ -707,7 +704,7 @@ exports.deleteReservation = async (req, res) => {
 
     if (customerCount > 0) {
       return res.status(400).json({
-        message: "لا يمكن حذف هذا الحجز لأنه يحتوي على مسافرين",
+        message: "لا يمكن حذف هذا الحجز لأنه يحتوي على معتمرين",
       });
     }
 
@@ -774,7 +771,7 @@ exports.assignCustomerToReservation = async (req, res) => {
 
     if (!isValidObjectId(customerId)) {
       return res.status(400).json({
-        message: "معرف المسافر غير صالح",
+        message: "معرف المعتمر غير صالح",
       });
     }
 
@@ -799,7 +796,7 @@ exports.assignCustomerToReservation = async (req, res) => {
 
     if (!customer) {
       return res.status(404).json({
-        message: "المسافر غير موجود",
+        message: "المعتمر غير موجود",
       });
     }
 
@@ -807,9 +804,12 @@ exports.assignCustomerToReservation = async (req, res) => {
     // SAME TRIP
     // -------------------------------------------------
 
-    if (customer.tripId?.toString() !== reservation.tripId.toString()) {
+    if (
+      customer.tripId?.toString() !==
+      reservation.tripId.toString()
+    ) {
       return res.status(400).json({
-        message: "هذا المسافر لا ينتمي إلى نفس الرحلة",
+        message: "هذا المعتمر لا ينتمي إلى نفس الرحلة",
       });
     }
 
@@ -819,10 +819,11 @@ exports.assignCustomerToReservation = async (req, res) => {
 
     if (
       customer.reservationId &&
-      customer.reservationId.toString() === reservation._id.toString()
+      customer.reservationId.toString() ===
+      reservation._id.toString()
     ) {
       return res.status(400).json({
-        message: "هذا المسافر موجود بالفعل في هذا الحجز",
+        message: "هذا المعتمر موجود بالفعل في هذا الحجز",
       });
     }
 
@@ -838,15 +839,15 @@ exports.assignCustomerToReservation = async (req, res) => {
         .lean();
 
       return res.status(409).json({
-        message: "هذا المسافر موجود بالفعل في حجز آخر",
+        message: "هذا المعتمر موجود بالفعل في حجز آخر",
 
         currentReservation: currentReservation
           ? {
-              _id: currentReservation._id,
-              number: currentReservation.number,
-              type: currentReservation.type,
-              hotel: currentReservation.hotelId,
-            }
+            _id: currentReservation._id,
+            number: currentReservation.number,
+            type: currentReservation.type,
+            hotel: currentReservation.hotelId,
+          }
           : null,
       });
     }
@@ -859,6 +860,10 @@ exports.assignCustomerToReservation = async (req, res) => {
     // AUDIT
     // -------------------------------------------------
 
+    const customerName =
+      `${customer.arFirstName || ""} ${customer.arLastName || ""
+        }`.trim();
+
     await logAudit({
       userId: req.user.id,
 
@@ -868,9 +873,8 @@ exports.assignCustomerToReservation = async (req, res) => {
 
       entityId: customer._id,
 
-      description: `تم إضافة المسافر إلى الحجز رقم ${
-        reservation.number
-      } في فندق ${reservation.hotelId?.name || ""}`,
+      description: `تم إضافة المعتمر ${customerName} إلى الحجز رقم ${reservation.number
+        } في فندق ${reservation.hotelId?.name || ""}`,
 
       oldData: {
         reservationId: null,
@@ -892,7 +896,7 @@ exports.assignCustomerToReservation = async (req, res) => {
       .lean();
 
     return res.json({
-      message: "تمت إضافة المسافر إلى الحجز بنجاح",
+      message: "تمت إضافة المعتمر إلى الحجز بنجاح",
 
       customer: updatedCustomer,
     });
@@ -925,7 +929,7 @@ exports.removeCustomerFromReservation = async (req, res) => {
 
     if (!isValidObjectId(customerId)) {
       return res.status(400).json({
-        message: "معرف المسافر غير صالح",
+        message: "معرف المعتمر غير صالح",
       });
     }
 
@@ -950,7 +954,7 @@ exports.removeCustomerFromReservation = async (req, res) => {
 
     if (!customer) {
       return res.status(404).json({
-        message: "المسافر غير موجود",
+        message: "المعتمر غير موجود",
       });
     }
 
@@ -960,23 +964,16 @@ exports.removeCustomerFromReservation = async (req, res) => {
 
     if (
       !customer.reservationId ||
-      customer.reservationId.toString() !== reservation._id.toString()
+      customer.reservationId.toString() !==
+      reservation._id.toString()
     ) {
       return res.status(400).json({
-        message: "هذا المسافر غير موجود في هذا الحجز",
+        message: "هذا المعتمر غير موجود في هذا الحجز",
       });
     }
 
     // -------------------------------------------------
     // REMOVE
-    // -------------------------------------------------
-    //
-    // IMPORTANT:
-    //
-    // Only reservationId is removed.
-    //
-    // roomId stays unchanged.
-    //
     // -------------------------------------------------
 
     const oldReservationId = customer.reservationId;
@@ -989,6 +986,10 @@ exports.removeCustomerFromReservation = async (req, res) => {
     // AUDIT
     // -------------------------------------------------
 
+    const customerName =
+      `${customer.arFirstName || ""} ${customer.arLastName || ""
+        }`.trim();
+
     await logAudit({
       userId: req.user.id,
 
@@ -998,9 +999,8 @@ exports.removeCustomerFromReservation = async (req, res) => {
 
       entityId: customer._id,
 
-      description: `تم إزالة المسافر من الحجز رقم ${reservation.number} في فندق ${
-        reservation.hotelId?.name || ""
-      }`,
+      description: `تم إزالة المعتمر ${customerName} من الحجز رقم ${reservation.number
+        } في فندق ${reservation.hotelId?.name || ""}`,
 
       oldData: {
         reservationId: oldReservationId,
@@ -1016,7 +1016,7 @@ exports.removeCustomerFromReservation = async (req, res) => {
     // -------------------------------------------------
 
     res.json({
-      message: "تمت إزالة المسافر من الحجز بنجاح",
+      message: "تمت إزالة المعتمر من الحجز بنجاح",
     });
   } catch (error) {
     console.error("REMOVE CUSTOMER ERROR:", error);

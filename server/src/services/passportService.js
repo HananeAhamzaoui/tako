@@ -63,6 +63,72 @@ const normalizePassportData = (data = {}) => {
 };
 
 // =====================================================
+// CHECK DUPLICATE PASSPORT NUMBER IN SAME TRIP
+// =====================================================
+
+const checkDuplicatePassportNumber = async ({
+  number,
+  tripId,
+  excludePassportId = null,
+}) => {
+  // Empty passport numbers are allowed.
+  if (!number) {
+    return;
+  }
+
+  if (!tripId) {
+    return;
+  }
+
+  // Find customers belonging to this trip.
+  const customers = await Customer.find({
+    tripId,
+  })
+    .select("_id")
+    .lean();
+
+  if (!customers.length) {
+    return;
+  }
+
+  const customerIds = customers.map(
+    (customer) => customer._id,
+  );
+
+  // Look for a passport with the same number
+  // belonging to one of the customers in this trip.
+  const query = {
+    number,
+    customerId: {
+      $in: customerIds,
+    },
+  };
+
+  // When updating an existing passport, don't compare
+  // it against itself.
+  if (excludePassportId) {
+    query._id = {
+      $ne: excludePassportId,
+    };
+  }
+
+  const existingPassport =
+    await Passport.findOne(query)
+      .select("_id customerId number")
+      .lean();
+
+  if (existingPassport) {
+    const error = new Error(
+      "رقم جواز السفر موجود بالفعل في هذه الرحلة.",
+    );
+
+    error.statusCode = 409;
+
+    throw error;
+  }
+};
+
+// =====================================================
 // CREATE PASSPORT
 // =====================================================
 
@@ -80,8 +146,12 @@ const createPassport = async ({
   // ===================================================
 
   if (!userId) {
-    const error = new Error("Authenticated user not found");
+    const error = new Error(
+      "Authenticated user not found",
+    );
+
     error.statusCode = 401;
+
     throw error;
   }
 
@@ -93,11 +163,16 @@ const createPassport = async ({
     throw new Error("Customer ID is required");
   }
 
-  const customer = await Customer.findById(customerId);
+  const customer =
+    await Customer.findById(customerId);
 
   if (!customer) {
-    const error = new Error("Customer not found");
+    const error = new Error(
+      "Customer not found",
+    );
+
     error.statusCode = 404;
+
     throw error;
   }
 
@@ -105,11 +180,22 @@ const createPassport = async ({
   // NORMALIZE
   // ===================================================
 
-  const passportData = normalizePassportData({
-    number,
-    expiryDate,
-    image,
-    note,
+  const passportData =
+    normalizePassportData({
+      number,
+      expiryDate,
+      image,
+      note,
+    });
+
+  // ===================================================
+  // CHECK DUPLICATE
+  // ===================================================
+
+  await checkDuplicatePassportNumber({
+    number: passportData.number,
+
+    tripId: customer.tripId,
   });
 
   // ===================================================
@@ -124,25 +210,28 @@ const createPassport = async ({
   // CREATE PASSPORT
   // ===================================================
 
-  const passport = await Passport.create({
-    customerId: customer._id,
+  const passport =
+    await Passport.create({
+      customerId: customer._id,
 
-    number: passportData.number,
+      number: passportData.number,
 
-    expiryDate: passportData.expiryDate,
+      expiryDate:
+        passportData.expiryDate,
 
-    image: passportData.image,
+      image: passportData.image,
 
-    note: passportData.note,
+      note: passportData.note,
 
-    status,
-  });
+      status,
+    });
 
   // ===================================================
   // LINK PASSPORT TO CUSTOMER
   // ===================================================
 
-  customer.passportId = passport._id;
+  customer.passportId =
+    passport._id;
 
   await customer.save();
 
@@ -161,13 +250,16 @@ const createPassport = async ({
 
     description:
       auditDescription ||
-      `تم إنشاء بيانات جواز سفر للعميل ${getCustomerName(
-        customer,
-      )}.`,
+      `تم إنشاء بيانات جواز سفر للعميل ${
+  getCustomerName(
+    customer,
+  )
+}.`,
 
     oldData: null,
 
-    newData: passport.toObject(),
+    newData:
+      passport.toObject(),
   });
 
   // ===================================================
@@ -214,7 +306,10 @@ const createManyEmptyPassports = async ({
   userId,
   auditDescription,
 }) => {
-  if (!Array.isArray(customers) || customers.length === 0) {
+  if (
+    !Array.isArray(customers) ||
+    customers.length === 0
+  ) {
     return [];
   }
 
@@ -226,17 +321,21 @@ const createManyEmptyPassports = async ({
         ? auditDescription(customer)
         : auditDescription;
 
-    const passport = await createEmptyPassport({
-      customerId: customer._id,
+    const passport =
+      await createEmptyPassport({
+        customerId:
+          customer._id,
 
-      userId,
+        userId,
 
-      auditDescription:
-        description ||
-        `تم إنشاء جواز سفر فارغ للعميل المحجوز ${getCustomerName(
-          customer,
-        )}. حالة الجواز: قيد الانتظار.`,
-    });
+        auditDescription:
+          description ||
+          `تم إنشاء جواز سفر فارغ للعميل المحجوز ${
+  getCustomerName(
+    customer,
+  )
+}. حالة الجواز: قيد الانتظار.`,
+      });
 
     passports.push(passport);
   }
@@ -250,8 +349,14 @@ const createManyEmptyPassports = async ({
 
 module.exports = {
   getCustomerName,
+
   normalizePassportData,
+
+  checkDuplicatePassportNumber,
+
   createPassport,
+
   createEmptyPassport,
+
   createManyEmptyPassports,
 };
