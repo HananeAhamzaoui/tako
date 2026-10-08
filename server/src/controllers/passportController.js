@@ -1,6 +1,5 @@
 const Passport = require("../models/Passport");
 const Customer = require("../models/Customer");
-const logAudit = require("../utils/auditLogger");
 
 const {
   getCustomerName,
@@ -83,6 +82,13 @@ exports.createPassport = async (req, res) => {
       userId: req.user.id,
     });
 
+    // -------------------------------------------------
+    // NO AUDIT HERE
+    //
+    // Document audits are handled exclusively by
+    // documentController.
+    // -------------------------------------------------
+
     return res.status(201).json(passport);
   } catch (error) {
     console.error("CREATE PASSPORT ERROR:", error);
@@ -90,12 +96,11 @@ exports.createPassport = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
-
         errors: Object.fromEntries(
           Object.entries(error.errors).map(([field, value]) => [
             field,
             value.message,
-          ]),
+          ])
         ),
       });
     }
@@ -121,7 +126,7 @@ exports.updatePassport = async (req, res) => {
     }
 
     const customer = await Customer.findById(
-      passport.customerId,
+      passport.customerId
     );
 
     if (!customer) {
@@ -129,8 +134,6 @@ exports.updatePassport = async (req, res) => {
         message: "Customer not found",
       });
     }
-
-    const oldData = passport.toObject();
 
     // =====================================================
     // CHECK DUPLICATE PASSPORT NUMBER
@@ -178,25 +181,12 @@ exports.updatePassport = async (req, res) => {
 
     await passport.save();
 
-    const newData = passport.toObject();
-
-    const customerName = getCustomerName(customer);
-
-    await logAudit({
-      action: "UPDATE",
-
-      entity: "Passport",
-
-      entityId: passport._id,
-
-      userId: req.user.id,
-
-      description: `تم تحديث جواز سفر المعتمر ${customerName}.`,
-
-      oldData,
-
-      newData,
-    });
+    // -------------------------------------------------
+    // NO AUDIT HERE
+    //
+    // Document audits are handled exclusively by
+    // documentController.
+    // -------------------------------------------------
 
     res.json(passport);
   } catch (error) {
@@ -205,12 +195,11 @@ exports.updatePassport = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
-
         errors: Object.fromEntries(
           Object.entries(error.errors).map(([field, value]) => [
             field,
             value.message,
-          ]),
+          ])
         ),
       });
     }
@@ -223,6 +212,11 @@ exports.updatePassport = async (req, res) => {
 
 // =====================================================
 // UPLOAD PASSPORT IMAGE
+// =====================================================
+//
+// Kept for compatibility.
+// No audit here.
+// Document controller owns document audits.
 // =====================================================
 
 exports.uploadPassportImage = async (req, res) => {
@@ -243,20 +237,6 @@ exports.uploadPassportImage = async (req, res) => {
       });
     }
 
-    const customer = await Customer.findById(
-      passport.customerId,
-    );
-
-    if (!customer) {
-      return res.status(404).json({
-        message: "Customer not found",
-      });
-    }
-
-    const customerName = getCustomerName(customer);
-
-    const oldImage = passport.image || "";
-
     const imagePath = `/uploads/${req.file.path
       .split("uploads")
       .pop()
@@ -264,42 +244,19 @@ exports.uploadPassportImage = async (req, res) => {
       .replace(/^\/+/, "")}`;
 
     passport.image = imagePath;
-
     passport.status = "approved";
 
     await passport.save();
 
-    await logAudit({
-      action: "UPLOAD",
-
-      entity: "Passport",
-
-      entityId: passport._id,
-
-      userId: req.user.id,
-
-      description: `تم إضافة صورة جواز سفر المعتمر ${customerName}.`,
-
-      oldData: {
-        image: oldImage,
-      },
-
-      newData: {
-        image: imagePath,
-      },
-    });
-
     res.json({
       message: "Passport image uploaded successfully",
-
       passport,
-
       image: imagePath,
     });
   } catch (error) {
     console.error(
       "UPLOAD PASSPORT IMAGE ERROR:",
-      error,
+      error
     );
 
     res.status(500).json({
@@ -315,7 +272,7 @@ exports.uploadPassportImage = async (req, res) => {
 exports.deletePassport = async (req, res) => {
   try {
     const passport = await Passport.findById(
-      req.params.id,
+      req.params.id
     );
 
     if (!passport) {
@@ -325,7 +282,7 @@ exports.deletePassport = async (req, res) => {
     }
 
     const customer = await Customer.findById(
-      passport.customerId,
+      passport.customerId
     );
 
     if (!customer) {
@@ -334,27 +291,12 @@ exports.deletePassport = async (req, res) => {
       });
     }
 
-    const customerName = getCustomerName(customer);
-
-    const oldData = passport.toObject();
-
     await Passport.findByIdAndDelete(passport._id);
 
-    await logAudit({
-      action: "DELETE",
-
-      entity: "Passport",
-
-      entityId: passport._id,
-
-      userId: req.user.id,
-
-      description: `تم حذف جواز سفر المعتمر ${customerName}.`,
-
-      oldData,
-
-      newData: null,
-    });
+    // -------------------------------------------------
+    // NO AUDIT
+    // Actual DB document deletion is not audited.
+    // -------------------------------------------------
 
     res.json({
       message: "Passport deleted",

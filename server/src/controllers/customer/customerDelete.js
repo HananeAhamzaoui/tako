@@ -31,7 +31,9 @@ exports.deleteCustomer = async (req, res) => {
       });
     }
 
-    const customer = await Customer.findById(req.params.id);
+    const customer = await Customer.findById(
+      req.params.id,
+    );
 
     if (!customer) {
       return res.status(404).json({
@@ -50,14 +52,16 @@ exports.deleteCustomer = async (req, res) => {
     let accountResponsibleCustomerName = null;
 
     if (accountId) {
-      const account = await Account.findById(accountId).populate(
-        "responsibleCustomerId",
-      );
+      const account =
+        await Account.findById(accountId).populate(
+          "responsibleCustomerId",
+        );
 
       if (account?.responsibleCustomerId) {
-        accountResponsibleCustomerName = getCustomerName(
-          account.responsibleCustomerId,
-        );
+        accountResponsibleCustomerName =
+          getCustomerName(
+            account.responsibleCustomerId,
+          );
       }
     }
 
@@ -65,17 +69,20 @@ exports.deleteCustomer = async (req, res) => {
     // GET DOCUMENTS BEFORE DELETE
     // =====================================================
 
-    const passportDocs = await Passport.find({
-      customerId: customer._id,
-    });
+    const passportDocs =
+      await Passport.find({
+        customerId: customer._id,
+      });
 
-    const visaDocs = await Visa.find({
-      customerId: customer._id,
-    });
+    const visaDocs =
+      await Visa.find({
+        customerId: customer._id,
+      });
 
-    const ticketDocs = await Ticket.find({
-      customerId: customer._id,
-    });
+    const ticketDocs =
+      await Ticket.find({
+        customerId: customer._id,
+      });
 
     // =====================================================
     // DELETE DOCUMENTS
@@ -97,7 +104,9 @@ exports.deleteCustomer = async (req, res) => {
     // DELETE CUSTOMER
     // =====================================================
 
-    await Customer.findByIdAndDelete(customer._id);
+    await Customer.findByIdAndDelete(
+      customer._id,
+    );
 
     // =====================================================
     // ACCOUNT CLEANUP
@@ -106,23 +115,26 @@ exports.deleteCustomer = async (req, res) => {
     let deletedAccount = null;
 
     if (accountId) {
-      const remaining = await Customer.countDocuments({
-        accountId,
-      });
+      const remaining =
+        await Customer.countDocuments({
+          accountId,
+        });
 
       // =====================================================
       // DELETE EMPTY ACCOUNT
       // =====================================================
 
       if (remaining === 0) {
-        const paymentCount = await Payment.countDocuments({
-          accountId,
-        });
+        const paymentCount =
+          await Payment.countDocuments({
+            accountId,
+          });
 
         if (paymentCount === 0) {
-          deletedAccount = await Account.findByIdAndDelete(
-            accountId,
-          );
+          deletedAccount =
+            await Account.findByIdAndDelete(
+              accountId,
+            );
         }
       }
 
@@ -131,18 +143,23 @@ exports.deleteCustomer = async (req, res) => {
       // =====================================================
 
       else {
-        const account = await Account.findById(accountId);
+        const account =
+          await Account.findById(
+            accountId,
+          );
 
         if (
           account &&
-          String(account.responsibleCustomerId) ===
-          String(customer._id)
+          String(
+            account.responsibleCustomerId,
+          ) === String(customer._id)
         ) {
-          const newResponsibleCustomer = await Customer.findOne({
-            accountId,
-          }).sort({
-            createdAt: 1,
-          });
+          const newResponsibleCustomer =
+            await Customer.findOne({
+              accountId,
+            }).sort({
+              createdAt: 1,
+            });
 
           const oldResponsibleCustomerId =
             account.responsibleCustomerId;
@@ -172,20 +189,25 @@ exports.deleteCustomer = async (req, res) => {
 
             newResponsibleCustomerName:
               newResponsibleCustomer
-                ? getCustomerName(newResponsibleCustomer)
+                ? getCustomerName(
+                  newResponsibleCustomer,
+                )
                 : null,
 
             userId: req.user.id,
 
-            description: newResponsibleCustomer
-              ? `تم حذف المعتمر المسؤول ${customerName} من الحساب، وتم تعيين المعتمر ${getCustomerName(
-                newResponsibleCustomer,
-              )} كمسؤول جديد عن الحساب.`
-              : `تم حذف المعتمر المسؤول ${customerName} من الحساب، ولم يعد للحساب عميل مسؤول.`,
+            description:
+              newResponsibleCustomer
+                ? `تم حذف المعتمر المسؤول ${customerName} من الحساب، وتم تعيين المعتمر ${getCustomerName(
+                  newResponsibleCustomer,
+                )} كمسؤول جديد عن الحساب.`
+                : `تم حذف المعتمر المسؤول ${customerName} من الحساب، ولم يعد للحساب عميل مسؤول.`,
           });
         }
 
-        await recalculateAccountPrices(accountId);
+        await recalculateAccountPrices(
+          accountId,
+        );
       }
     }
 
@@ -199,7 +221,8 @@ exports.deleteCustomer = async (req, res) => {
 
         userId: req.user.id,
 
-        description: `تم حذف بيانات جواز سفر المعتمر ${customerName}.`,
+        description:
+          `تم حذف بيانات جواز سفر المعتمر ${customerName}.`,
       });
     }
 
@@ -213,7 +236,8 @@ exports.deleteCustomer = async (req, res) => {
 
         userId: req.user.id,
 
-        description: `تم حذف طلب تأشيرة المعتمر ${customerName}.`,
+        description:
+          `تم حذف طلب تأشيرة المعتمر ${customerName}.`,
       });
     }
 
@@ -227,7 +251,8 @@ exports.deleteCustomer = async (req, res) => {
 
         userId: req.user.id,
 
-        description: `تم حذف طلب تذكرة المعتمر ${customerName}.`,
+        description:
+          `تم حذف طلب تذكرة المعتمر ${customerName}.`,
       });
     }
 
@@ -257,9 +282,10 @@ exports.deleteCustomer = async (req, res) => {
 
         userId: req.user.id,
 
-        description: accountResponsibleCustomerName
-          ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
-          : `تم حذف الحساب لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`,
+        description:
+          accountResponsibleCustomerName
+            ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
+            : `تم حذف الحساب لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`,
       });
     }
 
@@ -267,13 +293,16 @@ exports.deleteCustomer = async (req, res) => {
     // RESPONSE
     // =====================================================
 
-    res.json({
+    return res.json({
       message: "Customer deleted",
     });
   } catch (error) {
-    console.error("DELETE CUSTOMER ERROR:", error);
+    console.error(
+      "DELETE CUSTOMER ERROR:",
+      error,
+    );
 
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message,
     });
   }
@@ -283,11 +312,15 @@ exports.deleteCustomer = async (req, res) => {
 // DELETE MANY CUSTOMERS
 // =====================================================
 
-exports.deleteCustomersMany = async (req, res) => {
+exports.deleteCustomersMany = async (
+  req,
+  res,
+) => {
   try {
     if (!req.user || !req.user.id) {
       return res.status(401).json({
-        message: "Authenticated user not found",
+        message:
+          "Authenticated user not found",
       });
     }
 
@@ -297,13 +330,20 @@ exports.deleteCustomersMany = async (req, res) => {
     // VALIDATION
     // =====================================================
 
-    if (!Array.isArray(customerIds) || customerIds.length === 0) {
+    if (
+      !Array.isArray(customerIds) ||
+      customerIds.length === 0
+    ) {
       return res.status(400).json({
-        message: "يجب اختيار عميل واحد على الأقل للحذف.",
+        message:
+          "يجب اختيار عميل واحد على الأقل للحذف.",
       });
     }
 
-    // Remove duplicates
+    // =====================================================
+    // REMOVE DUPLICATES
+    // =====================================================
+
     const uniqueCustomerIds = [
       ...new Set(
         customerIds
@@ -314,7 +354,8 @@ exports.deleteCustomersMany = async (req, res) => {
 
     if (uniqueCustomerIds.length === 0) {
       return res.status(400).json({
-        message: "لم يتم اختيار أي عميل صالح للحذف.",
+        message:
+          "لم يتم اختيار أي عميل صالح للحذف.",
       });
     }
 
@@ -322,18 +363,133 @@ exports.deleteCustomersMany = async (req, res) => {
     // LOAD CUSTOMERS
     // =====================================================
 
-    const customers = await Customer.find({
-      _id: { $in: uniqueCustomerIds },
-    });
+    const customers =
+      await Customer.find({
+        _id: {
+          $in: uniqueCustomerIds,
+        },
+      }).populate({
+        path: "tripId",
+        select: "_id name",
+      });
 
     if (customers.length === 0) {
       return res.status(404).json({
-        message: "لم يتم العثور على العملاء المحددين.",
+        message:
+          "لم يتم العثور على العملاء المحددين.",
       });
     }
 
     // =====================================================
+    // GET TRIP
+    // =====================================================
+
+    const firstTrip =
+      customers[0]?.tripId || null;
+
+    const tripName =
+      firstTrip?.name ||
+      "غير محددة";
+
+    const tripId =
+      firstTrip?._id || null;
+
+    // =====================================================
+    // PREPARE OLD DATA
+    // =====================================================
+    //
+    // IMPORTANT:
+    // We prepare this BEFORE deleting anything.
+    //
+    // The audit will contain the full Arabic names
+    // of every deleted customer.
+    //
+    // =====================================================
+
+    const deletedCustomersOldData =
+      customers.map((customer) => ({
+        _id: customer._id,
+
+        name: getCustomerName(
+          customer,
+        ),
+
+        arFirstName:
+          customer.arFirstName || "",
+
+        arLastName:
+          customer.arLastName || "",
+
+        frFirstName:
+          customer.frFirstName || "",
+
+        frLastName:
+          customer.frLastName || "",
+
+        tripId:
+          customer.tripId?._id ||
+          customer.tripId ||
+          null,
+
+        accountId:
+          customer.accountId || null,
+
+        sourceId:
+          customer.sourceId || null,
+
+        programId:
+          customer.programId || null,
+
+        roomId:
+          customer.roomId || null,
+
+        visaRequired:
+          customer.visaRequired,
+
+        ticketRequired:
+          customer.ticketRequired,
+
+        needsHousing:
+          customer.needsHousing,
+
+        confirmed:
+          customer.confirmed,
+
+        note:
+          Array.isArray(customer.note)
+            ? [...customer.note]
+            : customer.note || [],
+
+        programPrice:
+          customer.programPrice,
+
+        agreedPrice:
+          customer.agreedPrice,
+
+        createdAt:
+          customer.createdAt,
+
+        updatedAt:
+          customer.updatedAt,
+      }));
+
+    // =====================================================
     // PROCESS EACH CUSTOMER
+    // =====================================================
+    //
+    // IMPORTANT:
+    // NO AUDIT IS CREATED HERE.
+    //
+    // No:
+    // - passport audit
+    // - visa audit
+    // - ticket audit
+    // - account audit
+    // - responsible customer audit
+    // - individual customer audit
+    //
+    // Only ONE audit is created after all deletions.
+    //
     // =====================================================
 
     let deletedCustomersCount = 0;
@@ -343,55 +499,28 @@ exports.deleteCustomersMany = async (req, res) => {
     const deletedAccountIds = [];
 
     for (const customer of customers) {
-      const accountId = customer.accountId;
-
-      const customerName = getCustomerName(customer);
-
-      // =====================================================
-      // GET ACCOUNT RESPONSIBLE CUSTOMER BEFORE DELETE
-      // =====================================================
-
-      let accountResponsibleCustomerName = null;
-
-      if (accountId) {
-        const account = await Account.findById(accountId).populate(
-          "responsibleCustomerId",
-        );
-
-        if (account?.responsibleCustomerId) {
-          accountResponsibleCustomerName = getCustomerName(
-            account.responsibleCustomerId,
-          );
-        }
-      }
+      const accountId =
+        customer.accountId;
 
       // =====================================================
-      // GET DOCUMENTS BEFORE DELETE
-      // =====================================================
-
-      const passportDocs = await Passport.find({
-        customerId: customer._id,
-      });
-
-      const visaDocs = await Visa.find({
-        customerId: customer._id,
-      });
-
-      const ticketDocs = await Ticket.find({
-        customerId: customer._id,
-      });
-
-      // =====================================================
-      // DELETE DOCUMENTS
+      // DELETE PASSPORTS
       // =====================================================
 
       await Passport.deleteMany({
         customerId: customer._id,
       });
 
+      // =====================================================
+      // DELETE VISAS
+      // =====================================================
+
       await Visa.deleteMany({
         customerId: customer._id,
       });
+
+      // =====================================================
+      // DELETE TICKETS
+      // =====================================================
 
       await Ticket.deleteMany({
         customerId: customer._id,
@@ -401,49 +530,73 @@ exports.deleteCustomersMany = async (req, res) => {
       // DELETE CUSTOMER
       // =====================================================
 
-      await Customer.findByIdAndDelete(customer._id);
+      await Customer.findByIdAndDelete(
+        customer._id,
+      );
 
       deletedCustomersCount++;
-      deletedCustomerIds.push(customer._id);
+
+      deletedCustomerIds.push(
+        customer._id,
+      );
 
       // =====================================================
       // ACCOUNT CLEANUP
       // =====================================================
-
-      let deletedAccount = null;
+      //
+      // We still clean accounts.
+      //
+      // But we DO NOT create any account audit.
+      //
+      // =====================================================
 
       if (accountId) {
-        const remaining = await Customer.countDocuments({
-          accountId,
-        });
-
-        // =====================================================
-        // DELETE EMPTY ACCOUNT
-        // =====================================================
-
-        if (remaining === 0) {
-          const paymentCount = await Payment.countDocuments({
+        const remaining =
+          await Customer.countDocuments({
             accountId,
           });
 
-          if (paymentCount === 0) {
-            deletedAccount = await Account.findByIdAndDelete(
+        // ===================================================
+        // DELETE EMPTY ACCOUNT
+        // ===================================================
+
+        if (remaining === 0) {
+          const paymentCount =
+            await Payment.countDocuments({
               accountId,
-            );
+            });
+
+          if (paymentCount === 0) {
+            const deletedAccount =
+              await Account.findByIdAndDelete(
+                accountId,
+              );
+
+            if (deletedAccount) {
+              deletedAccountsCount++;
+
+              deletedAccountIds.push(
+                deletedAccount._id,
+              );
+            }
           }
         }
 
-        // =====================================================
+        // ===================================================
         // UPDATE ACCOUNT
-        // =====================================================
+        // ===================================================
 
         else {
-          const account = await Account.findById(accountId);
+          const account =
+            await Account.findById(
+              accountId,
+            );
 
           if (
             account &&
-            String(account.responsibleCustomerId) ===
-            String(customer._id)
+            String(
+              account.responsibleCustomerId,
+            ) === String(customer._id)
           ) {
             const newResponsibleCustomer =
               await Customer.findOne({
@@ -452,135 +605,59 @@ exports.deleteCustomersMany = async (req, res) => {
                 createdAt: 1,
               });
 
-            const oldResponsibleCustomerId =
-              account.responsibleCustomerId;
-
             account.responsibleCustomerId =
               newResponsibleCustomer
                 ? newResponsibleCustomer._id
                 : null;
 
             await account.save();
-
-            // =====================================================
-            // AUDIT - RESPONSIBLE CUSTOMER CHANGED
-            // =====================================================
-
-            await auditAccountResponsibleChanged({
-              oldAccount: {
-                ...account.toObject(),
-                responsibleCustomerId:
-                  oldResponsibleCustomerId,
-              },
-
-              newAccount: account,
-
-              oldResponsibleCustomerName:
-                customerName || null,
-
-              newResponsibleCustomerName:
-                newResponsibleCustomer
-                  ? getCustomerName(newResponsibleCustomer)
-                  : null,
-
-              userId: req.user.id,
-
-              description: newResponsibleCustomer
-                ? `تم حذف المعتمر المسؤول ${customerName} من الحساب، وتم تعيين المعتمر ${getCustomerName(
-                  newResponsibleCustomer,
-                )} كمسؤول جديد عن الحساب.`
-                : `تم حذف المعتمر المسؤول ${customerName} من الحساب، ولم يعد للحساب عميل مسؤول.`,
-            });
           }
 
-          await recalculateAccountPrices(accountId);
+          await recalculateAccountPrices(
+            accountId,
+          );
         }
       }
-
-      // =====================================================
-      // AUDIT - PASSPORT DELETE
-      // =====================================================
-
-      for (const passport of passportDocs) {
-        await auditPassportDeleted({
-          passport,
-
-          userId: req.user.id,
-
-          description: `تم حذف بيانات جواز سفر المعتمر ${customerName}.`,
-        });
-      }
-
-      // =====================================================
-      // AUDIT - VISA DELETE
-      // =====================================================
-
-      for (const visa of visaDocs) {
-        await auditVisaDeleted({
-          visa,
-
-          userId: req.user.id,
-
-          description: `تم حذف طلب تأشيرة المعتمر ${customerName}.`,
-        });
-      }
-
-      // =====================================================
-      // AUDIT - TICKET DELETE
-      // =====================================================
-
-      for (const ticket of ticketDocs) {
-        await auditTicketDeleted({
-          ticket,
-
-          userId: req.user.id,
-
-          description: `تم حذف طلب تذكرة المعتمر ${customerName}.`,
-        });
-      }
-
-      // =====================================================
-      // AUDIT - ACCOUNT DELETE
-      // =====================================================
-
-      if (deletedAccount) {
-        deletedAccountsCount++;
-        deletedAccountIds.push(deletedAccount._id);
-
-        await auditAccountDeleted({
-          account: deletedAccount,
-
-          userId: req.user.id,
-
-          description: accountResponsibleCustomerName
-            ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
-            : `تم حذف الحساب لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`,
-        });
-      }
-
-      // =====================================================
-      // AUDIT - CUSTOMER DELETE
-      // =====================================================
-
-      await auditCustomerDeleted({
-        customer,
-
-        userId: req.user.id,
-
-        description: accountId
-          ? accountResponsibleCustomerName
-            ? `تم حذف المعتمر ${customerName} من الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName}.`
-            : `تم حذف المعتمر ${customerName} من الحساب الذي لم يعد له معتمر مسؤول.`
-          : `تم حذف المعتمر ${customerName}.`,
-      });
     }
+
+    // =====================================================
+    // ONE BULK CUSTOMER DELETE AUDIT
+    // =====================================================
+
+    await auditCustomerDeleted({
+      customer:
+        customers[0],
+
+      userId:
+        req.user.id,
+
+      description:
+        `تم حذف ${deletedCustomersCount} معتمرين من رحلة ${tripName}.`,
+
+      oldData: {
+        action: "bulk_delete",
+
+        trip: {
+          _id: tripId,
+
+          name: tripName,
+        },
+
+        count:
+          deletedCustomersCount,
+
+        customers:
+          deletedCustomersOldData,
+      },
+    });
 
     // =====================================================
     // RESPONSE
     // =====================================================
 
     return res.json({
-      message: "Customers deleted successfully",
+      message:
+        `تم حذف ${deletedCustomersCount} معتمرين من رحلة ${tripName}.`,
 
       deletedCustomersCount,
 
@@ -591,11 +668,15 @@ exports.deleteCustomersMany = async (req, res) => {
       deletedAccountIds,
     });
   } catch (error) {
-    console.error("DELETE MANY CUSTOMERS ERROR:", error);
+    console.error(
+      "DELETE MANY CUSTOMERS ERROR:",
+      error,
+    );
 
     return res.status(500).json({
       message:
-        error.message || "Failed to delete customers",
+        error.message ||
+        "Failed to delete customers",
     });
   }
 };

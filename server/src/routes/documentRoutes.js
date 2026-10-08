@@ -8,8 +8,14 @@ const router = express.Router();
 
 const {
   uploadPassportFile,
+  clearPassportFile,
+
   uploadVisaFile,
+  clearVisaFile,
+
   uploadTicketFile,
+  clearTicketFile,
+
   uploadProgramFile,
   getDocumentTableData,
 } = require("../controllers/documentController");
@@ -21,6 +27,7 @@ const { splitTickets } = require("../controllers/ticketSplitController");
 // =====================================================
 
 const auth = require("../middleware/auth");
+
 const permission = require("../middleware/permission");
 
 const {
@@ -43,6 +50,13 @@ router.post(
   uploadPassportFile,
 );
 
+router.put(
+  "/passport/:id/clear",
+  auth,
+  permission("passports.update"),
+  clearPassportFile,
+);
+
 // =====================================================
 // VISA
 // =====================================================
@@ -55,6 +69,13 @@ router.post(
   uploadVisaFile,
 );
 
+router.put(
+  "/visa/:id/clear",
+  auth,
+  permission("visas.update"),
+  clearVisaFile,
+);
+
 // =====================================================
 // TICKET - SINGLE
 // =====================================================
@@ -65,6 +86,13 @@ router.post(
   permission("tickets.update"),
   ticketUpload.single("file"),
   uploadTicketFile,
+);
+
+router.put(
+  "/ticket/:id/clear",
+  auth,
+  permission("tickets.update"),
+  clearTicketFile,
 );
 
 // =====================================================
@@ -90,6 +118,7 @@ router.post(
   programUpload.single("file"),
   uploadProgramFile,
 );
+
 
 // =====================================================
 

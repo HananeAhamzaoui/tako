@@ -250,11 +250,10 @@ const createPassport = async ({
 
     description:
       auditDescription ||
-      `تم إنشاء بيانات جواز سفر للعميل ${
-  getCustomerName(
-    customer,
-  )
-}.`,
+      `تم إنشاء بيانات جواز سفر للعميل ${getCustomerName(
+        customer,
+      )
+      }.`,
 
     oldData: null,
 
@@ -330,11 +329,10 @@ const createManyEmptyPassports = async ({
 
         auditDescription:
           description ||
-          `تم إنشاء جواز سفر فارغ للعميل المحجوز ${
-  getCustomerName(
-    customer,
-  )
-}. حالة الجواز: قيد الانتظار.`,
+          `تم إنشاء جواز سفر فارغ للعميل المحجوز ${getCustomerName(
+            customer,
+          )
+          }. حالة الجواز: قيد الانتظار.`,
       });
 
     passports.push(passport);

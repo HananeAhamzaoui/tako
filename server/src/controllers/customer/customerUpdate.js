@@ -66,33 +66,6 @@ const cleanString = (value) => {
 // =====================================================
 // RESOLVE SOURCE
 // =====================================================
-//
-// Supports:
-//
-// 1. Existing source
-//
-//    {
-//      sourceId: "..."
-//
-//    }
-//
-// 2. New source
-//
-//    {
-//      newSource: {
-//        type: "person",
-//        name: "qq",
-//        phone: ""
-//      }
-//    }
-//
-// 3. No source
-//
-//    {
-//      sourceId: null
-//    }
-//
-// =====================================================
 
 const resolveSource = async ({
   sourceId,
@@ -248,7 +221,7 @@ exports.updateCustomer = async (
     }
 
     // ===================================================
-    // LOAD CUSTOMER
+    // CUSTOMER ID
     // ===================================================
 
     if (
@@ -260,6 +233,10 @@ exports.updateCustomer = async (
           "Invalid customer ID",
       });
     }
+
+    // ===================================================
+    // LOAD CUSTOMER
+    // ===================================================
 
     const customer =
       await Customer.findById(
@@ -286,30 +263,6 @@ exports.updateCustomer = async (
     // =====================================================
     // SOURCE
     // =====================================================
-    //
-    // Existing source:
-    //
-    // {
-    //   sourceId: "..."
-    // }
-    //
-    // New source:
-    //
-    // {
-    //   newSource: {
-    //     type: "person",
-    //     name: "qq",
-    //     phone: ""
-    //   }
-    // }
-    //
-    // Remove source:
-    //
-    // {
-    //   sourceId: null
-    // }
-    //
-    // =====================================================
 
     if (
       req.body.sourceId !== undefined ||
@@ -321,16 +274,19 @@ exports.updateCustomer = async (
       } = await resolveSource({
         sourceId:
           req.body.sourceId,
+
         newSource:
           req.body.newSource,
       });
 
-      // IMPORTANT:
-      // sourceId belongs to Customer.
+      // sourceId belongs to Customer
       customer.sourceId =
         finalSourceId;
 
-      // Audit newly created source
+      // ---------------------------------------------------
+      // AUDIT NEW SOURCE
+      // ---------------------------------------------------
+
       if (newSourceDocument) {
         await auditSourceCreated({
           source:
@@ -340,7 +296,7 @@ exports.updateCustomer = async (
             req.user.id,
 
           description:
-            `Created source "${newSourceDocument.name}" while updating customer ${ getCustomerName(customer) }.`,
+            `Created source "${newSourceDocument.name}" while updating customer ${getCustomerName(customer)}.`,
         });
       }
     }
@@ -349,7 +305,9 @@ exports.updateCustomer = async (
     // TRIP
     // =====================================================
 
-    if (req.body.tripId !== undefined) {
+    if (
+      req.body.tripId !== undefined
+    ) {
       if (
         req.body.tripId === null ||
         req.body.tripId === ""
@@ -386,7 +344,7 @@ exports.updateCustomer = async (
       const tripChanged =
         !customer.tripId ||
         String(customer.tripId) !==
-          String(req.body.tripId);
+        String(req.body.tripId);
 
       if (tripChanged) {
         return res.status(400).json({
@@ -397,66 +355,6 @@ exports.updateCustomer = async (
 
       customer.tripId =
         trip._id;
-    }
-
-    // =====================================================
-    // ACCOUNT
-    // =====================================================
-
-    let requestedAccount = null;
-
-    if (
-      req.body.accountId !== undefined
-    ) {
-      if (
-        req.body.accountId === null ||
-        req.body.accountId === ""
-      ) {
-        return res.status(400).json({
-          message:
-            "Invalid account ID. Leave accountId unchanged or provide a valid account.",
-        });
-      }
-
-      if (
-        !isValidObjectId(
-          req.body.accountId,
-        )
-      ) {
-        return res.status(400).json({
-          message:
-            "Invalid account ID",
-        });
-      }
-
-      requestedAccount =
-        await Account.findById(
-          req.body.accountId,
-        );
-
-      if (!requestedAccount) {
-        return res.status(404).json({
-          message:
-            "Account not found",
-        });
-      }
-
-      if (
-        !requestedAccount.tripId ||
-        !customer.tripId ||
-        String(
-          requestedAccount.tripId,
-        ) !==
-          String(customer.tripId)
-      ) {
-        return res.status(400).json({
-          message:
-            "Customer and account must belong to the same trip. Use the trip-move operation when changing trips.",
-        });
-      }
-
-      customer.accountId =
-        requestedAccount._id;
     }
 
     // =====================================================
@@ -498,23 +396,26 @@ exports.updateCustomer = async (
         customer.programId =
           program._id;
 
+        // -------------------------------------------------
+        // PROGRAM PRICE FROM PROGRAM
+        // -------------------------------------------------
+
         if (
           req.body.programPrice ===
           undefined
         ) {
           if (
             program.price !==
-              undefined &&
+            undefined &&
             program.price !== null &&
             program.price !== ""
           ) {
-            const price = Number(
-              program.price,
-            );
+            const price =
+              Number(program.price);
 
             customer.programPrice =
               Number.isFinite(price) &&
-              price >= 0
+                price >= 0
                 ? price
                 : null;
           } else {
@@ -523,11 +424,15 @@ exports.updateCustomer = async (
           }
         }
 
+        // -------------------------------------------------
+        // DEFAULT AGREED PRICE
+        // -------------------------------------------------
+
         if (
           req.body.agreedPrice ===
-            undefined &&
+          undefined &&
           customer.agreedPrice ===
-            null
+          null
         ) {
           customer.agreedPrice =
             customer.programPrice;
@@ -545,9 +450,9 @@ exports.updateCustomer = async (
     ) {
       if (
         req.body.programPrice ===
-          null ||
+        null ||
         req.body.programPrice ===
-          ""
+        ""
       ) {
         customer.programPrice =
           null;
@@ -579,9 +484,9 @@ exports.updateCustomer = async (
     ) {
       if (
         req.body.agreedPrice ===
-          null ||
+        null ||
         req.body.agreedPrice ===
-          ""
+        ""
       ) {
         customer.agreedPrice =
           null;
@@ -604,6 +509,293 @@ exports.updateCustomer = async (
     }
 
     // =====================================================
+    // ACCOUNT
+    // =====================================================
+
+    let requestedAccount = null;
+    let createdAccount = null;
+
+    // -----------------------------------------------------
+    // PREVENT BOTH ACCOUNT MODES
+    // -----------------------------------------------------
+
+    if (
+      req.body.accountId !==
+      undefined &&
+      req.body.createAccount === true
+    ) {
+      return res.status(400).json({
+        message:
+          "Choose either an existing account or create a new account.",
+      });
+    }
+
+    // -----------------------------------------------------
+    // EXISTING ACCOUNT
+    // -----------------------------------------------------
+
+    if (
+      req.body.accountId !== undefined
+    ) {
+      if (
+        req.body.accountId === null ||
+        req.body.accountId === ""
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid account ID. Provide a valid account or create a new account.",
+        });
+      }
+
+      if (
+        !isValidObjectId(
+          req.body.accountId,
+        )
+      ) {
+        return res.status(400).json({
+          message:
+            "Invalid account ID",
+        });
+      }
+
+      requestedAccount =
+        await Account.findById(
+          req.body.accountId,
+        );
+
+      if (!requestedAccount) {
+        return res.status(404).json({
+          message:
+            "Account not found",
+        });
+      }
+
+      // ---------------------------------------------------
+      // ACCOUNT MUST BELONG TO SAME TRIP
+      // ---------------------------------------------------
+
+      if (
+        !requestedAccount.tripId ||
+        !customer.tripId ||
+        String(
+          requestedAccount.tripId,
+        ) !==
+        String(customer.tripId)
+      ) {
+        return res.status(400).json({
+          message:
+            "Customer and account must belong to the same trip. Use the trip-move operation when changing trips.",
+        });
+      }
+
+      customer.accountId =
+        requestedAccount._id;
+    }
+
+    // -----------------------------------------------------
+    // CREATE NEW ACCOUNT
+    // -----------------------------------------------------
+
+    if (
+      req.body.createAccount === true
+    ) {
+      if (!customer.tripId) {
+        return res.status(400).json({
+          message:
+            "Customer must have a trip before an account can be created.",
+        });
+      }
+
+      const accountData =
+        req.body.account &&
+          typeof req.body.account ===
+          "object" &&
+          !Array.isArray(
+            req.body.account,
+          )
+          ? req.body.account
+          : {};
+
+      // ---------------------------------------------------
+      // TYPE
+      // ---------------------------------------------------
+
+      const accountType =
+        accountData.type === "solo"
+          ? "solo"
+          : "family";
+
+      // ---------------------------------------------------
+      // PHONE
+      // ---------------------------------------------------
+
+      const accountPhone =
+        typeof accountData.phone ===
+          "string"
+          ? accountData.phone.trim()
+          : "";
+
+      // ---------------------------------------------------
+      // NOTES
+      // ---------------------------------------------------
+
+      const accountNotes =
+        accountData.note !==
+          undefined
+          ? cleanNotes(
+            accountData.note,
+          )
+          : [];
+
+      // ---------------------------------------------------
+      // CREATE ACCOUNT
+      // ---------------------------------------------------
+
+      createdAccount =
+        new Account({
+          type: accountType,
+
+          tripId:
+            customer.tripId,
+
+          responsibleCustomerId:
+            customer._id,
+
+          phone:
+            accountPhone,
+
+          note:
+            accountNotes,
+
+          programPrice:
+            Number.isFinite(
+              Number(
+                customer.programPrice,
+              ),
+            )
+              ? Number(
+                customer.programPrice,
+              )
+              : 0,
+
+          agreedPrice:
+            Number.isFinite(
+              Number(
+                customer.agreedPrice,
+              ),
+            )
+              ? Number(
+                customer.agreedPrice,
+              )
+              : 0,
+        });
+
+      await createdAccount.save();
+
+      // ---------------------------------------------------
+      // ATTACH NEW ACCOUNT
+      // ---------------------------------------------------
+
+      customer.accountId =
+        createdAccount._id;
+    }
+
+    // -----------------------------------------------------
+    // CUSTOMER HAS NO ACCOUNT
+    //
+    // This is mainly for old/reserved customers that
+    // somehow do not have an account yet.
+    // -----------------------------------------------------
+
+    if (
+      !customer.accountId &&
+      req.body.createAccount !== true
+    ) {
+      if (!customer.tripId) {
+        return res.status(400).json({
+          message:
+            "A customer must have a trip before an account can be created.",
+        });
+      }
+
+      createdAccount =
+        new Account({
+          type: "family",
+
+          tripId:
+            customer.tripId,
+
+          responsibleCustomerId:
+            customer._id,
+
+          phone: "",
+
+          note: [],
+
+          programPrice:
+            Number.isFinite(
+              Number(
+                customer.programPrice,
+              ),
+            )
+              ? Number(
+                customer.programPrice,
+              )
+              : 0,
+
+          agreedPrice:
+            Number.isFinite(
+              Number(
+                customer.agreedPrice,
+              ),
+            )
+              ? Number(
+                customer.agreedPrice,
+              )
+              : 0,
+        });
+
+      await createdAccount.save();
+
+      customer.accountId =
+        createdAccount._id;
+    }
+
+    // =====================================================
+    // FINAL ACCOUNT
+    // =====================================================
+
+    let finalAccount =
+      await Account.findById(
+        customer.accountId,
+      );
+
+    if (!finalAccount) {
+      return res.status(400).json({
+        message:
+          "Customer's account was not found",
+      });
+    }
+
+    // =====================================================
+    // ACCOUNT / TRIP VALIDATION
+    // =====================================================
+
+    if (
+      !finalAccount.tripId ||
+      !customer.tripId ||
+      String(
+        finalAccount.tripId,
+      ) !==
+      String(customer.tripId)
+    ) {
+      return res.status(400).json({
+        message:
+          "Customer and account must belong to the same trip.",
+      });
+    }
+
+    // =====================================================
     // ROOM
     // =====================================================
 
@@ -616,7 +808,6 @@ exports.updateCustomer = async (
       ) {
         customer.roomId = null;
 
-        // No room = no housing
         customer.needsHousing =
           false;
       } else {
@@ -647,7 +838,7 @@ exports.updateCustomer = async (
           customer.tripId &&
           room.tripId &&
           String(room.tripId) !==
-            String(customer.tripId)
+          String(customer.tripId)
         ) {
           return res.status(400).json({
             message:
@@ -675,7 +866,6 @@ exports.updateCustomer = async (
         );
     }
 
-    // No room = no housing
     if (!customer.roomId) {
       customer.needsHousing =
         false;
@@ -703,9 +893,9 @@ exports.updateCustomer = async (
       customer.visaRequired =
         newVisaRequired;
 
-      // -----------------------------------------------
+      // ---------------------------------------------------
       // FALSE -> TRUE
-      // -----------------------------------------------
+      // ---------------------------------------------------
 
       if (
         !oldVisaRequired &&
@@ -735,7 +925,8 @@ exports.updateCustomer = async (
 
               image: "",
 
-              status: "pending",
+              status:
+                "pending",
 
               note: [],
             });
@@ -764,9 +955,9 @@ exports.updateCustomer = async (
         }
       }
 
-      // -----------------------------------------------
+      // ---------------------------------------------------
       // TRUE -> FALSE
-      // -----------------------------------------------
+      // ---------------------------------------------------
 
       if (
         oldVisaRequired &&
@@ -803,9 +994,9 @@ exports.updateCustomer = async (
       customer.ticketRequired =
         newTicketRequired;
 
-      // -----------------------------------------------
+      // ---------------------------------------------------
       // FALSE -> TRUE
-      // -----------------------------------------------
+      // ---------------------------------------------------
 
       if (
         !oldTicketRequired &&
@@ -831,7 +1022,8 @@ exports.updateCustomer = async (
 
               image: "",
 
-              status: "pending",
+              status:
+                "pending",
             });
 
           customer.ticketId =
@@ -855,9 +1047,9 @@ exports.updateCustomer = async (
         }
       }
 
-      // -----------------------------------------------
+      // ---------------------------------------------------
       // TRUE -> FALSE
-      // -----------------------------------------------
+      // ---------------------------------------------------
 
       if (
         oldTicketRequired &&
@@ -892,17 +1084,17 @@ exports.updateCustomer = async (
         ) {
           customer[field] =
             typeof req.body[field] ===
-            "string"
+              "string"
               ? req.body[
-                  field
-                ].trim()
+                field
+              ].trim()
               : req.body[field];
         }
       },
     );
 
     // =====================================================
-    // NOTES
+    // CUSTOMER NOTES
     // =====================================================
 
     if (
@@ -922,9 +1114,9 @@ exports.updateCustomer = async (
     ) {
       if (
         req.body.passportId ===
-          null ||
+        null ||
         req.body.passportId ===
-          ""
+        ""
       ) {
         customer.passportId =
           null;
@@ -1005,92 +1197,46 @@ exports.updateCustomer = async (
     }
 
     // =====================================================
-    // RESERVED CUSTOMER -> CREATE ACCOUNT
+    // UPDATE NEW ACCOUNT PRICES
+    //
+    // Important:
+    // program/agreed prices may have been changed above.
+    // Make sure a newly-created account gets the final
+    // values.
     // =====================================================
-    //
-    // sourceId belongs to Customer.
-    //
-    // NEVER put sourceId on Account.
-    //
-    // =====================================================
 
-    let createdAccount = null;
+    if (createdAccount) {
+      createdAccount.programPrice =
+        Number.isFinite(
+          Number(
+            customer.programPrice,
+          ),
+        )
+          ? Number(
+            customer.programPrice,
+          )
+          : 0;
 
-    if (!customer.accountId) {
-      if (!customer.tripId) {
-        return res.status(400).json({
-          message:
-            "A reserved customer must have a trip before an account can be created.",
-        });
-      }
-
-      const accountType =
-        req.body.accountType ===
-        "solo"
-          ? "solo"
-          : "family";
-
-      createdAccount =
-        new Account({
-          type: accountType,
-
-          tripId:
-            customer.tripId,
-
-          responsibleCustomerId:
-            customer._id,
-
-          phone:
-            typeof req.body
-              .accountPhone ===
-            "string"
-              ? req.body.accountPhone.trim()
-              : "",
-
-          note:
-            typeof req.body
-              .accountNote ===
-            "string"
-              ? req.body.accountNote.trim()
-              : "",
-
-          programPrice:
-            Number.isFinite(
-              Number(
-                customer.programPrice,
-              ),
-            )
-              ? Number(
-                  customer.programPrice,
-                )
-              : 0,
-
-          agreedPrice:
-            Number.isFinite(
-              Number(
-                customer.agreedPrice,
-              ),
-            )
-              ? Number(
-                  customer.agreedPrice,
-                )
-              : 0,
-        });
+      createdAccount.agreedPrice =
+        Number.isFinite(
+          Number(
+            customer.agreedPrice,
+          ),
+        )
+          ? Number(
+            customer.agreedPrice,
+          )
+          : 0;
 
       await createdAccount.save();
 
-      customer.accountId =
-        createdAccount._id;
+      finalAccount =
+        createdAccount;
     }
 
     // =====================================================
     // FINAL ACCOUNT VALIDATION
     // =====================================================
-
-    const finalAccount =
-      await Account.findById(
-        customer.accountId,
-      );
 
     if (!finalAccount) {
       return res.status(400).json({
@@ -1105,7 +1251,7 @@ exports.updateCustomer = async (
       String(
         finalAccount.tripId,
       ) !==
-        String(customer.tripId)
+      String(customer.tripId)
     ) {
       return res.status(400).json({
         message:
@@ -1120,7 +1266,7 @@ exports.updateCustomer = async (
     await customer.save();
 
     // =====================================================
-    // RECALCULATE ACCOUNT
+    // RECALCULATE OLD ACCOUNT
     // =====================================================
 
     if (oldAccountId) {
@@ -1129,11 +1275,24 @@ exports.updateCustomer = async (
       );
     }
 
+    // =====================================================
+    // RECALCULATE CURRENT ACCOUNT
+    // =====================================================
+
     if (customer.accountId) {
       await recalculateAccountPrices(
         customer.accountId,
       );
     }
+
+    // =====================================================
+    // RELOAD FINAL ACCOUNT
+    // =====================================================
+
+    finalAccount =
+      await Account.findById(
+        customer.accountId,
+      );
 
     // =====================================================
     // AUDIT
@@ -1144,11 +1303,11 @@ exports.updateCustomer = async (
       newCustomer: customer,
       userId: req.user.id,
       description:
-        `تم تحديث بيانات المعتمر ${ getCustomerName(customer) }.`,
+        `تم تحديث بيانات المعتمر ${getCustomerName(customer)}.`,
     });
 
     // =====================================================
-    // RESPONSE
+    // POPULATE CUSTOMER
     // =====================================================
 
     const updatedCustomer =
@@ -1156,16 +1315,18 @@ exports.updateCustomer = async (
         customer._id,
       );
 
+    // =====================================================
+    // RESPONSE
+    // =====================================================
+
     return res.json({
       customer:
         updatedCustomer,
 
-      // Helpful when a reservation was converted
       accountCreated:
         Boolean(createdAccount),
 
       account:
-        createdAccount ||
         finalAccount,
     });
   } catch (error) {
@@ -1173,6 +1334,19 @@ exports.updateCustomer = async (
       "UPDATE CUSTOMER ERROR:",
       error,
     );
+
+    // =====================================================
+    // CUSTOM STATUS ERROR
+    // =====================================================
+
+    if (error.statusCode) {
+      return res.status(
+        error.statusCode,
+      ).json({
+        message:
+          error.message,
+      });
+    }
 
     // =====================================================
     // MONGOOSE VALIDATION ERROR
