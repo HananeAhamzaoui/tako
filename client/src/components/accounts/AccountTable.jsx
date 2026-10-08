@@ -955,16 +955,12 @@ export default function AccountTable({
                             <button
                               type="button"
                               onClick={() =>
-                                onEdit?.(
-                                  account,
-                                )
+                                onEdit?.(account)
                               }
                               title="تعديل الحساب"
                               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/5 hover:text-[#2E72A8]"
                             >
-                              <Pencil
-                                size={14}
-                              />
+                              <Pencil size={14} />
                               تعديل
                             </button>
                           )}
@@ -972,20 +968,15 @@ export default function AccountTable({
                           {/* ADD PAYMENT */}
 
                           {canCreatePayments &&
-                            remaining >
-                            0 && (
+                            remaining > 0 && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  openPayment(
-                                    account,
-                                  )
+                                  openPayment(account)
                                 }
                                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E72A8] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#255f8e] hover:shadow"
                               >
-                                <CreditCard
-                                  size={14}
-                                />
+                                <CreditCard size={14} />
                                 إضافة دفعة
                               </button>
                             )}
@@ -996,16 +987,28 @@ export default function AccountTable({
                             <button
                               type="button"
                               onClick={() =>
-                                openReceipts(
-                                  account,
-                                )
+                                openReceipts(account)
                               }
                               className="inline-flex items-center gap-1.5 rounded-lg border border-[#D17146]/30 bg-[#D17146]/5 px-3 py-2 text-xs font-bold text-[#A9542F] transition hover:bg-[#D17146]/10"
                             >
-                              <Receipt
-                                size={14}
-                              />
+                              <Receipt size={14} />
                               الوصولات
+                            </button>
+                          )}
+
+                          {/* DELETE */}
+
+                          {canDeleteAccounts && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                remove(account._id)
+                              }
+                              title="حذف الحساب"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 hover:border-red-300"
+                            >
+                              <Trash2 size={14} />
+                              حذف
                             </button>
                           )}
                         </div>

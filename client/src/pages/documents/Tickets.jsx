@@ -434,13 +434,9 @@ export default function Tickets() {
     try {
       setDeletingId(String(document._id));
 
-      await api.put(`/tickets/${document._id}`, {
-        image: "",
-        file: "",
-        fileUrl: "",
-        url: "",
-        path: "",
-      });
+      await api.put(
+        `/documents/ticket/${document._id}/clear`,
+      );
 
       await fetchData();
 

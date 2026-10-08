@@ -390,17 +390,13 @@ export default function Visas() {
     try {
       setDeletingId(String(document._id));
 
-      await api.put(`/visas/${document._id}`, {
-        image: "",
-        status: "pending",
-        note: [],
-      });
+      await api.put(
+        `/documents/visa/${document._id}/clear`,
+      );
 
       await fetchData();
 
-      await swalSuccess(
-        "تمت إزالة بيانات التأشيرة بنجاح وأصبحت حالتها قيد الانتظار.",
-      );
+      await swalSuccess("تمت الإزالة");
     } catch (error) {
       console.error(
         "CLEAR VISA ERROR:",

@@ -158,7 +158,7 @@ const getPassportExpiryStatus = (expiryDate) => {
   const raw = String(expiryDate).slice(0, 10);
 
   const expiry = new Date(
-    `${raw}T23:59:59`,
+    `${ raw } T23: 59: 59`,
   );
 
   if (Number.isNaN(expiry.getTime())) {
@@ -196,9 +196,11 @@ const getPassportExpiryStatus = (expiryDate) => {
       className: "text-red-600 font-semibold",
       message:
         daysRemaining < 0
-          ? `جواز السفر منتهي منذ ${Math.abs(
-            daysRemaining,
-          )} يوم`
+          ? `جواز السفر منتهي منذ ${
+  Math.abs(
+    daysRemaining,
+  )
+} يوم`
           : "جواز السفر ينتهي اليوم",
     };
   }
@@ -275,7 +277,7 @@ const formatPassportDate = (value) => {
     return raw;
   }
 
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return `${ parts[2] } /${parts[1]}/${ parts[0] } `;
 };
 
 // =====================================================
@@ -405,13 +407,13 @@ export default function Passports() {
       console.error(
         "GET PASSPORT DATA ERROR:",
         error.response?.data ||
-        error.message,
+          error.message,
       );
 
       await swalError(
         "حدث خطأ",
         error.response?.data?.message ||
-        "تعذر تحميل بيانات جوازات السفر.",
+          "تعذر تحميل بيانات جوازات السفر.",
       );
     } finally {
       setLoading(false);
@@ -494,7 +496,7 @@ export default function Passports() {
     if (
       customer.passportId &&
       typeof customer.passportId ===
-      "object"
+        "object"
     ) {
       return customer.passportId;
     }
@@ -508,12 +510,12 @@ export default function Passports() {
         (passport) => {
           const passportCustomerId =
             typeof passport?.customerId ===
-              "object"
+            "object"
               ? passport.customerId?._id ||
-              passport.customerId?.id ||
-              ""
+                passport.customerId?.id ||
+                ""
               : passport?.customerId ||
-              "";
+                "";
 
           return (
             String(
@@ -618,7 +620,7 @@ export default function Passports() {
         "",
       );
 
-    return `${serverURL}${file}`;
+    return `${ serverURL }${ file } `;
   };
 
   // =====================================================
@@ -671,7 +673,7 @@ export default function Passports() {
 
       if (!response.ok) {
         throw new Error(
-          `تعذر تحميل الملف (${response.status})`,
+          `تعذر تحميل الملف(${ response.status })`,
         );
       }
 
@@ -702,7 +704,7 @@ export default function Passports() {
         String(file)
           .split("/")
           .pop() ||
-        `passport_${document._id}`;
+        `passport_${ document._id } `;
 
       window.document.body.appendChild(
         link,
@@ -724,7 +726,7 @@ export default function Passports() {
       await swalError(
         "فشل التحميل",
         error.message ||
-        "تعذر تحميل ملف جواز السفر.",
+          "تعذر تحميل ملف جواز السفر.",
       );
     } finally {
       setDownloadingId(null);
@@ -758,16 +760,15 @@ export default function Passports() {
     try {
       setDownloadingAll(true);
 
-      const addedFiles =
-        await downloadDocumentsAsZip({
-          documents:
-            documentsWithFiles,
+      await downloadDocumentsAsZip({
+        documents:
+          documentsWithFiles,
 
-          getFileUrl,
+        getFileUrl,
 
-          documentType:
-            "passports",
-        });
+        documentType:
+          "passports",
+      });
 
       await swalSuccess(
         "تم إنشاء الملف المضغوط",
@@ -874,7 +875,7 @@ export default function Passports() {
     if (!completion.complete) {
       swalWarning(
         "بيانات غير مكتملة",
-        `لا يمكن تعديل جواز السفر قبل إكمال جميع البيانات (${completion.count}/3).`,
+        `لا يمكن تعديل جواز السفر قبل إكمال جميع البيانات(${ completion.count } / 3).`,
       );
 
       return;
@@ -908,7 +909,7 @@ export default function Passports() {
   };
 
   // =====================================================
-  // DELETE
+  // CLEAR PASSPORT FILE
   // =====================================================
 
   const handleDelete = async (
@@ -924,12 +925,12 @@ export default function Passports() {
 
     const documentCustomerId =
       typeof document.customerId ===
-        "object"
+      "object"
         ? document.customerId?._id ||
-        document.customerId?.id ||
-        ""
+          document.customerId?.id ||
+          ""
         : document.customerId ||
-        "";
+          "";
 
     const customer =
       customers.find(
@@ -970,18 +971,18 @@ export default function Passports() {
     }
 
     // =================================================
-    // EXTRA 3/3 CHECK
+    // CHECK FILE
     // =================================================
 
-    const completion =
-      getPassportCompletion(
+    const passportFile =
+      getPassportFile(
         document,
       );
 
-    if (!completion.complete) {
-      await swalWarning(
-        "بيانات غير مكتملة",
-        "لا يمكن تنفيذ هذا الإجراء لأن بيانات جواز السفر غير مكتملة.",
+    if (!passportFile) {
+      await swalInfo(
+        "لا يوجد ملف",
+        "لا يوجد ملف جواز سفر لإزالته.",
       );
 
       return;
@@ -993,8 +994,8 @@ export default function Passports() {
 
     const result =
       await swalConfirm(
-        "إزالة بيانات جواز السفر؟",
-        "سيتم حذف بيانات جواز السفر.",
+        "إزالة ملف جواز السفر؟",
+        "سيتم حذف ملف جواز السفر وتغيير حالته إلى قيد الانتظار.",
       );
 
     if (!result.isConfirmed) {
@@ -1002,7 +1003,7 @@ export default function Passports() {
     }
 
     // =================================================
-    // DELETE
+    // CLEAR FILE
     // =================================================
 
     try {
@@ -1011,83 +1012,73 @@ export default function Passports() {
       );
 
       await api.put(
-        `/passports/${document._id}`,
-        {
-          passportNumber: "",
-          number: "",
-          expiryDate: "",
-          image: "",
-          file: "",
-          fileUrl: "",
-          url: "",
-          path: "",
-        },
+        `/documents/passport/${ document._id }/clear`,
       );
 
-      await fetchData();
+await fetchData();
 
-      await swalSuccess(
-        "تمت الإزالة",
-      );
+await swalSuccess(
+  "تمت إزالة ملف جواز السفر",
+);
     } catch (error) {
-      console.error(
-        "CLEAR PASSPORT ERROR:",
-        error.response?.data ||
-        error.message,
-      );
+  console.error(
+    "CLEAR PASSPORT ERROR:",
+    error.response?.data ||
+    error.message,
+  );
 
-      await swalError(
-        "حدث خطأ",
-        error.response?.data?.message ||
-        "تعذر إزالة بيانات جواز السفر.",
-      );
-    } finally {
-      setDeletingId(null);
-    }
+  await swalError(
+    "حدث خطأ",
+    error.response?.data?.message ||
+    "تعذر إزالة ملف جواز السفر.",
+  );
+} finally {
+  setDeletingId(null);
+}
   };
 
-  // =====================================================
-  // CLOSE MODAL
-  // =====================================================
+// =====================================================
+// CLOSE MODAL
+// =====================================================
 
-  const closeModal = () => {
-    setShowAddModal(false);
+const closeModal = () => {
+  setShowAddModal(false);
 
-    setSelectedCustomer(null);
+  setSelectedCustomer(null);
 
-    setEditingDocument(null);
+  setEditingDocument(null);
 
-    setDocumentMode("add");
-  };
+  setDocumentMode("add");
+};
 
-  // =====================================================
-  // MODAL PERMISSION
-  // =====================================================
+// =====================================================
+// MODAL PERMISSION
+// =====================================================
 
-  const selectedCustomerPermissions =
-    selectedCustomer
-      ? getPassportPermissions(
-        selectedCustomer,
-      )
-      : {
-        canCreate: false,
-        canUpdate: false,
-        canDelete: false,
-      };
+const selectedCustomerPermissions =
+  selectedCustomer
+    ? getPassportPermissions(
+      selectedCustomer,
+    )
+    : {
+      canCreate: false,
+      canUpdate: false,
+      canDelete: false,
+    };
 
-  const canOpenDocumentModal =
-    documentMode === "edit"
-      ? selectedCustomerPermissions.canUpdate
-      : selectedCustomerPermissions.canCreate;
+const canOpenDocumentModal =
+  documentMode === "edit"
+    ? selectedCustomerPermissions.canUpdate
+    : selectedCustomerPermissions.canCreate;
 
-  // =====================================================
-  // RETURN
-  // =====================================================
+// =====================================================
+// RETURN
+// =====================================================
 
-  return (
-    <div
-      dir="rtl"
-      className="
+return (
+  <div
+    dir="rtl"
+    className="
         min-h-full
         bg-gradient-to-br
         from-slate-50
@@ -1098,15 +1089,15 @@ export default function Passports() {
         sm:px-6
         lg:px-8
       "
-    >
-      <div className="mx-auto max-w-[1700px] space-y-6">
+  >
+    <div className="mx-auto max-w-[1700px] space-y-6">
 
-        {/* =================================================
+      {/* =================================================
             HERO
         ================================================= */}
 
-        <div
-          className="
+      <div
+        className="
             relative
             overflow-hidden
             rounded-[28px]
@@ -1117,9 +1108,9 @@ export default function Passports() {
             shadow-[0_12px_40px_rgba(15,23,42,0.06)]
             sm:p-8
           "
-        >
-          <div
-            className="
+      >
+        <div
+          className="
               pointer-events-none
               absolute
               -left-16
@@ -1130,10 +1121,10 @@ export default function Passports() {
               bg-emerald-100/70
               blur-3xl
             "
-          />
+        />
 
-          <div
-            className="
+        <div
+          className="
               pointer-events-none
               absolute
               -bottom-24
@@ -1144,14 +1135,14 @@ export default function Passports() {
               bg-cyan-100/60
               blur-3xl
             "
-          />
+        />
 
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
 
-            <div className="flex items-start gap-4">
+          <div className="flex items-start gap-4">
 
-              <div
-                className="
+            <div
+              className="
                   flex
                   h-14
                   w-14
@@ -1166,21 +1157,21 @@ export default function Passports() {
                   shadow-lg
                   shadow-emerald-200
                 "
-              >
-                <ShieldCheck size={27} />
-              </div>
+            >
+              <ShieldCheck size={27} />
+            </div>
 
-              <div>
+            <div>
 
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
 
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                    جوازات السفر
-                  </h1>
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                  جوازات السفر
+                </h1>
 
-                  {selectedTrip && (
-                    <span
-                      className="
+                {selectedTrip && (
+                  <span
+                    className="
                         rounded-full
                         border
                         border-emerald-200
@@ -1191,33 +1182,33 @@ export default function Passports() {
                         font-bold
                         text-emerald-700
                       "
-                    >
-                      الرحلة محددة
-                    </span>
-                  )}
-
-                </div>
-
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  إدارة ملفات جوازات السفر ومتابعة حالة كل عميل ضمن الرحلة
-                  المحددة.
-                </p>
+                  >
+                    الرحلة محددة
+                  </span>
+                )}
 
               </div>
 
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                إدارة ملفات جوازات السفر ومتابعة حالة كل عميل ضمن الرحلة
+                المحددة.
+              </p>
+
             </div>
 
-            {selectedTrip &&
-              canReadPassports && (
-                <button
-                  type="button"
-                  disabled={
-                    !hasPassportFiles ||
-                    downloadingAll
-                  }
-                  onClick={downloadAll}
-                  title="تحميل جميع جوازات السفر"
-                  className="
+          </div>
+
+          {selectedTrip &&
+            canReadPassports && (
+              <button
+                type="button"
+                disabled={
+                  !hasPassportFiles ||
+                  downloadingAll
+                }
+                onClick={downloadAll}
+                title="تحميل جميع جوازات السفر"
+                className="
                     inline-flex
                     items-center
                     justify-center
@@ -1237,33 +1228,33 @@ export default function Passports() {
                     disabled:cursor-not-allowed
                     disabled:opacity-40
                   "
-                >
-                  {downloadingAll ? (
-                    <Loader2
-                      size={18}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <FolderArchive
-                      size={18}
-                    />
-                  )}
+              >
+                {downloadingAll ? (
+                  <Loader2
+                    size={18}
+                    className="animate-spin"
+                  />
+                ) : (
+                  <FolderArchive
+                    size={18}
+                  />
+                )}
 
-                  {downloadingAll
-                    ? "جاري إنشاء ZIP..."
-                    : "تحميل الكل"}
-                </button>
-              )}
+                {downloadingAll
+                  ? "جاري إنشاء ZIP..."
+                  : "تحميل الكل"}
+              </button>
+            )}
 
-          </div>
         </div>
+      </div>
 
-        {/* =================================================
+      {/* =================================================
             TRIP SELECT
         ================================================= */}
 
-        <div
-          className="
+      <div
+        className="
             rounded-[24px]
             border
             border-slate-200
@@ -1272,42 +1263,42 @@ export default function Passports() {
             shadow-[0_8px_30px_rgba(15,23,42,0.05)]
             sm:p-5
           "
-        >
+      >
 
-          <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-2">
 
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck size={16} />
-            </div>
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <ShieldCheck size={16} />
+          </div>
 
-            <div>
+          <div>
 
-              <p className="text-sm font-bold text-slate-800">
-                اختر الرحلة
-              </p>
+            <p className="text-sm font-bold text-slate-800">
+              اختر الرحلة
+            </p>
 
-              <p className="text-xs text-slate-400">
-                حدد الرحلة لعرض العملاء وجوازات السفر الخاصة بها.
-              </p>
-
-            </div>
+            <p className="text-xs text-slate-400">
+              حدد الرحلة لعرض العملاء وجوازات السفر الخاصة بها.
+            </p>
 
           </div>
 
-          <TripSelect
-            tripId={selectedTrip}
-            setTripId={setSelectedTrip}
-          />
-
         </div>
 
-        {/* =================================================
+        <TripSelect
+          tripId={selectedTrip}
+          setTripId={setSelectedTrip}
+        />
+
+      </div>
+
+      {/* =================================================
             NO TRIP
         ================================================= */}
 
-        {!selectedTrip ? (
-          <div
-            className="
+      {!selectedTrip ? (
+        <div
+          className="
               flex
               min-h-[320px]
               flex-col
@@ -1322,24 +1313,24 @@ export default function Passports() {
               text-center
               shadow-[0_8px_30px_rgba(15,23,42,0.04)]
             "
-          >
+        >
 
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-300">
-              <ShieldCheck size={30} />
-            </div>
-
-            <p className="mt-5 text-base font-bold text-slate-700">
-              لم يتم اختيار رحلة
-            </p>
-
-            <p className="mt-1 max-w-md text-sm text-slate-400">
-              اختر رحلة من القائمة أعلاه لعرض العملاء وجوازات السفر الخاصة بها.
-            </p>
-
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-300">
+            <ShieldCheck size={30} />
           </div>
-        ) : !canReadPassports ? (
-          <div
-            className="
+
+          <p className="mt-5 text-base font-bold text-slate-700">
+            لم يتم اختيار رحلة
+          </p>
+
+          <p className="mt-1 max-w-md text-sm text-slate-400">
+            اختر رحلة من القائمة أعلاه لعرض العملاء وجوازات السفر الخاصة بها.
+          </p>
+
+        </div>
+      ) : !canReadPassports ? (
+        <div
+          className="
               flex
               min-h-[320px]
               items-center
@@ -1350,105 +1341,105 @@ export default function Passports() {
               bg-white
               shadow-[0_8px_30px_rgba(15,23,42,0.04)]
             "
-          >
-            <p className="text-sm font-bold text-slate-500">
-              ليس لديك صلاحية عرض جوازات السفر
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* =================================================
+        >
+          <p className="text-sm font-bold text-slate-500">
+            ليس لديك صلاحية عرض جوازات السفر
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* =================================================
                 STATS
             ================================================= */}
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
 
-              {/* CUSTOMERS */}
+            {/* CUSTOMERS */}
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
 
-                <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between">
 
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                    <Users size={19} />
-                  </div>
-
-                  <span className="text-[11px] font-bold text-slate-400">
-                    العملاء
-                  </span>
-
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                  <Users size={19} />
                 </div>
 
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {passportStats.customers}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  إجمالي العملاء
-                </p>
+                <span className="text-[11px] font-bold text-slate-400">
+                  العملاء
+                </span>
 
               </div>
 
-              {/* ISSUED */}
+              <p className="mt-4 text-2xl font-extrabold text-slate-900">
+                {passportStats.customers}
+              </p>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-
-                <div className="flex items-center justify-between">
-
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                    <CheckCircle2 size={19} />
-                  </div>
-
-                  <span className="text-[11px] font-bold text-slate-400">
-                    مكتملة
-                  </span>
-
-                </div>
-
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {passportStats.issued}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  جوازات مكتملة 3/3
-                </p>
-
-              </div>
-
-              {/* PENDING */}
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-
-                <div className="flex items-center justify-between">
-
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                    <Clock3 size={19} />
-                  </div>
-
-                  <span className="text-[11px] font-bold text-slate-400">
-                    قيد الانتظار
-                  </span>
-
-                </div>
-
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {passportStats.pending}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  جوازات غير مكتملة
-                </p>
-
-              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                إجمالي العملاء
+              </p>
 
             </div>
 
-            {/* =================================================
+            {/* ISSUED */}
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+
+              <div className="flex items-center justify-between">
+
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <CheckCircle2 size={19} />
+                </div>
+
+                <span className="text-[11px] font-bold text-slate-400">
+                  مكتملة
+                </span>
+
+              </div>
+
+              <p className="mt-4 text-2xl font-extrabold text-slate-900">
+                {passportStats.issued}
+              </p>
+
+              <p className="mt-1 text-xs text-slate-400">
+                جوازات مكتملة
+              </p>
+
+            </div>
+
+            {/* PENDING */}
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+
+              <div className="flex items-center justify-between">
+
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <Clock3 size={19} />
+                </div>
+
+                <span className="text-[11px] font-bold text-slate-400">
+                  قيد الانتظار
+                </span>
+
+              </div>
+
+              <p className="mt-4 text-2xl font-extrabold text-slate-900">
+                {passportStats.pending}
+              </p>
+
+              <p className="mt-1 text-xs text-slate-400">
+                جوازات غير مكتملة
+              </p>
+
+            </div>
+
+          </div>
+
+          {/* =================================================
                 TABLE HEADER
             ================================================= */}
 
-            <div
-              className="
+          <div
+            className="
                 flex
                 flex-col
                 gap-3
@@ -1462,161 +1453,161 @@ export default function Passports() {
                 sm:items-center
                 sm:justify-between
               "
-            >
+          >
 
-              <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3">
 
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <FileText size={19} />
-                </div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <FileText size={19} />
+              </div>
 
-                <div>
+              <div>
 
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    ملفات جوازات السفر
-                  </h2>
+                <h2 className="text-base font-extrabold text-slate-900">
+                  ملفات جوازات السفر
+                </h2>
 
-                  <p className="mt-1 text-xs text-slate-400">
-                    {filteredCustomers.length}{" "}
-                    {filteredCustomers.length === 1
-                      ? "عميل"
-                      : "عملاء"}{" "}
-                    في الرحلة الحالية
-                  </p>
-
-                </div>
+                <p className="mt-1 text-xs text-slate-400">
+                  {filteredCustomers.length}{" "}
+                  {filteredCustomers.length === 1
+                    ? "عميل"
+                    : "عملاء"}{" "}
+                  في الرحلة الحالية
+                </p>
 
               </div>
 
-              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500">
-                {
-                  filteredPassports.filter(
-                    (item) =>
-                      Boolean(
-                        getPassportFile(
-                          item,
-                        ),
-                      ),
-                  ).length
-                }{" "}
-                ملف متاح
-              </span>
-
             </div>
 
-            {/* =================================================
+            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500">
+              {
+                filteredPassports.filter(
+                  (item) =>
+                    Boolean(
+                      getPassportFile(
+                        item,
+                      ),
+                    ),
+                ).length
+              }{" "}
+              ملف متاح
+            </span>
+
+          </div>
+
+          {/* =================================================
                 DOCUMENT TABLE
             ================================================= */}
 
-            <DocumentTable
-              customers={
-                filteredCustomers
-              }
+          <DocumentTable
+            customers={
+              filteredCustomers
+            }
 
-              documents={
-                filteredPassports
-              }
+            documents={
+              filteredPassports
+            }
 
-              loading={loading}
+            loading={loading}
 
-              documentType="Passport"
+            documentType="Passport"
 
-              documentKey="passportId"
+            documentKey="passportId"
 
-              onDownload={
-                downloadFile
-              }
+            onDownload={
+              downloadFile
+            }
 
-              downloadingId={
-                downloadingId
-              }
+            downloadingId={
+              downloadingId
+            }
 
-              onAdd={
-                handleAdd
-              }
+            onAdd={
+              handleAdd
+            }
 
-              onEdit={
-                handleEdit
-              }
+            onEdit={
+              handleEdit
+            }
 
-              onDelete={
-                handleDelete
-              }
+            onDelete={
+              handleDelete
+            }
 
-              deletingId={
-                deletingId
-              }
+            deletingId={
+              deletingId
+            }
 
-              onPreview={
-                openPreview
-              }
+            onPreview={
+              openPreview
+            }
 
-              canRead={
-                canReadPassports
-              }
+            canRead={
+              canReadPassports
+            }
 
-              getPermissions={
-                getPassportPermissions
-              }
-            />
+            getPermissions={
+              getPassportPermissions
+            }
+          />
 
-          </>
-        )}
+        </>
+      )}
 
-        {/* =================================================
+      {/* =================================================
             ADD / EDIT MODAL
         ================================================= */}
 
-        {showAddModal &&
-          selectedTrip &&
-          canOpenDocumentModal && (
-            <AddDocumentModal
-              type="passport"
+      {showAddModal &&
+        selectedTrip &&
+        canOpenDocumentModal && (
+          <AddDocumentModal
+            type="passport"
 
-              tripId={
-                selectedTrip
-              }
+            tripId={
+              selectedTrip
+            }
 
-              selectedCustomerId={
-                selectedCustomer?._id ||
-                ""
-              }
+            selectedCustomerId={
+              selectedCustomer?._id ||
+              ""
+            }
 
-              document={
-                editingDocument
-              }
+            document={
+              editingDocument
+            }
 
-              mode={
-                documentMode
-              }
+            mode={
+              documentMode
+            }
 
-              onClose={
-                closeModal
-              }
+            onClose={
+              closeModal
+            }
 
-              onSaved={async () => {
-                await fetchData();
-              }}
-            />
-          )}
+            onSaved={async () => {
+              await fetchData();
+            }}
+          />
+        )}
 
-        {/* =================================================
+      {/* =================================================
             PREVIEW
         ================================================= */}
 
-        {preview &&
-          canReadPassports && (
-            <DocumentPreview
-              preview={
-                preview
-              }
-              onClose={
-                closePreview
-              }
-            />
-          )}
+      {preview &&
+        canReadPassports && (
+          <DocumentPreview
+            preview={
+              preview
+            }
+            onClose={
+              closePreview
+            }
+          />
+        )}
 
-      </div>
     </div>
-  );
+  </div>
+);
 }
