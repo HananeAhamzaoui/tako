@@ -370,7 +370,7 @@ export default function TripModal({
 
     for (const segment of validSegments) {
       if (!segment.pnr.trim()) {
-        return `يجب إدخال رقم PNR في جميع رحلات ${directionName}.`;
+        return `يجب إدخال رقم الطائرة في جميع رحلات ${directionName}.`;
       }
 
       if (!segment.date) {
@@ -636,7 +636,7 @@ export default function TripModal({
 
                   <div>
                     <label className="mb-2 block text-xs font-medium text-gray-600">
-                      PNR
+                      رقم الطائرة
                     </label>
 
                     <input
