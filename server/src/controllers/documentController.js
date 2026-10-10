@@ -38,8 +38,7 @@ const getCustomerName = (customer) => {
 
   return (
     `${ customer.frFirstName || "" } ${ customer.frLastName || "" } `.trim() ||
-    `${ customer.arFirstName || "" } ${ customer.arLastName || "" } `.trim() ||
-    `${ customer.firstName || "" } ${ customer.lastName || "" } `.trim()
+    `${ customer.arFirstName || "" } ${ customer.arLastName || "" } `.trim()
   );
 };
 
