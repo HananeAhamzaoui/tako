@@ -116,12 +116,12 @@ export default function ProgramModal({
   // CHANGE
   // =====================================================
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (field) => (e) => {
+    const { value } = e.target;
 
     setForm((previous) => ({
       ...previous,
-      [name]: value,
+      [field]: value,
     }));
   };
 
@@ -214,15 +214,13 @@ export default function ProgramModal({
 
     const data = {
       name,
-
       type: form.type || "",
-
       number:
         Number.isFinite(number) && number > 0
           ? number
           : undefined,
-
-      imageFile,
+      imageFile: imageFile || null,
+      image: program?.image || "",
     };
 
     await onSubmit(data);
@@ -300,9 +298,8 @@ export default function ProgramModal({
                 <input
                   type="number"
                   min="1"
-                  name="number"
                   value={form.number}
-                  onChange={handleChange}
+                  onChange={handleChange("number")}
                   placeholder="1"
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-300 hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
                 />
@@ -320,9 +317,8 @@ export default function ProgramModal({
                 </label>
 
                 <select
-                  name="type"
                   value={form.type}
-                  onChange={handleChange}
+                  onChange={handleChange("type")}
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
                 >
                   {programTypes.map((type) => (
@@ -343,9 +339,8 @@ export default function ProgramModal({
 
               <input
                 type="text"
-                name="name"
                 value={form.name}
-                onChange={handleChange}
+                onChange={handleChange("name")}
                 placeholder="مثال: البرنامج الاقتصادي"
                 required
                 className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-300 hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"

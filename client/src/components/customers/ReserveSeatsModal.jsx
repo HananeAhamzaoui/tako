@@ -8,13 +8,9 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
   const queryClient = useQueryClient();
 
   const [count, setCount] = useState(1);
-
   const [sourceMode, setSourceMode] = useState("existing");
-
   const [sourceId, setSourceId] = useState("");
-
   const [loading, setLoading] = useState(false);
-
   const [creatingSource, setCreatingSource] = useState(false);
 
   const [newSource, setNewSource] = useState({
@@ -25,12 +21,31 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
   });
 
   // =========================================================
+  // TRIP DETAILS
+  // =========================================================
+
+  const { data: trip, isLoading: tripLoading } = useQuery({
+    queryKey: ["trip", tripId],
+    queryFn: async () => {
+      const res = await api.get(`/trips/${ tripId }`);
+      return res.data?.trip || res.data?.data || res.data;
+    },
+    enabled: !!tripId,
+  });
+
+  const tripName =
+    trip?.name ||
+    trip?.tripName ||
+    trip?.destination ||
+    trip?.title ||
+    (tripLoading ? "جاري تحميل معلومات الرحلة..." : "الرحلة المحددة");
+
+  // =========================================================
   // SOURCES
   // =========================================================
 
   const { data: sources = [], isLoading: sourcesLoading } = useQuery({
     queryKey: ["sources"],
-
     queryFn: async () => {
       const res = await api.get("/sources");
 
@@ -77,7 +92,8 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
         note: newSource.note.trim(),
       });
 
-      const createdSource = res.data?.source || res.data?.data || res.data;
+      const createdSource =
+        res.data?.source || res.data?.data || res.data;
 
       const createdId = createdSource?._id;
 
@@ -90,7 +106,6 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
       });
 
       setSourceId(createdId);
-
       setSourceMode("existing");
 
       setNewSource({
@@ -106,7 +121,8 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
       await swalError(
         "خطأ",
-        error.response?.data?.message || "حدث خطأ أثناء إنشاء العميل."
+        error.response?.data?.message ||
+          "حدث خطأ أثناء إنشاء العميل."
       );
 
       return null;
@@ -144,9 +160,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
     let finalSourceId = sourceId;
 
-    // =======================================================
     // CREATE SOURCE IF NEEDED
-    // =======================================================
 
     if (sourceMode === "new") {
       finalSourceId = await createSource();
@@ -156,9 +170,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
       }
     }
 
-    // =======================================================
     // SOURCE REQUIRED
-    // =======================================================
 
     if (!finalSourceId) {
       await swalWarning(
@@ -178,7 +190,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
         sourceId: finalSourceId,
       });
 
-      await swalSuccess(`تم حجز ${seatCount} مقعد.`);
+      await swalSuccess(`تم حجز ${ seatCount } مقعد.`);
 
       onSaved?.();
       onClose();
@@ -187,7 +199,8 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
       await swalError(
         "حدث خطأ",
-        error?.response?.data?.message || "تعذر حجز المقاعد."
+        error?.response?.data?.message ||
+          "تعذر حجز المقاعد."
       );
     } finally {
       setLoading(false);
@@ -208,7 +221,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
         p-4
       "
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !loading) {
+        if (e.target === e.currentTarget && !loading && !creatingSource) {
           onClose();
         }
       }}
@@ -222,9 +235,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
           shadow-2xl
         "
       >
-        {/* =================================================
-            HEADER
-        ================================================= */}
+        {/* HEADER */}
 
         <div
           className="
@@ -247,7 +258,9 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
             </div>
 
             <div>
-              <h2 className="text-sm font-bold text-slate-800">حجز مقاعد</h2>
+              <h2 className="text-sm font-bold text-slate-800">
+                حجز مقاعد
+              </h2>
 
               <p className="mt-0.5 text-[10px] text-slate-400">
                 حجز مقاعد مؤقتة للمعتمرين
@@ -258,14 +271,11 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
           <button
             type="button"
             onClick={onClose}
-            disabled={loading}
+            disabled={loading || creatingSource}
             className="
-              rounded-lg
-              p-2
-              text-slate-400
-              transition
-              hover:bg-slate-100
-              hover:text-slate-600
+              rounded-lg p-2
+              text-slate-400 transition
+              hover:bg-slate-100 hover:text-slate-600
               disabled:opacity-40
             "
           >
@@ -273,12 +283,10 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
           </button>
         </div>
 
-        {/* =================================================
-            FORM
-        ================================================= */}
+        {/* FORM */}
 
         <form onSubmit={handleReserve} className="space-y-5 p-5">
-          {/* TRIP */}
+          {/* TRIP NAME */}
 
           <div>
             <label className="mb-1.5 block text-[10px] font-bold text-slate-600">
@@ -287,20 +295,27 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
             <div
               className="
-                rounded-xl
-                border border-slate-200
-                bg-slate-50
-                px-3 py-2.5
-                text-xs
-                font-semibold
-                text-slate-600
+                flex items-center gap-2
+                rounded-xl border border-slate-200
+                bg-slate-50 px-3 py-2.5
+                text-xs font-semibold text-slate-700
               "
             >
-              {tripId}
+              {tripLoading ? (
+                <>
+                  <Loader2
+                    size={14}
+                    className="animate-spin text-blue-600"
+                  />
+                  <span>جاري تحميل معلومات الرحلة...</span>
+                </>
+              ) : (
+                <span>{tripName}</span>
+              )}
             </div>
 
             <p className="mt-1 text-[9px] text-slate-400">
-              الرحلة المحددة حالياً
+              اسم الرحلة المحددة حالياً
             </p>
           </div>
 
@@ -309,13 +324,7 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
           <div>
             <label
               htmlFor="reserve-count"
-              className="
-                mb-1.5
-                block
-                text-[10px]
-                font-bold
-                text-slate-600
-              "
+              className="mb-1.5 block text-[10px] font-bold text-slate-600"
             >
               عدد المقاعد
             </label>
@@ -329,38 +338,23 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
               onChange={(e) => setCount(e.target.value)}
               disabled={loading}
               className="
-                w-full
-                rounded-xl
-                border border-slate-200
-                bg-white
-                px-3 py-2.5
-                text-xs
-                font-semibold
-                text-slate-700
-                outline-none
-                transition
-                focus:border-blue-400
-                focus:ring-2
-                focus:ring-blue-100
+                w-full rounded-xl
+                border border-slate-200 bg-white
+                px-3 py-2.5 text-xs font-semibold
+                text-slate-700 outline-none transition
+                focus:border-blue-400 focus:ring-2 focus:ring-blue-100
                 disabled:bg-slate-50
               "
             />
           </div>
 
-          {/* =================================================
-              SOURCE
-          ================================================= */}
+          {/* SOURCE */}
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="reserve-source"
-                className="
-                  block
-                  text-[10px]
-                  font-bold
-                  text-slate-600
-                "
+                className="block text-[10px] font-bold text-slate-600"
               >
                 العميل
               </label>
@@ -368,22 +362,22 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
               <button
                 type="button"
                 onClick={() => {
-                  setSourceMode(sourceMode === "existing" ? "new" : "existing");
+                  setSourceMode(
+                    sourceMode === "existing" ? "new" : "existing"
+                  );
                 }}
                 disabled={loading || creatingSource}
                 className="
                   flex items-center gap-1
-                  text-[10px]
-                  font-bold
-                  text-blue-600
-                  transition
-                  hover:text-blue-700
+                  text-[10px] font-bold text-blue-600
+                  transition hover:text-blue-700
                   disabled:opacity-40
                 "
               >
                 <Plus size={12} />
-
-                {sourceMode === "existing" ? "عميل جديد" : "اختيار عميل"}
+                {sourceMode === "existing"
+                  ? "عميل جديد"
+                  : "اختيار عميل"}
               </button>
             </div>
 
@@ -396,30 +390,26 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
                 onChange={(e) => setSourceId(e.target.value)}
                 disabled={loading || sourcesLoading}
                 className="
-                  w-full
-                  rounded-xl
-                  border border-slate-200
-                  bg-white
-                  px-3 py-2.5
-                  text-xs
-                  font-semibold
-                  text-slate-700
-                  outline-none
-                  transition
-                  focus:border-blue-400
-                  focus:ring-2
-                  focus:ring-blue-100
+                  w-full rounded-xl
+                  border border-slate-200 bg-white
+                  px-3 py-2.5 text-xs font-semibold
+                  text-slate-700 outline-none transition
+                  focus:border-blue-400 focus:ring-2 focus:ring-blue-100
                   disabled:bg-slate-50
                 "
               >
                 <option value="">
-                  {sourcesLoading ? "جاري تحميل العملاء..." : "اختر العميل"}
+                  {sourcesLoading
+                    ? "جاري تحميل العملاء..."
+                    : "اختر العميل"}
                 </option>
 
                 {sources.map((source) => (
                   <option key={source._id} value={source._id}>
                     {source.name}
-                    {source.type === "agency" ? " — وكالة" : " — شخص"}
+                    {source.type === "agency"
+                      ? " — وكالة"
+                      : " — شخص"}
                   </option>
                 ))}
               </select>
@@ -429,25 +419,19 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
                 <select
                   value={newSource.type}
-                  onChange={(e) => updateNewSource("type", e.target.value)}
+                  onChange={(e) =>
+                    updateNewSource("type", e.target.value)
+                  }
                   disabled={loading || creatingSource}
                   className="
-                    w-full
-                    rounded-xl
-                    border border-slate-200
-                    bg-white
-                    px-3 py-2.5
-                    text-xs
-                    font-semibold
-                    text-slate-700
-                    outline-none
-                    focus:border-blue-400
-                    focus:ring-2
-                    focus:ring-blue-100
+                    w-full rounded-xl
+                    border border-slate-200 bg-white
+                    px-3 py-2.5 text-xs font-semibold
+                    text-slate-700 outline-none
+                    focus:border-blue-400 focus:ring-2 focus:ring-blue-100
                   "
                 >
                   <option value="person">شخص</option>
-
                   <option value="agency">وكالة</option>
                 </select>
 
@@ -456,22 +440,17 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
                 <input
                   type="text"
                   value={newSource.name}
-                  onChange={(e) => updateNewSource("name", e.target.value)}
+                  onChange={(e) =>
+                    updateNewSource("name", e.target.value)
+                  }
                   disabled={loading || creatingSource}
                   placeholder="اسم العميل"
                   className="
-                    w-full
-                    rounded-xl
-                    border border-slate-200
-                    bg-white
-                    px-3 py-2.5
-                    text-xs
-                    font-semibold
-                    text-slate-700
-                    outline-none
-                    focus:border-blue-400
-                    focus:ring-2
-                    focus:ring-blue-100
+                    w-full rounded-xl
+                    border border-slate-200 bg-white
+                    px-3 py-2.5 text-xs font-semibold
+                    text-slate-700 outline-none
+                    focus:border-blue-400 focus:ring-2 focus:ring-blue-100
                   "
                 />
 
@@ -480,22 +459,17 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
                 <input
                   type="text"
                   value={newSource.phone}
-                  onChange={(e) => updateNewSource("phone", e.target.value)}
+                  onChange={(e) =>
+                    updateNewSource("phone", e.target.value)
+                  }
                   disabled={loading || creatingSource}
                   placeholder="الهاتف (اختياري)"
                   className="
-                    w-full
-                    rounded-xl
-                    border border-slate-200
-                    bg-white
-                    px-3 py-2.5
-                    text-xs
-                    font-semibold
-                    text-slate-700
-                    outline-none
-                    focus:border-blue-400
-                    focus:ring-2
-                    focus:ring-blue-100
+                    w-full rounded-xl
+                    border border-slate-200 bg-white
+                    px-3 py-2.5 text-xs font-semibold
+                    text-slate-700 outline-none
+                    focus:border-blue-400 focus:ring-2 focus:ring-blue-100
                   "
                 />
 
@@ -503,24 +477,18 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
                 <textarea
                   value={newSource.note}
-                  onChange={(e) => updateNewSource("note", e.target.value)}
+                  onChange={(e) =>
+                    updateNewSource("note", e.target.value)
+                  }
                   disabled={loading || creatingSource}
                   placeholder="ملاحظة (اختياري)"
                   rows={2}
                   className="
-                    w-full
-                    resize-none
-                    rounded-xl
-                    border border-slate-200
-                    bg-white
-                    px-3 py-2.5
-                    text-xs
-                    font-semibold
-                    text-slate-700
-                    outline-none
-                    focus:border-blue-400
-                    focus:ring-2
-                    focus:ring-blue-100
+                    w-full resize-none rounded-xl
+                    border border-slate-200 bg-white
+                    px-3 py-2.5 text-xs font-semibold
+                    text-slate-700 outline-none
+                    focus:border-blue-400 focus:ring-2 focus:ring-blue-100
                   "
                 />
               </div>
@@ -531,13 +499,9 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
           <div
             className="
-              rounded-xl
-              border border-amber-100
-              bg-amber-50
-              px-3 py-2.5
-              text-[10px]
-              leading-5
-              text-amber-700
+              rounded-xl border border-amber-100
+              bg-amber-50 px-3 py-2.5
+              text-[10px] leading-5 text-amber-700
             "
           >
             سيتم إنشاء سجلات معتمرين فارغة بالمقاعد المحجوزة. يمكنك لاحقاً تعديل
@@ -552,16 +516,10 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
               onClick={onClose}
               disabled={loading || creatingSource}
               className="
-                flex-1
-                rounded-xl
-                border border-slate-200
-                bg-white
-                px-4 py-2.5
-                text-xs
-                font-bold
-                text-slate-600
-                transition
-                hover:bg-slate-50
+                flex-1 rounded-xl
+                border border-slate-200 bg-white
+                px-4 py-2.5 text-xs font-bold
+                text-slate-600 transition hover:bg-slate-50
                 disabled:opacity-40
               "
             >
@@ -570,21 +528,18 @@ export default function ReserveSeatsModal({ tripId, onClose, onSaved }) {
 
             <button
               type="submit"
-              disabled={loading || creatingSource || sourcesLoading}
+              disabled={
+                loading ||
+                creatingSource ||
+                sourcesLoading ||
+                tripLoading
+              }
               className="
-                flex flex-1
-                items-center justify-center
-                gap-2
-                rounded-xl
-                bg-blue-600
-                px-4 py-2.5
-                text-xs
-                font-bold
-                text-white
-                transition
-                hover:bg-blue-700
-                disabled:cursor-not-allowed
-                disabled:opacity-50
+                flex flex-1 items-center justify-center gap-2
+                rounded-xl bg-blue-600
+                px-4 py-2.5 text-xs font-bold text-white
+                transition hover:bg-blue-700
+                disabled:cursor-not-allowed disabled:opacity-50
               "
             >
               {loading || creatingSource ? (

@@ -23,7 +23,7 @@ import {
   swalWarning,
   swalSuccess,
   swalConfirm,
-} from "../../utils/swal"; 
+} from "../../utils/swal";
 import { createPortal } from "react-dom";
 
 import DocumentStatus from "./DocumentStatus";
@@ -35,11 +35,13 @@ import CustomerTripRoomModal from "./CustomerTripRoomModal";
 
 import useCustomerDocuments from "./hooks/useCustomerDocuments";
 
+import { formatDate } from "../../utils/date";
+
 import {
   getCustomerPermissions,
   getCustomerNames,
+  getCustomerResponsibleName,
   getCustomerCreatedByData,
-  formatCustomerDateTime,
   normalizeCustomerNotes,
   updateCustomerNotesRequest,
   deleteCustomerRequest,
@@ -142,11 +144,15 @@ export default function CustomerCard({
       ? customer?.sourceId?.name || ""
       : "";
 
+  const responsibleName = getCustomerResponsibleName(customer);
+  const hasResponsibleName =
+    Boolean(responsibleName) && responsibleName !== "-";
+
   const { createdBy, createdByUsername } =
     getCustomerCreatedByData(customer);
 
-  const createdAt = formatCustomerDateTime(customer?.createdAt);
-  const updatedAt = formatCustomerDateTime(customer?.updatedAt);
+  const createdAt = formatDate(customer?.createdAt);
+  const updatedAt = formatDate(customer?.updatedAt);
 
   const customerNotes = normalizeCustomerNotes(customer);
 
@@ -614,82 +620,78 @@ export default function CustomerCard({
                   <h4
                     className="
                       min-w-0
-                      truncate
-                      text-[15px]
-                      font-extrabold
-                      leading-6
+                      break-words
+                      whitespace-normal
+                      text-[12px]
+                      font-bold
+                      leading-5
                       text-slate-900
                     "
-                    title={
-                      fullArabicName || "معتمر بدون اسم"
-                    }
                   >
-                    {fullArabicName || "معتمر بدون اسم"}
+                    <span>{fullArabicName || "معتمر بدون اسم"}</span>
+
+                    {hasResponsibleName && (
+                      <>
+                        <span className="text-slate-400">
+                          {" | الحساب : "}
+                        </span>
+
+                        <span className="text-[#2E72A8]">
+                          {responsibleName}
+                        </span>
+                      </>
+                    )}
                   </h4>
                 </div>
 
-                {fullFrenchName && (
+                {(fullFrenchName || passport?.number) && (
                   <p
                     dir="ltr"
                     className="
+                      flex
                       min-w-0
-                      truncate
-                      text-[15px]
-                      font-extrabold
-                      leading-6
+                      flex-wrap
+                      items-center
+                      gap-x-2
+                      gap-y-0.5
+                      text-[12px]
+                      font-bold
+                      leading-5
                       text-slate-900
                     "
-                    title={fullFrenchName}
                   >
-                    {fullFrenchName}
+                    {fullFrenchName && (
+                      <span className="min-w-0 break-words">
+                        {fullFrenchName}
+                      </span>
+                    )}
+
+                    {fullFrenchName && passport?.number && (
+                      <span className="text-slate-300">|</span>
+                    )}
+
+                    {passport?.number && (
+                      <span className="min-w-0 break-all text-[#2E72A8]">
+                        {passport.number}
+                      </span>
+                    )}
                   </p>
                 )}
 
                 {sourceName && (
                   <p
                     className="
-                      truncate
-                      text-[13px]
+                      min-w-0
+                      break-words
+                      whitespace-normal
+                      text-[11px]
                       font-medium
                       leading-5
                       text-slate-500
                     "
-                    title={`العميل : ${sourceName}`}
                   >
                     العميل : {sourceName}
                   </p>
-                )}
-
-                {customerNotes.length > 0 && (
-                  <span
-                    className="
-                      mt-1
-                      inline-flex
-                      w-fit
-                      items-center
-                      gap-1
-                      rounded-full
-                      border
-                      border-amber-300
-                      bg-amber-50
-                      px-2.5
-                      py-0.5
-                      text-[11px]
-                      font-bold
-                      leading-4
-                      text-amber-700
-                      shadow-sm
-                    "
-                  >
-                    <StickyNote
-                      size={12}
-                      strokeWidth={2.5}
-                    />
-                    {customerNotes.length}{" "}
-                    {customerNotes.length === 1
-                      ? "ملاحظة"
-                      : "ملاحظات"}
-                  </span>
                 )}
               </div>
 
@@ -699,20 +701,21 @@ export default function CustomerCard({
 
               <div
                 className="
-                  mt-0.5
+                  mt-1
                   flex
                   min-w-0
+                  flex-wrap
                   items-center
                   gap-x-2
-                  overflow-hidden
-                  whitespace-nowrap
-                  text-[11px]
+                  gap-y-1
+                  text-[10px]
                   font-medium
+                  leading-4
                   text-slate-400
                 "
               >
                 {createdByUsername && (
-                  <span className="min-w-0 truncate">
+                  <span className="min-w-0 break-words">
                     بواسطة{" "}
                     <span className="font-semibold text-slate-500">
                       {createdByUsername}
@@ -720,8 +723,7 @@ export default function CustomerCard({
 
                     {createdBy?.agencyId?.name && (
                       <span className="font-semibold text-slate-400">
-                        {" "}
-                        ({createdBy.agencyId.name})
+                        {" "}({createdBy.agencyId.name})
                       </span>
                     )}
                   </span>
@@ -730,15 +732,10 @@ export default function CustomerCard({
                 {createdAt && (
                   <>
                     {(createdByUsername || updatedAt) && (
-                      <span className="shrink-0 text-slate-300">
-                        •
-                      </span>
+                      <span className="text-slate-300">•</span>
                     )}
 
-                    <span
-                      className="shrink-0"
-                      title={`تاريخ الإضافة: ${createdAt}`}
-                    >
+                    <span className="min-w-0 break-words">
                       {createdAt}
                     </span>
                   </>
@@ -747,15 +744,10 @@ export default function CustomerCard({
                 {updatedAt && (
                   <>
                     {(createdByUsername || createdAt) && (
-                      <span className="shrink-0 text-slate-300">
-                        •
-                      </span>
+                      <span className="text-slate-300">•</span>
                     )}
 
-                    <span
-                      className="shrink-0"
-                      title={`آخر تعديل: ${updatedAt}`}
-                    >
+                    <span className="min-w-0 break-words">
                       تعديل {updatedAt}
                     </span>
                   </>
@@ -1091,10 +1083,11 @@ export default function CustomerCard({
           </div>
 
           {/* =====================================================
-              CONFIRMATION STATUS
-          ===================================================== */}
+    CONFIRMATION STATUS + NOTES COUNT
+===================================================== */}
 
-          <div className="mt-2.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {/* CONFIRMATION STATUS */}
             <span
               className={`
                 inline-flex
@@ -1103,7 +1096,7 @@ export default function CustomerCard({
                 rounded-full
                 px-2.5
                 py-1
-                text-[11px]
+                text-[10px]
                 font-extrabold
                 ${isConfirmed
                   ? "bg-emerald-50 text-emerald-700"
@@ -1114,15 +1107,31 @@ export default function CustomerCard({
               {isConfirmed ? (
                 <Check size={11} strokeWidth={3} />
               ) : (
-                <CircleAlert
-                  size={11}
-                  strokeWidth={2.5}
-                />
+                <CircleAlert size={11} strokeWidth={2.5} />
               )}
 
-              {isConfirmed
-                ? "مؤكد"
-                : "بانتظار التأكيد"}
+              {isConfirmed ? "مؤكد" : "بانتظار التأكيد"}
+            </span>
+
+            {/* NOTES COUNT */}
+            <span
+              className="
+                inline-flex
+                items-center
+                gap-1.5
+                rounded-full
+                bg-slate-100
+                px-2.5
+                py-1
+                text-[10px]
+                font-bold
+                text-slate-600
+              "
+            >
+              <StickyNote size={11} />
+
+              {customerNotes.length}{" "}
+              {customerNotes.length === 1 ? "ملاحظة" : "ملاحظات"}
             </span>
           </div>
         </div>

@@ -14,6 +14,8 @@ import {
   UserCircle,
 } from "lucide-react";
 
+import { formatDate } from "../../utils/date";
+
 export default function CustomerInfoModal({ customer, close }) {
   if (!customer) {
     return null;
@@ -23,13 +25,11 @@ export default function CustomerInfoModal({ customer, close }) {
   // CUSTOMER NAMES
   // =====================================================
 
-  const fullArabicName = `${customer.arFirstName || ""} ${
-    customer.arLastName || ""
-  }`.trim();
+  const fullArabicName = `${customer.arFirstName || ""} ${customer.arLastName || ""
+    }`.trim();
 
-  const fullFrenchName = `${customer.frFirstName || ""} ${
-    customer.frLastName || ""
-  }`.trim();
+  const fullFrenchName = `${customer.frFirstName || ""} ${customer.frLastName || ""
+    }`.trim();
 
   // =====================================================
   // POPULATED DATA
@@ -81,7 +81,8 @@ export default function CustomerInfoModal({ customer, close }) {
   // HELPERS
   // =====================================================
 
-  const formatDate = (value) => {
+  // Keep passport expiry date in dd/mm/yyyy.
+  const formatPassportExpiryDate = (value) => {
     if (!value) {
       return "-";
     }
@@ -95,24 +96,38 @@ export default function CustomerInfoModal({ customer, close }) {
     return date.toLocaleDateString("fr-MA");
   };
 
-  const formatDateTime = (value) => {
+  // Passport expiry text color only.
+  const getPassportExpiryColor = (value) => {
     if (!value) {
-      return "-";
+      return "";
     }
 
-    const date = new Date(value);
+    const expiryDate = new Date(value);
 
-    if (Number.isNaN(date.getTime())) {
-      return value;
+    if (Number.isNaN(expiryDate.getTime())) {
+      return "";
     }
 
-    return date.toLocaleString("fr-MA", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    expiryDate.setHours(0, 0, 0, 0);
+
+    const sixMonthsFromNow = new Date(today);
+    sixMonthsFromNow.setMonth(sixMonthsFromNow.getMonth() + 6);
+
+    const oneYearFromNow = new Date(today);
+    oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
+
+    if (expiryDate >= oneYearFromNow) {
+      return "text-emerald-600";
+    }
+
+    if (expiryDate >= sixMonthsFromNow) {
+      return "text-amber-500";
+    }
+
+    return "text-red-600";
   };
 
   const formatPrice = (value) => {
@@ -198,13 +213,11 @@ export default function CustomerInfoModal({ customer, close }) {
       return responsible;
     }
 
-    const arabicName = `${responsible.arFirstName || ""} ${
-      responsible.arLastName || ""
-    }`.trim();
+    const arabicName = `${responsible.arFirstName || ""} ${responsible.arLastName || ""
+      }`.trim();
 
-    const frenchName = `${responsible.frFirstName || ""} ${
-      responsible.frLastName || ""
-    }`.trim();
+    const frenchName = `${responsible.frFirstName || ""} ${responsible.frLastName || ""
+      }`.trim();
 
     return arabicName || frenchName || "-";
   };
@@ -222,13 +235,11 @@ export default function CustomerInfoModal({ customer, close }) {
       return source.name;
     }
 
-    const arabicName = `${source.arFirstName || ""} ${
-      source.arLastName || ""
-    }`.trim();
+    const arabicName = `${source.arFirstName || ""} ${source.arLastName || ""
+      }`.trim();
 
-    const frenchName = `${source.frFirstName || ""} ${
-      source.frLastName || ""
-    }`.trim();
+    const frenchName = `${source.frFirstName || ""} ${source.frLastName || ""
+      }`.trim();
 
     return arabicName || frenchName || "-";
   };
@@ -295,13 +306,13 @@ export default function CustomerInfoModal({ customer, close }) {
   }) => (
     <div
       className="
-        rounded-xl
-        border
-        border-slate-200
-        bg-slate-50
-        px-3.5
-        py-3
-      "
+      rounded-xl
+      border
+      border-slate-200
+      bg-slate-50
+      px-3.5
+      py-3
+    "
     >
       <p className="text-[10px] font-semibold text-slate-400">
         {label}
@@ -310,13 +321,12 @@ export default function CustomerInfoModal({ customer, close }) {
       <p
         dir={dir}
         className={`
-          mt-1.5
-          break-words
-          text-sm
-          font-extrabold
-          text-slate-700
-          ${valueClassName}
-        `}
+        mt-1.5
+        break-words
+        text-sm
+        font-extrabold
+        ${valueClassName || "text-slate-700"}
+      `}
       >
         {value || "-"}
       </p>
@@ -389,10 +399,9 @@ export default function CustomerInfoModal({ customer, close }) {
         border
         px-4
         py-3
-        ${
-          required
-            ? "border-emerald-100 bg-emerald-50/60"
-            : "border-slate-200 bg-slate-50"
+        ${required
+          ? "border-emerald-100 bg-emerald-50/60"
+          : "border-slate-200 bg-slate-50"
         }
       `}
     >
@@ -410,10 +419,9 @@ export default function CustomerInfoModal({ customer, close }) {
           py-1
           text-[10px]
           font-extrabold
-          ${
-            required
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-slate-200 text-slate-500"
+          ${required
+            ? "bg-emerald-100 text-emerald-700"
+            : "bg-slate-200 text-slate-500"
           }
         `}
       >
@@ -509,10 +517,9 @@ export default function CustomerInfoModal({ customer, close }) {
                         py-1
                         text-[10px]
                         font-extrabold
-                        ${
-                          isConfirmed
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-amber-50 text-amber-700"
+                        ${isConfirmed
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-700"
                         }
                       `}
                     >
@@ -623,7 +630,6 @@ export default function CustomerInfoModal({ customer, close }) {
                   </p>
 
                   <p
-                    dir="ltr"
                     className="
                       truncate
                       text-[11px]
@@ -631,7 +637,7 @@ export default function CustomerInfoModal({ customer, close }) {
                       text-slate-700
                     "
                   >
-                    {formatDateTime(customer.createdAt)}
+                    {formatDate(customer.createdAt) || "-"}
                   </p>
                 </div>
               </div>
@@ -655,7 +661,6 @@ export default function CustomerInfoModal({ customer, close }) {
                   </p>
 
                   <p
-                    dir="ltr"
                     className="
                       truncate
                       text-[11px]
@@ -663,7 +668,7 @@ export default function CustomerInfoModal({ customer, close }) {
                       text-slate-700
                     "
                   >
-                    {formatDateTime(customer.updatedAt)}
+                    {formatDate(customer.updatedAt) || "-"}
                   </p>
                 </div>
               </div>
@@ -701,12 +706,16 @@ export default function CustomerInfoModal({ customer, close }) {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <InfoItem
-                    label="Prénom"
+                    label="الاسم بالفرنسية"
                     value={customer.frFirstName}
                     dir="ltr"
                   />
 
-                  <InfoItem label="Nom" value={customer.frLastName} dir="ltr" />
+                  <InfoItem
+                    label="النسب بالفرنسية"
+                    value={customer.frLastName}
+                    dir="ltr"
+                  />
                 </div>
 
                 {/* ROW 3 - PASSPORT */}
@@ -720,8 +729,11 @@ export default function CustomerInfoModal({ customer, close }) {
 
                   <InfoItem
                     label="تاريخ انتهاء الجواز"
-                    value={formatDate(passport?.expiryDate)}
+                    value={formatPassportExpiryDate(passport?.expiryDate)}
                     dir="ltr"
+                    valueClassName={getPassportExpiryColor(
+                      passport?.expiryDate
+                    )}
                   />
                 </div>
 
@@ -775,6 +787,7 @@ export default function CustomerInfoModal({ customer, close }) {
                   <InfoItem
                     label="اسم الرحلة"
                     value={trip?.name || trip?.title || trip?.number || "-"}
+                    dir="ltr"
                   />
 
                   <InfoItem label="الفندق" value={hotel?.name || "-"} />

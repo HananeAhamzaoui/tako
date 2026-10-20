@@ -97,7 +97,7 @@ export const exportCustomersToExcel = (
           `${sourceName || ""} ${sourcePhone || ""
             }`.trim(),
 
-        "الحساب - الرقم":
+        "الحساب - الهاتف":
           `${responsibleName || ""} ${accountPhone || ""
             }`.trim(),
 

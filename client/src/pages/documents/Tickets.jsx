@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -14,7 +15,10 @@ import {
   Clock3,
   FolderArchive,
   TicketCheck,
+  Plane,
 } from "lucide-react";
+
+import { PDFDocument } from "pdf-lib";
 
 import {
   swalSuccess,
@@ -56,6 +60,10 @@ const hasPermission = (key) =>
     typeof item === "string" ? item === key : item?.key === key,
   );
 
+// =====================================================
+// COMPONENT
+// =====================================================
+
 export default function Tickets() {
   const [selectedTrip, setSelectedTrip] = useState("");
 
@@ -69,6 +77,8 @@ export default function Tickets() {
   const [downloadingId, setDownloadingId] = useState(null);
 
   const [downloadingAll, setDownloadingAll] = useState(false);
+
+  const [downloadingAllPdf, setDownloadingAllPdf] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -273,7 +283,7 @@ export default function Tickets() {
   };
 
   // =====================================================
-  // DOWNLOAD
+  // DOWNLOAD SINGLE FILE
   // =====================================================
 
   const downloadFile = async (document) => {
@@ -349,10 +359,7 @@ export default function Tickets() {
     );
 
     if (!documentsWithFiles.length) {
-      await swalInfo(
-        "لا توجد ملفات",
-        "لا توجد تذاكر متاحة للتحميل.",
-      );
+      await swalInfo("لا توجد ملفات", "لا توجد تذاكر متاحة للتحميل.");
 
       return;
     }
@@ -382,6 +389,128 @@ export default function Tickets() {
       );
     } finally {
       setDownloadingAll(false);
+    }
+  };
+
+  // =====================================================
+  // DOWNLOAD ALL AS ONE PDF
+  // =====================================================
+
+  const downloadAllAsPdf = async () => {
+    const documentsWithFiles = filteredTickets.filter(
+      (ticket) =>
+        ticket?.image ||
+        ticket?.file ||
+        ticket?.fileUrl ||
+        ticket?.url ||
+        ticket?.path,
+    );
+
+    if (!documentsWithFiles.length) {
+      await swalInfo("لا توجد ملفات", "لا توجد تذاكر متاحة للتحميل.");
+
+      return;
+    }
+
+    try {
+      setDownloadingAllPdf(true);
+
+      const mergedPdf = await PDFDocument.create();
+
+      let addedFiles = 0;
+      let skippedFiles = 0;
+
+      for (const ticket of documentsWithFiles) {
+        const fileUrl = getFileUrl(ticket);
+
+        if (!fileUrl) {
+          skippedFiles++;
+          continue;
+        }
+
+        try {
+          const response = await fetch(fileUrl);
+
+          if (!response.ok) {
+            console.warn(
+              `Could not download ticket ${ticket._id}:`,
+              response.status,
+            );
+
+            skippedFiles++;
+            continue;
+          }
+
+          const fileBytes = await response.arrayBuffer();
+
+          const sourcePdf = await PDFDocument.load(fileBytes);
+
+          const pages = await mergedPdf.copyPages(
+            sourcePdf,
+            sourcePdf.getPageIndices(),
+          );
+
+          pages.forEach((page) => mergedPdf.addPage(page));
+
+          addedFiles++;
+        } catch (error) {
+          console.warn(
+            `Could not merge ticket ${ticket._id}:`,
+            error.message,
+          );
+
+          skippedFiles++;
+        }
+      }
+
+      if (!addedFiles || mergedPdf.getPageCount() === 0) {
+        throw new Error("NO_FILES_DOWNLOADED");
+      }
+
+      const pdfBytes = await mergedPdf.save();
+
+      const blob = new Blob([pdfBytes], {
+        type: "application/pdf",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+
+      const link = window.document.createElement("a");
+
+      link.href = url;
+      link.download = `tickets_${selectedTrip}.pdf`;
+
+      window.document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+
+      if (skippedFiles > 0) {
+        await swalWarning(
+          "تم إنشاء ملف PDF جزئياً",
+          `تم دمج ${addedFiles} ملفاً، وتعذر دمج ${skippedFiles} ملفاً. تأكد من أن الملفات غير المضافة بصيغة PDF وأن روابطها قابلة للوصول.`,
+        );
+      } else {
+        await swalSuccess(
+          `تم دمج ${addedFiles} تذكرة في ملف PDF واحد.`,
+        );
+      }
+    } catch (error) {
+      console.error("DOWNLOAD TICKETS PDF ERROR:", error);
+
+      await swalError(
+        "فشل التحميل",
+        error.message === "NO_FILES_DOWNLOADED"
+          ? "تعذر تحميل ملفات PDF صالحة للدمج. تحقق من الملفات المتاحة."
+          : "تعذر إنشاء ملف PDF. تحقق من اتصالك وإمكانية الوصول إلى الملفات.",
+      );
+    } finally {
+      setDownloadingAllPdf(false);
     }
   };
 
@@ -434,9 +563,7 @@ export default function Tickets() {
     try {
       setDeletingId(String(document._id));
 
-      await api.put(
-        `/documents/ticket/${document._id}/clear`,
-      );
+      await api.put(`/documents/ticket/${document._id}/clear`);
 
       await fetchData();
 
@@ -449,8 +576,7 @@ export default function Tickets() {
 
       await swalError(
         "حدث خطأ",
-        error.response?.data?.message ||
-        "تعذر إزالة بيانات التذكرة.",
+        error.response?.data?.message || "تعذر إزالة بيانات التذكرة.",
       );
     } finally {
       setDeletingId(null);
@@ -499,10 +625,7 @@ export default function Tickets() {
     }
 
     if (selectedFile.type !== "application/pdf") {
-      swalError(
-        "ملف غير صالح",
-        "يرجى اختيار ملف PDF.",
-      );
+      swalError("ملف غير صالح", "يرجى اختيار ملف PDF.");
 
       event.target.value = "";
 
@@ -539,9 +662,6 @@ export default function Tickets() {
       const formData = new FormData();
 
       formData.append("file", bulkFile);
-
-      // IMPORTANT:
-      // Keep the exact existing TripSelect relationship.
       formData.append("tripId", selectedTrip);
 
       const response = await api.post(
@@ -571,431 +691,373 @@ export default function Tickets() {
   };
 
   // =====================================================
+  // DERIVED DISPLAY DATA
+  // =====================================================
+
+  const ticketFilesCount = filteredTickets.filter(
+    (item) =>
+      item?.image ||
+      item?.file ||
+      item?.fileUrl ||
+      item?.url ||
+      item?.path,
+  ).length;
+
+  // =====================================================
   // RETURN
   // =====================================================
 
   return (
     <div
       dir="rtl"
-      className="
-        min-h-full
-        bg-gradient-to-br
-        from-slate-50
-        via-white
-        to-slate-100
-        px-4
-        py-5
-        sm:px-6
-        lg:px-8
-      "
+      className="min-h-full bg-[#F5F7FA] px-4 py-5 sm:px-6 lg:px-8"
     >
       <div className="mx-auto max-w-[1700px] space-y-6">
         {/* =================================================
             HERO
         ================================================= */}
 
-        <div
-          className="
-            relative
-            overflow-hidden
-            rounded-[28px]
-            border
-            border-slate-200
-            bg-white
-            p-6
-            shadow-[0_12px_40px_rgba(15,23,42,0.06)]
-            sm:p-8
-          "
-        >
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -left-16
-              -top-20
-              h-56
-              w-56
-              rounded-full
-              bg-blue-100/70
-              blur-3xl
-            "
-          />
+        <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] p-6 text-white shadow-[0_16px_45px_rgba(46,114,168,0.20)] sm:p-8">
+          <div className="pointer-events-none absolute -left-16 -top-24 -z-10 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-28 right-[30%] -z-10 h-72 w-72 rounded-full bg-[#D17146]/20 blur-3xl" />
+          <div className="pointer-events-none absolute right-16 top-0 -z-10 h-40 w-40 rounded-full border border-white/10" />
+          <div className="pointer-events-none absolute right-24 top-8 -z-10 h-24 w-24 rounded-full border border-white/10" />
 
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -bottom-24
-              right-10
-              h-64
-              w-64
-              rounded-full
-              bg-cyan-100/60
-              blur-3xl
-            "
-          />
-
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4">
-              <div
-                className="
-                  flex
-                  h-14
-                  w-14
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-2xl
-                  bg-gradient-to-br
-                  from-blue-600
-                  to-cyan-600
-                  text-white
-                  shadow-lg
-                  shadow-blue-200
-                "
-              >
-                <TicketIcon size={27} />
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-white shadow-inner backdrop-blur-sm">
+                <TicketIcon size={28} strokeWidth={1.8} />
               </div>
 
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                    التذاكر
-                  </h1>
+              <div className="min-w-0">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
 
                   {selectedTrip && (
-                    <span
-                      className="
-                        rounded-full
-                        border
-                        border-blue-200
-                        bg-blue-50
-                        px-3
-                        py-1
-                        text-xs
-                        font-bold
-                        text-blue-700
-                      "
-                    >
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F5B08E]" />
                       الرحلة محددة
                     </span>
                   )}
                 </div>
 
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  إدارة تذاكر السفر ومتابعة حالة كل عميل واستيراد ملفات التذاكر
-                  دفعة واحدة.
+                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  تذاكر السفر
+                </h1>
+
+                <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-50/90">
+                  إدارة تذاكر العملاء، وتنزيل الملفات بشكل منفصل أو مجمّع،
+                  واستيراد ملف PDF يحتوي على تذاكر الرحلة.
                 </p>
               </div>
             </div>
 
             {selectedTrip && canReadTickets && (
-              <button
-                type="button"
-                disabled={!hasTicketFiles || downloadingAll}
-                onClick={downloadAll}
-                title="تحميل جميع التذاكر"
-                className="
-                  inline-flex
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-2xl
-                  bg-slate-900
-                  px-5
-                  py-3
-                  text-sm
-                  font-bold
-                  text-white
-                  shadow-lg
-                  shadow-slate-200
-                  transition
-                  hover:-translate-y-0.5
-                  hover:bg-slate-800
-                  disabled:cursor-not-allowed
-                  disabled:opacity-40
-                "
-              >
-                {downloadingAll ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <FolderArchive size={18} />
-                )}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!hasTicketFiles || downloadingAll}
+                  onClick={downloadAll}
+                  title="تحميل جميع التذاكر كملف ZIP"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/70 bg-white px-4 py-3 text-sm font-extrabold text-[#245D87] shadow-lg shadow-slate-900/10 transition duration-200 hover:-translate-y-0.5 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                >
+                  {downloadingAll ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <FolderArchive size={18} className="text-[#D17146]" />
+                  )}
 
-                {downloadingAll ? "جاري إنشاء ZIP..." : "تحميل الكل"}
-              </button>
+                  {downloadingAll ? "جاري إنشاء ZIP..." : "تحميل ZIP"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!hasTicketFiles || downloadingAllPdf}
+                  onClick={downloadAllAsPdf}
+                  title="دمج جميع التذاكر في ملف PDF واحد"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/15 px-4 py-3 text-sm font-extrabold text-white backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                >
+                  {downloadingAllPdf ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <FileText size={18} />
+                  )}
+
+                  {downloadingAllPdf ? "جاري إنشاء PDF..." : "ملف PDF واحد"}
+                </button>
+              </div>
             )}
           </div>
-        </div>
+
+          <div className="relative mt-7 grid grid-cols-1 gap-3 border-t border-white/15 pt-5 sm:grid-cols-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
+                <Plane size={17} />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-blue-100">نطاق العمل</p>
+                <p className="mt-0.5 text-sm font-bold">حسب الرحلة</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
+                <Users size={17} />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-blue-100">العملاء</p>
+                <p className="mt-0.5 text-sm font-bold">
+                  {selectedTrip ? ticketStats.customers : "—"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
+                <TicketCheck size={17} />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-blue-100">ملفات التذاكر</p>
+                <p className="mt-0.5 text-sm font-bold">
+                  {selectedTrip && canReadTickets ? ticketFilesCount : "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* =================================================
             TRIP SELECT
         ================================================= */}
 
-        <div
-          className="
-            rounded-[24px]
-            border
-            border-slate-200
-            bg-white
-            p-4
-            shadow-[0_8px_30px_rgba(15,23,42,0.05)]
-            sm:p-5
-          "
-        >
-          <div className="mb-3 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <TicketIcon size={16} />
+        <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+          <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2E72A8]">
+              <Plane size={19} />
             </div>
 
             <div>
-              <p className="text-sm font-bold text-slate-800">اختر الرحلة</p>
-
-              <p className="text-xs text-slate-400">
-                حدد الرحلة لعرض العملاء والتذاكر الخاصة بها.
+              <h2 className="text-sm font-extrabold text-slate-800">
+                اختيار الرحلة
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-slate-400">
+                حدد الرحلة لعرض العملاء والتذاكر المرتبطة بها.
               </p>
             </div>
           </div>
 
-          <TripSelect tripId={selectedTrip} setTripId={setSelectedTrip} />
-        </div>
+          <div className="p-5 sm:p-6">
+            <TripSelect
+              tripId={selectedTrip}
+              setTripId={setSelectedTrip}
+            />
+          </div>
+        </section>
 
         {/* =================================================
-            NO TRIP
+            NO TRIP / NO PERMISSION
         ================================================= */}
 
         {!selectedTrip ? (
-          <div
-            className="
-              flex
-              min-h-[320px]
-              flex-col
-              items-center
-              justify-center
-              rounded-[28px]
-              border
-              border-dashed
-              border-slate-300
-              bg-white
-              px-6
-              text-center
-              shadow-[0_8px_30px_rgba(15,23,42,0.04)]
-            "
-          >
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-300">
-              <TicketIcon size={30} />
+          <section className="flex min-h-[320px] flex-col items-center justify-center rounded-[26px] border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-sm">
+            <div className="flex h-[76px] w-[76px] items-center justify-center rounded-[24px] bg-blue-50 text-[#2E72A8]">
+              <TicketIcon size={32} strokeWidth={1.6} />
             </div>
 
-            <p className="mt-5 text-base font-bold text-slate-700">
+            <h2 className="mt-5 text-base font-extrabold text-slate-800">
               لم يتم اختيار رحلة
-            </p>
+            </h2>
 
-            <p className="mt-1 max-w-md text-sm text-slate-400">
+            <p className="mt-2 max-w-md text-sm leading-7 text-slate-400">
               اختر رحلة من القائمة أعلاه لعرض العملاء والتذاكر الخاصة بها.
             </p>
-          </div>
+
+            <div className="mt-5 flex items-center gap-2 rounded-full bg-orange-50 px-4 py-2 text-xs font-bold text-[#B65D38]">
+              <span className="h-2 w-2 rounded-full bg-[#D17146]" />
+              اختر رحلة للمتابعة
+            </div>
+          </section>
         ) : !canReadTickets ? (
-          <div
-            className="
-              flex
-              min-h-[320px]
-              items-center
-              justify-center
-              rounded-[28px]
-              border
-              border-slate-200
-              bg-white
-              shadow-[0_8px_30px_rgba(15,23,42,0.04)]
-            "
-          >
-            <p className="text-sm font-bold text-slate-500">
-              ليس لديك صلاحية عرض التذاكر
+          <section className="flex min-h-[320px] flex-col items-center justify-center rounded-[26px] border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+              <TicketIcon size={29} />
+            </div>
+
+            <h2 className="mt-4 text-base font-extrabold text-slate-800">
+              الوصول غير متاح
+            </h2>
+
+            <p className="mt-2 text-sm text-slate-500">
+              ليس لديك صلاحية عرض التذاكر.
             </p>
-          </div>
+          </section>
         ) : (
           <>
             {/* =================================================
                 STATS
             ================================================= */}
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                    <Users size={19} />
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="group relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white p-5 shadow-[0_5px_22px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.07)]">
+                <div className="absolute left-0 top-0 h-1 w-full bg-slate-300" />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-500">
+                      إجمالي العملاء
+                    </p>
+                    <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">
+                      {ticketStats.customers}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      العملاء ضمن الرحلة
+                    </p>
                   </div>
 
-                  <span className="text-[11px] font-bold text-slate-400">
-                    العملاء
-                  </span>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 transition group-hover:bg-slate-200">
+                    <Users size={22} />
+                  </div>
                 </div>
-
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {ticketStats.customers}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">إجمالي العملاء</p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    <TicketCheck size={19} />
+              <div className="group relative overflow-hidden rounded-[24px] border border-blue-100 bg-white p-5 shadow-[0_5px_22px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.07)]">
+                <div className="absolute left-0 top-0 h-1 w-full bg-[#2E72A8]" />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-500">
+                      تذاكر مطلوبة
+                    </p>
+                    <p className="mt-3 text-3xl font-black tracking-tight text-[#2E72A8]">
+                      {ticketStats.required}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      حسب إعدادات العملاء
+                    </p>
                   </div>
 
-                  <span className="text-[11px] font-bold text-slate-400">
-                    مطلوبة
-                  </span>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2E72A8] transition group-hover:bg-blue-100">
+                    <TicketCheck size={22} />
+                  </div>
                 </div>
-
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {ticketStats.required}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">تذاكر مطلوبة</p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                    <CheckCircle2 size={19} />
+              <div className="group relative overflow-hidden rounded-[24px] border border-emerald-100 bg-white p-5 shadow-[0_5px_22px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.07)]">
+                <div className="absolute left-0 top-0 h-1 w-full bg-emerald-500" />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-500">
+                      ملفات متوفرة
+                    </p>
+                    <p className="mt-3 text-3xl font-black tracking-tight text-emerald-700">
+                      {ticketStats.issued}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      تذاكر تحتوي على ملفات
+                    </p>
                   </div>
 
-                  <span className="text-[11px] font-bold text-slate-400">
-                    مكتملة
-                  </span>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 transition group-hover:bg-emerald-100">
+                    <CheckCircle2 size={22} />
+                  </div>
                 </div>
-
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {ticketStats.issued}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">تذاكر متوفرة</p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                    <Clock3 size={19} />
+              <div className="group relative overflow-hidden rounded-[24px] border border-orange-100 bg-white p-5 shadow-[0_5px_22px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.07)]">
+                <div className="absolute left-0 top-0 h-1 w-full bg-[#D17146]" />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-500">
+                      قيد الانتظار
+                    </p>
+                    <p className="mt-3 text-3xl font-black tracking-tight text-[#C66A40]">
+                      {ticketStats.pending}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      التذاكر المتبقية المطلوبة
+                    </p>
                   </div>
 
-                  <span className="text-[11px] font-bold text-slate-400">
-                    قيد الانتظار
-                  </span>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#D17146] transition group-hover:bg-orange-100">
+                    <Clock3 size={22} />
+                  </div>
                 </div>
-
-                <p className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {ticketStats.pending}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  تذاكر قيد الانتظار
-                </p>
               </div>
-            </div>
+            </section>
 
             {/* =================================================
                 TABLE HEADER
             ================================================= */}
 
-            <div
-              className="
-                flex
-                flex-col
-                gap-3
-                rounded-[24px]
-                border
-                border-slate-200
-                bg-white
-                p-5
-                shadow-sm
-                sm:flex-row
-                sm:items-center
-                sm:justify-between
-              "
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <FileText size={19} />
+            <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)]">
+              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-[#2E72A8]">
+                    <FileText size={21} />
+                  </div>
+
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      ملفات التذاكر
+                    </h2>
+                    <p className="mt-1 text-xs leading-5 text-slate-400">
+                      عرض وإدارة تذاكر عملاء الرحلة الحالية.
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    ملفات التذاكر
-                  </h2>
-
-                  <p className="mt-1 text-xs text-slate-400">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600">
+                    <Users size={15} className="text-[#2E72A8]" />
                     {filteredCustomers.length}{" "}
-                    {filteredCustomers.length === 1 ? "عميل" : "عملاء"} في
-                    الرحلة الحالية
-                  </p>
+                    {filteredCustomers.length === 1 ? "عميل" : "عملاء"}
+                  </span>
+
+                  <span className="inline-flex items-center gap-2 rounded-xl border border-orange-100 bg-orange-50 px-3 py-2 text-xs font-bold text-[#B65D38]">
+                    <FileText size={15} />
+                    {ticketFilesCount} ملف متاح
+                  </span>
+
+                  {canCreateTickets && (
+                    <button
+                      type="button"
+                      onClick={openBulkUpload}
+                      disabled={bulkUploading}
+                      title="استيراد ملف تذاكر PDF"
+                      aria-label="استيراد ملف تذاكر PDF"
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2E72A8] px-4 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#245D87] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Upload size={16} />
+                      استيراد PDF
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500">
-                  {
-                    filteredTickets.filter(
-                      (item) =>
-                        item?.image ||
-                        item?.file ||
-                        item?.fileUrl ||
-                        item?.url ||
-                        item?.path,
-                    ).length
-                  }{" "}
-                  ملف متاح
-                </span>
+              <div className="h-px bg-gradient-to-l from-[#2E72A8]/30 via-slate-100 to-[#D17146]/30" />
 
-                {canCreateTickets && (
-                  <button
-                    type="button"
-                    onClick={openBulkUpload}
-                    disabled={bulkUploading}
-                    title="استيراد ملف تذاكر PDF"
-                    aria-label="استيراد ملف تذاكر PDF"
-                    className="
-                      inline-flex
-                      h-10
-                      w-10
-                      items-center
-                      justify-center
-                      rounded-xl
-                      border
-                      border-blue-200
-                      bg-blue-50
-                      text-blue-700
-                      transition
-                      hover:border-blue-300
-                      hover:bg-blue-100
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    "
-                  >
-                    <Upload size={18} />
-                  </button>
-                )}
+              <div className="p-3 sm:p-5">
+                <DocumentTable
+                  customers={filteredCustomers}
+                  documents={filteredTickets}
+                  loading={loading}
+                  documentType="Ticket"
+                  documentKey="ticketId"
+                  onDownload={downloadFile}
+                  downloadingId={downloadingId}
+                  onAdd={handleAdd}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  deletingId={deletingId}
+                  onPreview={openPreview}
+                  canRead={canReadTickets}
+                  canCreate={canCreateTickets}
+                  canUpdate={canUpdateTickets}
+                  canDelete={canDeleteTickets}
+                />
               </div>
-            </div>
-
-            <DocumentTable
-              customers={filteredCustomers}
-              documents={filteredTickets}
-              loading={loading}
-              documentType="Ticket"
-              documentKey="ticketId"
-              onDownload={downloadFile}
-              downloadingId={downloadingId}
-              onAdd={handleAdd}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-              deletingId={deletingId}
-              onPreview={openPreview}
-              canRead={canReadTickets}
-              canCreate={canCreateTickets}
-              canUpdate={canUpdateTickets}
-              canDelete={canDeleteTickets}
-            />
+            </section>
           </>
         )}
 
@@ -1021,7 +1083,10 @@ export default function Tickets() {
         ================================================= */}
 
         {preview && canReadTickets && (
-          <DocumentPreview preview={preview} onClose={closePreview} />
+          <DocumentPreview
+            preview={preview}
+            onClose={closePreview}
+          />
         )}
 
         {/* =================================================
@@ -1031,17 +1096,7 @@ export default function Tickets() {
         {showBulkUpload && canCreateTickets && (
           <div
             dir="rtl"
-            className="
-              fixed
-              inset-0
-              z-[100]
-              flex
-              items-center
-              justify-center
-              bg-slate-950/50
-              p-4
-              backdrop-blur-sm
-            "
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
           >
             <button
               type="button"
@@ -1051,107 +1106,57 @@ export default function Tickets() {
               aria-label="إغلاق"
             />
 
-            <div
-              className="
-                relative
-                z-10
-                w-full
-                max-w-2xl
-                overflow-hidden
-                rounded-[28px]
-                border
-                border-slate-200
-                bg-white
-                shadow-[0_25px_100px_rgba(15,23,42,0.25)]
-              "
-            >
+            <section className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_25px_100px_rgba(15,23,42,0.25)]">
               {/* MODAL HEADER */}
 
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    <Upload size={19} />
+              <div className="relative overflow-hidden bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] px-6 py-5 text-white">
+                <div className="pointer-events-none absolute -left-8 -top-12 h-36 w-36 rounded-full bg-white/10 blur-xl" />
+
+                <div className="relative flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/15">
+                      <Upload size={20} />
+                    </div>
+
+                    <div>
+                      <h2 className="text-lg font-extrabold">
+                        استيراد التذاكر
+                      </h2>
+                      <p className="mt-1 text-xs leading-5 text-blue-100">
+                        رفع ملف PDF ومعالجة تذاكر الرحلة المحددة.
+                      </p>
+                    </div>
                   </div>
 
-                  <div>
-                    <h2 className="text-lg font-extrabold text-slate-900">
-                      استيراد التذاكر
-                    </h2>
-
-                    <p className="mt-1 text-xs text-slate-400">
-                      ارفع ملف PDF الكامل لتذاكر هذه الرحلة.
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={closeBulkUpload}
+                    disabled={bulkUploading}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25 disabled:opacity-40"
+                    aria-label="إغلاق نافذة الاستيراد"
+                  >
+                    <X size={18} />
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={closeBulkUpload}
-                  disabled={bulkUploading}
-                  className="
-                    flex
-                    h-9
-                    w-9
-                    items-center
-                    justify-center
-                    rounded-xl
-                    bg-slate-100
-                    text-slate-500
-                    transition
-                    hover:bg-slate-200
-                    disabled:opacity-40
-                  "
-                >
-                  <X size={17} />
-                </button>
               </div>
 
-              <div className="max-h-[75vh] space-y-5 overflow-y-auto p-6">
+              <div className="max-h-[calc(92vh-100px)] space-y-5 overflow-y-auto p-5 sm:p-6">
                 {!bulkResult ? (
                   <>
                     {/* FILE PICKER */}
 
-                    <label
-                      className="
-                        flex
-                        cursor-pointer
-                        flex-col
-                        items-center
-                        justify-center
-                        rounded-2xl
-                        border-2
-                        border-dashed
-                        border-slate-200
-                        bg-slate-50
-                        px-6
-                        py-10
-                        text-center
-                        transition
-                        hover:border-blue-300
-                        hover:bg-blue-50/40
-                      "
-                    >
-                      <div
-                        className="
-                          flex
-                          h-16
-                          w-16
-                          items-center
-                          justify-center
-                          rounded-2xl
-                          bg-white
-                          text-blue-600
-                          shadow-sm
-                        "
-                      >
+                    <label className="group flex cursor-pointer flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-9 text-center transition hover:border-[#2E72A8]/50 hover:bg-blue-50/50">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-100 bg-white text-[#2E72A8] shadow-sm transition group-hover:scale-105">
                         <Upload size={26} />
                       </div>
 
-                      <p className="mt-4 max-w-full truncate px-4 text-sm font-bold text-slate-700">
+                      <p className="mt-4 max-w-full break-all text-sm font-extrabold text-slate-700">
                         {bulkFile ? bulkFile.name : "اختر ملف التذاكر PDF"}
                       </p>
 
-                      <p className="mt-1 text-xs text-slate-400">PDF فقط</p>
+                      <p className="mt-2 text-xs text-slate-400">
+                        الصيغة المدعومة: PDF
+                      </p>
 
                       <input
                         type="file"
@@ -1162,39 +1167,30 @@ export default function Tickets() {
                       />
                     </label>
 
-                    <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-4">
+                    <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
                       <div className="flex items-start gap-3">
-                        <FileText
-                          size={18}
-                          className="mt-0.5 shrink-0 text-blue-600"
-                        />
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#2E72A8]">
+                          <FileText size={18} />
+                        </div>
 
-                        <p className="text-xs leading-6 text-blue-700">
-                          سيتم تحليل كل صفحة تلقائياً ومحاولة مطابقة التذكرة مع
-                          أحد عملاء الرحلة المحددة.
-                        </p>
+                        <div>
+                          <p className="text-sm font-bold text-[#245D87]">
+                            كيف يعمل الاستيراد؟
+                          </p>
+                          <p className="mt-1 text-xs leading-6 text-blue-700/80">
+                            سيتم إرسال ملف PDF إلى الخادم لمحاولة تحليل كل
+                            صفحة ومطابقة التذكرة مع أحد عملاء الرحلة المحددة.
+                          </p>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex justify-start gap-3 pt-2">
+                    <div className="flex flex-wrap justify-start gap-3 border-t border-slate-100 pt-4">
                       <button
                         type="button"
                         onClick={closeBulkUpload}
                         disabled={bulkUploading}
-                        className="
-                          rounded-xl
-                          border
-                          border-slate-200
-                          bg-white
-                          px-5
-                          py-2.5
-                          text-sm
-                          font-bold
-                          text-slate-600
-                          transition
-                          hover:bg-slate-50
-                          disabled:opacity-40
-                        "
+                        className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
                       >
                         إلغاء
                       </button>
@@ -1203,30 +1199,15 @@ export default function Tickets() {
                         type="button"
                         onClick={handleBulkTicketUpload}
                         disabled={!bulkFile || bulkUploading}
-                        className="
-                          inline-flex
-                          items-center
-                          gap-2
-                          rounded-xl
-                          bg-blue-600
-                          px-5
-                          py-2.5
-                          text-sm
-                          font-bold
-                          text-white
-                          transition
-                          hover:bg-blue-700
-                          disabled:cursor-not-allowed
-                          disabled:opacity-50
-                        "
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#2E72A8] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#245D87] disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {bulkUploading && (
+                        {bulkUploading ? (
                           <Loader2 size={16} className="animate-spin" />
+                        ) : (
+                          <Upload size={16} />
                         )}
 
-                        {bulkUploading
-                          ? "جاري المعالجة..."
-                          : "معالجة التذاكر"}
+                        {bulkUploading ? "جاري المعالجة..." : "معالجة التذاكر"}
                       </button>
                     </div>
                   </>
@@ -1234,19 +1215,17 @@ export default function Tickets() {
                   <>
                     {/* SUCCESS */}
 
-                    <div className="rounded-2xl border border-green-100 bg-green-50 p-5">
+                    <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
                       <div className="flex items-center gap-3">
-                        <CheckCircle2
-                          size={25}
-                          className="text-green-600"
-                        />
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                          <CheckCircle2 size={24} />
+                        </div>
 
                         <div>
-                          <p className="text-sm font-bold text-green-800">
-                            تمت معالجة ملف PDF بنجاح
+                          <p className="text-sm font-extrabold text-emerald-800">
+                            تمت معالجة ملف PDF
                           </p>
-
-                          <p className="mt-1 text-xs text-green-600">
+                          <p className="mt-1 text-xs leading-5 text-emerald-700">
                             تمت معالجة {bulkResult.totalPages || 0} صفحة.
                           </p>
                         </div>
@@ -1255,48 +1234,42 @@ export default function Tickets() {
 
                     {/* COUNTERS */}
 
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="rounded-2xl border border-green-100 bg-green-50 p-4 text-center">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 text-center">
                         <CheckCircle2
-                          size={20}
-                          className="mx-auto text-green-600"
+                          size={21}
+                          className="mx-auto text-emerald-600"
                         />
-
-                        <p className="mt-2 text-2xl font-extrabold text-green-700">
+                        <p className="mt-2 text-2xl font-black text-emerald-700">
                           {bulkResult.matchedCount || 0}
                         </p>
-
-                        <p className="text-xs font-medium text-green-600">
+                        <p className="text-xs font-bold text-emerald-700">
                           تمت المطابقة
                         </p>
                       </div>
 
-                      <div className="rounded-2xl border border-yellow-100 bg-yellow-50 p-4 text-center">
+                      <div className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4 text-center">
                         <AlertTriangle
-                          size={20}
-                          className="mx-auto text-yellow-600"
+                          size={21}
+                          className="mx-auto text-amber-600"
                         />
-
-                        <p className="mt-2 text-2xl font-extrabold text-yellow-700">
+                        <p className="mt-2 text-2xl font-black text-amber-700">
                           {bulkResult.ambiguousCount || 0}
                         </p>
-
-                        <p className="text-xs font-medium text-yellow-600">
+                        <p className="text-xs font-bold text-amber-700">
                           غير مؤكدة
                         </p>
                       </div>
 
-                      <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-center">
+                      <div className="rounded-2xl border border-red-100 bg-red-50/70 p-4 text-center">
                         <CircleX
-                          size={20}
+                          size={21}
                           className="mx-auto text-red-600"
                         />
-
-                        <p className="mt-2 text-2xl font-extrabold text-red-700">
+                        <p className="mt-2 text-2xl font-black text-red-700">
                           {bulkResult.unmatchedCount || 0}
                         </p>
-
-                        <p className="text-xs font-medium text-red-600">
+                        <p className="text-xs font-bold text-red-700">
                           بدون مطابقة
                         </p>
                       </div>
@@ -1305,8 +1278,12 @@ export default function Tickets() {
                     {/* ERRORS */}
 
                     {bulkResult.errorCount > 0 && (
-                      <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3">
-                        <p className="text-xs font-semibold text-red-700">
+                      <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
+                        <AlertTriangle
+                          size={17}
+                          className="mt-0.5 shrink-0 text-red-600"
+                        />
+                        <p className="text-xs font-semibold leading-6 text-red-700">
                           حدثت أخطاء أثناء معالجة {bulkResult.errorCount} صفحة.
                         </p>
                       </div>
@@ -1315,23 +1292,25 @@ export default function Tickets() {
                     {/* AMBIGUOUS */}
 
                     {bulkResult.ambiguous?.length > 0 && (
-                      <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-4">
-                        <p className="text-sm font-bold text-yellow-800">
-                          الصفحات غير المؤكدة
-                        </p>
+                      <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle size={17} className="text-amber-600" />
+                          <p className="text-sm font-extrabold text-amber-800">
+                            الصفحات غير المؤكدة
+                          </p>
+                        </div>
 
-                        <div className="mt-3 max-h-32 space-y-2 overflow-y-auto">
+                        <div className="mt-3 max-h-36 space-y-2 overflow-y-auto">
                           {bulkResult.ambiguous.map((item) => (
                             <div
                               key={item.page}
-                              className="flex items-center justify-between gap-4 text-xs"
+                              className="flex items-center justify-between gap-4 rounded-xl border border-amber-100 bg-white/70 px-3 py-2.5 text-xs"
                             >
-                              <span className="font-medium text-yellow-800">
+                              <span className="shrink-0 font-bold text-amber-800">
                                 صفحة {item.page}
                               </span>
-
                               <span
-                                className="max-w-[250px] truncate text-yellow-700"
+                                className="max-w-[250px] truncate text-left text-amber-700"
                                 title={item.extractedName || ""}
                               >
                                 {item.extractedName || "غير معروف"}
@@ -1345,27 +1324,28 @@ export default function Tickets() {
                     {/* UNMATCHED */}
 
                     {bulkResult.unmatched?.length > 0 && (
-                      <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
-                        <p className="text-sm font-bold text-red-800">
-                          الصفحات بدون مطابقة
-                        </p>
+                      <div className="rounded-2xl border border-red-200 bg-red-50/60 p-4">
+                        <div className="flex items-center gap-2">
+                          <CircleX size={17} className="text-red-600" />
+                          <p className="text-sm font-extrabold text-red-800">
+                            الصفحات بدون مطابقة
+                          </p>
+                        </div>
 
-                        <div className="mt-3 max-h-32 space-y-2 overflow-y-auto">
+                        <div className="mt-3 max-h-36 space-y-2 overflow-y-auto">
                           {bulkResult.unmatched.map((item) => (
                             <div
                               key={item.page}
-                              className="flex items-center justify-between gap-4 text-xs"
+                              className="flex items-center justify-between gap-4 rounded-xl border border-red-100 bg-white/70 px-3 py-2.5 text-xs"
                             >
-                              <span className="font-medium text-red-800">
+                              <span className="shrink-0 font-bold text-red-800">
                                 صفحة {item.page}
                               </span>
-
                               <span
-                                className="max-w-[250px] truncate text-red-700"
+                                className="max-w-[250px] truncate text-left text-red-700"
                                 title={item.extractedName || ""}
                               >
-                                {item.extractedName ||
-                                  "لم يتم العثور على الاسم"}
+                                {item.extractedName || "لم يتم العثور على الاسم"}
                               </span>
                             </div>
                           ))}
@@ -1376,23 +1356,29 @@ export default function Tickets() {
                     {/* MATCHED */}
 
                     {bulkResult.matched?.length > 0 && (
-                      <div className="rounded-2xl border border-green-100 bg-green-50 p-4">
-                        <p className="text-sm font-bold text-green-800">
-                          التذاكر التي تمت مطابقتها
-                        </p>
+                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2
+                            size={17}
+                            className="text-emerald-600"
+                          />
+                          <p className="text-sm font-extrabold text-emerald-800">
+                            التذاكر التي تمت مطابقتها
+                          </p>
+                        </div>
 
-                        <div className="mt-3 max-h-40 space-y-2 overflow-y-auto">
+                        <div className="mt-3 max-h-44 space-y-2 overflow-y-auto">
                           {bulkResult.matched.map((item) => (
                             <div
                               key={`${item.page}-${item.customerId}`}
-                              className="flex items-center justify-between gap-4 text-xs"
+                              className="flex items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-white/80 px-3 py-2.5 text-xs"
                             >
-                              <span className="font-medium text-green-800">
+                              <span className="shrink-0 font-bold text-emerald-800">
                                 صفحة {item.page}
                               </span>
 
                               <span
-                                className="max-w-[250px] truncate text-green-700"
+                                className="min-w-0 flex-1 truncate text-left text-emerald-700"
                                 title={item.customerName || ""}
                               >
                                 {item.customerName ||
@@ -1400,7 +1386,7 @@ export default function Tickets() {
                                   "غير معروف"}
                               </span>
 
-                              <span className="shrink-0 font-semibold text-green-600">
+                              <span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 font-extrabold text-emerald-700">
                                 {Math.round(
                                   Number(item.confidence || 0) * 100,
                                 )}
@@ -1412,21 +1398,11 @@ export default function Tickets() {
                       </div>
                     )}
 
-                    <div className="flex justify-start pt-2">
+                    <div className="flex justify-start border-t border-slate-100 pt-4">
                       <button
                         type="button"
                         onClick={closeBulkUpload}
-                        className="
-                          rounded-xl
-                          bg-slate-900
-                          px-5
-                          py-2.5
-                          text-sm
-                          font-bold
-                          text-white
-                          transition
-                          hover:bg-slate-800
-                        "
+                        className="rounded-xl bg-[#2E72A8] px-6 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#245D87]"
                       >
                         تم
                       </button>
@@ -1434,7 +1410,7 @@ export default function Tickets() {
                   </>
                 )}
               </div>
-            </div>
+            </section>
           </div>
         )}
       </div>

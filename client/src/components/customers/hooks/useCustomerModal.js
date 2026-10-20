@@ -1,6 +1,12 @@
+
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { swalWarning, swalConfirm, swalSuccess, swalError } from "../../../utils/swal";
+import {
+  swalWarning,
+  swalConfirm,
+  swalSuccess,
+  swalError,
+} from "../../../utils/swal";
 import api from "../../../api";
 
 export default function useCustomerModal({
@@ -35,7 +41,6 @@ export default function useCustomerModal({
   // =========================================================
 
   const [accountMode, setAccountMode] = useState("new");
-
   const [saving, setSaving] = useState(false);
 
   // =========================================================
@@ -73,7 +78,6 @@ export default function useCustomerModal({
     programPrice: "",
     agreedPrice: "",
 
-    // Create-only passport fields
     passportNumber: "",
     passportExpiryDate: "",
     passportFile: null,
@@ -190,7 +194,6 @@ export default function useCustomerModal({
       });
 
       setAccountMode("new");
-
       setPassportPreview(null);
 
       return;
@@ -198,7 +201,6 @@ export default function useCustomerModal({
 
     // -------------------------------------------------------
     // EDIT
-    //
     // Passport is intentionally NOT loaded here.
     // Passport is create-only.
     // -------------------------------------------------------
@@ -210,20 +212,6 @@ export default function useCustomerModal({
         : null;
 
     // sourceId belongs directly to Customer.
-    //
-    // It can be:
-    //
-    // customer.sourceId = ObjectId
-    //
-    // or populated:
-    //
-    // customer.sourceId = {
-    //   _id,
-    //   type,
-    //   name,
-    //   phone
-    // }
-
     const customerSourceId =
       customer?.sourceId?._id ||
       customer?.sourceId ||
@@ -245,11 +233,8 @@ export default function useCustomerModal({
 
     setForm({
       arFirstName: customer.arFirstName || "",
-
       arLastName: customer.arLastName || "",
-
       frFirstName: customer.frFirstName || "",
-
       frLastName: customer.frLastName || "",
 
       note: customerNotes,
@@ -266,11 +251,8 @@ export default function useCustomerModal({
         customer.programId ||
         "",
 
-      programPrice:
-        customer.programPrice ?? "",
-
-      agreedPrice:
-        customer.agreedPrice ?? "",
+      programPrice: customer.programPrice ?? "",
+      agreedPrice: customer.agreedPrice ?? "",
 
       // Passport deliberately ignored in EDIT mode.
       passportNumber: "",
@@ -278,11 +260,8 @@ export default function useCustomerModal({
       passportFile: null,
 
       visaRequired: Boolean(customer.visaRequired),
-
       ticketRequired: Boolean(customer.ticketRequired),
-
       needsHousing: Boolean(customer.needsHousing),
-
       confirmed: Boolean(customer.confirmed),
     });
 
@@ -292,9 +271,6 @@ export default function useCustomerModal({
 
     // -------------------------------------------------------
     // SOURCE
-    //
-    // Always start edit mode with the existing source.
-    // User can switch to "new" manually.
     // -------------------------------------------------------
 
     setSourceMode("existing");
@@ -307,13 +283,8 @@ export default function useCustomerModal({
 
     if (account) {
       setNewAccount({
-        type:
-          account.type === "solo"
-            ? "solo"
-            : "family",
-
+        type: account.type === "solo" ? "solo" : "family",
         phone: account.phone || "",
-
         note: accountNotes,
       });
     } else {
@@ -398,16 +369,14 @@ export default function useCustomerModal({
 
   const selectedAccount = accounts.find(
     (account) =>
-      String(account._id) ===
-      String(form.accountId),
+      String(account._id) === String(form.accountId),
   );
 
   const currentSourceId = form.sourceId;
 
   const selectedSource = sources.find(
     (source) =>
-      String(source._id) ===
-      String(currentSourceId),
+      String(source._id) === String(currentSourceId),
   );
 
   const updateSource = (value) => {
@@ -435,20 +404,13 @@ export default function useCustomerModal({
   const getResponsibleName = (account) => {
     if (!account) return "-";
 
-    const responsible =
-      account.responsibleCustomerId;
+    const responsible = account.responsibleCustomerId;
 
-    if (
-      account.type === "solo" &&
-      !responsible
-    ) {
+    if (account.type === "solo" && !responsible) {
       return "المعتمر نفسه";
     }
 
-    if (
-      account.type === "family" &&
-      !responsible
-    ) {
+    if (account.type === "family" && !responsible) {
       return "لا يوجد مسؤول";
     }
 
@@ -484,7 +446,6 @@ export default function useCustomerModal({
     if (!file) {
       updateForm("passportFile", null);
       setPassportPreview(null);
-
       return;
     }
 
@@ -494,15 +455,13 @@ export default function useCustomerModal({
 
     updateForm("passportFile", file);
 
-    const previewUrl =
-      URL.createObjectURL(file);
+    const previewUrl = URL.createObjectURL(file);
 
     setPassportPreview(previewUrl);
   };
 
   const removePassportFile = () => {
     updateForm("passportFile", null);
-
     setPassportPreview(null);
   };
 
@@ -511,24 +470,18 @@ export default function useCustomerModal({
   // =========================================================
 
   const validateNewSource = async () => {
-    const sourceName = String(
-      newSource.name || "",
-    ).trim();
+    const sourceName = String(newSource.name || "").trim();
 
-    const sourceType = String(
-      newSource.type || "",
-    )
+    const sourceType = String(newSource.type || "")
       .trim()
       .toLowerCase();
 
-    const sourcePhone = String(
-      newSource.phone || "",
-    ).trim();
+    const sourcePhone = String(newSource.phone || "").trim();
 
     if (!["agency", "person"].includes(sourceType)) {
       await swalWarning(
         "نوع العميل غير صحيح",
-        "يرجى اختيار نوع عميل صحيح."
+        "يرجى اختيار نوع عميل صحيح.",
       );
 
       return null;
@@ -537,7 +490,7 @@ export default function useCustomerModal({
     if (!sourceName) {
       await swalWarning(
         "اسم العميل مطلوب",
-        "يرجى إدخال اسم العميل."
+        "يرجى إدخال اسم العميل.",
       );
 
       return null;
@@ -559,10 +512,6 @@ export default function useCustomerModal({
       return true;
     }
 
-    // -------------------------------------------------------
-    // ORIGINAL / CURRENT ACCOUNT
-    // -------------------------------------------------------
-
     const originalAccountId =
       customer?.accountId?._id ||
       customer?.accountId ||
@@ -572,77 +521,230 @@ export default function useCustomerModal({
       return true;
     }
 
-    // -------------------------------------------------------
-    // DETERMINE IF ACCOUNT IS ACTUALLY CHANGING
-    // -------------------------------------------------------
-
     let accountChanged = false;
 
-    // Existing account -> another existing account
     if (accountMode === "existing") {
-      const targetAccountId =
-        form.accountId || "";
+      const targetAccountId = form.accountId || "";
 
       accountChanged =
         Boolean(targetAccountId) &&
-        String(originalAccountId) !==
-        String(targetAccountId);
+        String(originalAccountId) !== String(targetAccountId);
     }
 
-    // Existing account -> new account
     if (accountMode === "new") {
       accountChanged = true;
     }
 
-    // Nothing changed
     if (!accountChanged) {
       return true;
     }
-
-    // -------------------------------------------------------
-    // CHECK PAYMENTS
-    // -------------------------------------------------------
 
     const response = await api.get(
       `/payments/account/${originalAccountId}/check`,
     );
 
-    const hasPayments =
-      Boolean(response.data?.hasPayments);
-
-    const paymentCount =
-      Number(response.data?.paymentCount || 0);
-
-    // -------------------------------------------------------
-    // NO PAYMENTS
-    // -------------------------------------------------------
+    const hasPayments = Boolean(response.data?.hasPayments);
+    const paymentCount = Number(response.data?.paymentCount || 0);
 
     if (!hasPayments) {
       return true;
     }
 
-    // -------------------------------------------------------
-    // PAYMENTS EXIST
-    // -------------------------------------------------------
-
     const result = await swalConfirm(
       "الحساب يحتوي على دفعات",
       paymentCount > 0
         ? `يوجد ${paymentCount} دفعة. ستبقى في الحساب الحالي. هل تريد المتابعة؟`
-        : "ستبقى الدفعات في الحساب الحالي. هل تريد المتابعة؟"
+        : "ستبقى الدفعات في الحساب الحالي. هل تريد المتابعة؟",
     );
-
-    // -------------------------------------------------------
-    // CANCEL
-    // -------------------------------------------------------
 
     if (!result.isConfirmed) {
       return false;
     }
 
+    return true;
+  };
+
+  // =========================================================
+  // REQUIRED FIELDS VALIDATION
+  // =========================================================
+
+  const validateRequiredFields = async () => {
     // -------------------------------------------------------
-    // CONTINUE
+    // REQUIRED NAMES
     // -------------------------------------------------------
+
+    const requiredNames = [
+      {
+        field: "arFirstName",
+        label: "الاسم الشخصي بالعربية",
+      },
+      {
+        field: "arLastName",
+        label: "النسب بالعربية",
+      },
+      {
+        field: "frFirstName",
+        label: "الاسم الشخصي بالفرنسية",
+      },
+      {
+        field: "frLastName",
+        label: "النسب بالفرنسية",
+      },
+    ];
+
+    const missingNames = requiredNames.filter(
+      ({ field }) => !String(form[field] || "").trim(),
+    );
+
+    if (missingNames.length > 0) {
+      await swalWarning(
+        "الاسم الكامل مطلوب",
+        `يرجى إدخال جميع الأسماء التالية:\n${missingNames
+          .map(({ label }) => `• ${label}`)
+          .join("\n")}`,
+      );
+
+      return false;
+    }
+
+    // -------------------------------------------------------
+    // ACCOUNT REQUIRED
+    // -------------------------------------------------------
+
+    if (accountMode === "existing" && !form.accountId) {
+      await swalWarning(
+        "الحساب مطلوب",
+        "يرجى اختيار حساب موجود أو إنشاء حساب جديد.",
+      );
+
+      return false;
+    }
+
+    if (
+      accountMode === "new" &&
+      !["solo", "family"].includes(newAccount.type)
+    ) {
+      await swalWarning(
+        "نوع الحساب مطلوب",
+        "يرجى اختيار نوع الحساب.",
+      );
+
+      return false;
+    }
+
+    // -------------------------------------------------------
+    // SOURCE REQUIRED
+    // -------------------------------------------------------
+
+    if (sourceMode === "existing" && !form.sourceId) {
+      await swalWarning(
+        "العميل مطلوب",
+        "يرجى اختيار عميل موجود أو إضافة عميل جديد.",
+      );
+
+      return false;
+    }
+
+    if (sourceMode === "new") {
+      const sourceName = String(newSource.name || "").trim();
+
+      const sourceType = String(newSource.type || "")
+        .trim()
+        .toLowerCase();
+
+      if (!sourceName) {
+        await swalWarning(
+          "اسم العميل مطلوب",
+          "يرجى إدخال اسم العميل.",
+        );
+
+        return false;
+      }
+
+      if (!["agency", "person"].includes(sourceType)) {
+        await swalWarning(
+          "نوع العميل مطلوب",
+          "يرجى اختيار شخص أو وكالة.",
+        );
+
+        return false;
+      }
+    }
+
+    // -------------------------------------------------------
+    // PROGRAM REQUIRED
+    // -------------------------------------------------------
+
+    if (!form.programId) {
+      await swalWarning(
+        "البرنامج مطلوب",
+        "يرجى اختيار برنامج للمعتمر.",
+      );
+
+      return false;
+    }
+
+    // -------------------------------------------------------
+    // PROGRAM PRICE REQUIRED
+    // -------------------------------------------------------
+
+    const programPriceInput = String(
+      form.programPrice ?? "",
+    ).trim();
+
+    if (programPriceInput === "") {
+      await swalWarning(
+        "ثمن البرنامج مطلوب",
+        "يرجى إدخال ثمن البرنامج.",
+      );
+
+      return false;
+    }
+
+    const programPrice = Number(programPriceInput);
+
+    if (
+      !Number.isFinite(programPrice) ||
+      programPrice < 0
+    ) {
+      await swalWarning(
+        "ثمن البرنامج غير صحيح",
+        "يرجى إدخال ثمن صحيح أكبر من أو يساوي صفرًا.",
+      );
+
+      return false;
+    }
+
+    // -------------------------------------------------------
+    // AGREED PRICE REQUIRED
+    // -------------------------------------------------------
+
+    const agreedPriceInput = String(
+      form.agreedPrice ?? "",
+    ).trim();
+
+    if (agreedPriceInput === "") {
+      await swalWarning(
+        "الثمن المتفق عليه مطلوب",
+        "يرجى إدخال الثمن المتفق عليه.",
+      );
+
+      return false;
+    }
+
+    const agreedPrice = Number(agreedPriceInput);
+
+    if (
+      !Number.isFinite(agreedPrice) ||
+      agreedPrice < 0
+    ) {
+      await swalWarning(
+        "الثمن المتفق عليه غير صحيح",
+        "يرجى إدخال ثمن صحيح أكبر من أو يساوي صفرًا.",
+      );
+
+      return false;
+    }
 
     return true;
   };
@@ -655,8 +757,19 @@ export default function useCustomerModal({
     if (saving) return;
 
     // =======================================================
+    // REQUIRED FIELDS
+    // =======================================================
+
+    const requiredFieldsValid = await validateRequiredFields();
+
+    if (!requiredFieldsValid) {
+      return;
+    }
+
+    // =======================================================
     // PASSPORT VALIDATION
     // CREATE ONLY
+    // Keep original all-or-nothing behavior.
     // =======================================================
 
     if (!isEdit) {
@@ -668,14 +781,9 @@ export default function useCustomerModal({
         form.passportExpiryDate || "",
       ).trim();
 
-      const hasPassportNumber =
-        Boolean(passportNumber);
-
-      const hasPassportExpiry =
-        Boolean(passportExpiryDate);
-
-      const hasPassportImage =
-        Boolean(form.passportFile);
+      const hasPassportNumber = Boolean(passportNumber);
+      const hasPassportExpiry = Boolean(passportExpiryDate);
+      const hasPassportImage = Boolean(form.passportFile);
 
       const passportPartsCount = [
         hasPassportNumber,
@@ -683,13 +791,10 @@ export default function useCustomerModal({
         hasPassportImage,
       ].filter(Boolean).length;
 
-      if (
-        passportPartsCount > 0 &&
-        passportPartsCount < 3
-      ) {
+      if (passportPartsCount > 0 && passportPartsCount < 3) {
         await swalWarning(
           "معلومات الجواز غير مكتملة",
-          "يجب إدخال رقم الجواز وتاريخ الانتهاء وصورة الجواز معًا."
+          "يجب إدخال رقم الجواز وتاريخ الانتهاء وصورة الجواز معًا.",
         );
 
         return;
@@ -716,19 +821,14 @@ export default function useCustomerModal({
       // CUSTOMER INFO
       // =====================================================
 
-      const customerNotes =
-        Array.isArray(form.note)
-          ? form.note
-            .filter(
-              (note) =>
-                typeof note === "string",
-            )
-            .map((note) => note.trim())
-            .filter(Boolean)
-          : typeof form.note === "string" &&
-            form.note.trim()
-            ? [form.note.trim()]
-            : [];
+      const customerNotes = Array.isArray(form.note)
+        ? form.note
+          .filter((note) => typeof note === "string")
+          .map((note) => note.trim())
+          .filter(Boolean)
+        : typeof form.note === "string" && form.note.trim()
+          ? [form.note.trim()]
+          : [];
 
       const customerFields = [
         "arFirstName",
@@ -740,10 +840,7 @@ export default function useCustomerModal({
       customerFields.forEach((field) => {
         const value = form[field];
 
-        if (
-          typeof value === "string" &&
-          value.trim()
-        ) {
+        if (typeof value === "string" && value.trim()) {
           payload[field] = value.trim();
         }
       });
@@ -753,27 +850,13 @@ export default function useCustomerModal({
       // =====================================================
       // SOURCE
       // =====================================================
-      //
-      // EXISTING:
-      //   send sourceId
-      //
-      // NEW:
-      //   send newSource
-      //
-      // This works for BOTH create and edit.
-      //
-      // IMPORTANT:
-      // We do NOT send the old sourceId when creating
-      // a new source during EDIT mode.
-      // =====================================================
 
       if (sourceMode === "existing") {
         payload.sourceId = form.sourceId
           ? String(form.sourceId)
           : null;
       } else {
-        const sourceData =
-          await validateNewSource();
+        const sourceData = await validateNewSource();
 
         if (!sourceData) {
           setSaving(false);
@@ -789,99 +872,55 @@ export default function useCustomerModal({
 
       if (!isEdit) {
         payload.tripId = tripId;
-
-        payload.roomId =
-          room?._id || null;
+        payload.roomId = room?._id || null;
       }
 
       // =====================================================
-      // PROGRAM
+      // PROGRAM AND PRICES
+      // Both prices are required and validated above.
       // =====================================================
 
-      payload.programId =
-        form.programId || null;
+      payload.programId = String(form.programId);
 
-      const programPrice = Number(
-        form.programPrice,
-      );
-
-      const agreedPrice = Number(
-        form.agreedPrice,
-      );
-
-      payload.programPrice =
-        Number.isFinite(programPrice) &&
-          programPrice >= 0
-          ? programPrice
-          : isEdit
-            ? null
-            : undefined;
-
-      payload.agreedPrice =
-        Number.isFinite(agreedPrice) &&
-          agreedPrice >= 0
-          ? agreedPrice
-          : isEdit
-            ? null
-            : undefined;
+      payload.programPrice = Number(form.programPrice);
+      payload.agreedPrice = Number(form.agreedPrice);
 
       // =====================================================
       // REQUIREMENTS
       // =====================================================
 
-      payload.visaRequired = Boolean(
-        form.visaRequired,
-      );
-
-      payload.ticketRequired = Boolean(
-        form.ticketRequired,
-      );
-
-      payload.needsHousing = Boolean(
-        form.needsHousing,
-      );
+      payload.visaRequired = Boolean(form.visaRequired);
+      payload.ticketRequired = Boolean(form.ticketRequired);
+      payload.needsHousing = Boolean(form.needsHousing);
 
       // =====================================================
       // CONFIRMATION
       // =====================================================
 
-      payload.confirmed = Boolean(
-        form.confirmed,
-      );
+      payload.confirmed = Boolean(form.confirmed);
 
       // =====================================================
       // ACCOUNT
       // =====================================================
 
       if (accountMode === "existing") {
-        payload.accountId =
-          form.accountId ||
-          (isEdit ? null : undefined);
+        payload.accountId = form.accountId;
       } else {
         payload.createAccount = true;
 
-        const accountNotes =
-          Array.isArray(newAccount.note)
-            ? newAccount.note
-              .filter(
-                (note) =>
-                  typeof note === "string",
-              )
-              .map((note) => note.trim())
-              .filter(Boolean)
-            : typeof newAccount.note ===
-              "string" &&
-              newAccount.note.trim()
-              ? [newAccount.note.trim()]
-              : [];
+        const accountNotes = Array.isArray(newAccount.note)
+          ? newAccount.note
+            .filter((note) => typeof note === "string")
+            .map((note) => note.trim())
+            .filter(Boolean)
+          : typeof newAccount.note === "string" &&
+            newAccount.note.trim()
+            ? [newAccount.note.trim()]
+            : [];
 
         payload.account = {
           type: newAccount.type,
-
-          phone: String(
-            newAccount.phone || "",
-          ).trim(),
-
+          phone: String(newAccount.phone || "").trim(),
           note: accountNotes,
         };
       }
@@ -913,8 +952,7 @@ export default function useCustomerModal({
         if (hasPassportData) {
           payload.passport = {
             number: passportNumber,
-            expiryDate:
-              passportExpiryDate,
+            expiryDate: passportExpiryDate,
           };
         }
       }
@@ -939,13 +977,10 @@ export default function useCustomerModal({
         response.data;
 
       const savedCustomerId =
-        savedCustomer?._id ||
-        customerId;
+        savedCustomer?._id || customerId;
 
       if (!savedCustomerId) {
-        throw new Error(
-          "Customer ID was not returned.",
-        );
+        throw new Error("Customer ID was not returned.");
       }
 
       // =====================================================
@@ -953,10 +988,7 @@ export default function useCustomerModal({
       // CREATE ONLY
       // =====================================================
 
-      if (
-        !isEdit &&
-        hasPassportData
-      ) {
+      if (!isEdit && hasPassportData) {
         let passportId =
           savedCustomer?.passportId?._id ||
           savedCustomer?.passportId ||
@@ -967,38 +999,26 @@ export default function useCustomerModal({
         // ---------------------------------------------------
 
         if (!passportId) {
-          const passportResponse =
-            await api.post(
-              "/passports",
-              {
-                customerId:
-                  savedCustomerId,
-
-                number: passportNumber,
-
-                expiryDate:
-                  passportExpiryDate ||
-                  null,
-
-                image: "",
-
-                note: "",
-              },
-            );
+          const passportResponse = await api.post(
+            "/passports",
+            {
+              customerId: savedCustomerId,
+              number: passportNumber,
+              expiryDate: passportExpiryDate || null,
+              image: "",
+              note: "",
+            },
+          );
 
           const createdPassport =
-            passportResponse.data
-              ?.passport ||
+            passportResponse.data?.passport ||
             passportResponse.data?.data ||
             passportResponse.data;
 
-          passportId =
-            createdPassport?._id || "";
+          passportId = createdPassport?._id || "";
 
           if (!passportId) {
-            throw new Error(
-              "Passport ID was not returned.",
-            );
+            throw new Error("Passport ID was not returned.");
           }
 
           // Attach passport to customer.
@@ -1014,25 +1034,17 @@ export default function useCustomerModal({
         // UPLOAD IMAGE
         // ---------------------------------------------------
 
-        if (
-          form.passportFile &&
-          passportId
-        ) {
-          const formData =
-            new FormData();
+        if (form.passportFile && passportId) {
+          const formData = new FormData();
 
-          formData.append(
-            "file",
-            form.passportFile,
-          );
+          formData.append("file", form.passportFile);
 
           await api.post(
             `/documents/passport/${passportId}/file`,
             formData,
             {
               headers: {
-                "Content-Type":
-                  "multipart/form-data",
+                "Content-Type": "multipart/form-data",
               },
             },
           );
@@ -1064,32 +1076,22 @@ export default function useCustomerModal({
       await swalSuccess(
         isEdit
           ? "تم حفظ التعديلات"
-          : "تم إضافة المعتمر"
+          : "تم إضافة المعتمر",
       );
 
       close();
     } catch (error) {
-      console.error(
-        "SAVE CUSTOMER ERROR:",
-        error,
-      );
+      console.error("SAVE CUSTOMER ERROR:", error);
 
-      const errors =
-        error.response?.data?.errors;
+      const errors = error.response?.data?.errors;
 
       let text =
         error.response?.data?.message ||
         "حدث خطأ أثناء حفظ البيانات.";
 
-      if (
-        errors &&
-        typeof errors === "object"
-      ) {
+      if (errors && typeof errors === "object") {
         text = Object.entries(errors)
-          .map(
-            ([field, message]) =>
-              `${field}: ${message}`,
-          )
+          .map(([field, message]) => `${field}: ${message}`)
           .join("\n");
       }
 
@@ -1103,16 +1105,11 @@ export default function useCustomerModal({
   // ROOM
   // =========================================================
 
-  const capacity = Number(
-    room?.capacity || 0,
-  );
+  const capacity = Number(room?.capacity || 0);
 
-  const occupied =
-    room?.customers?.length || 0;
+  const occupied = room?.customers?.length || 0;
 
-  const isFull =
-    capacity > 0 &&
-    occupied >= capacity;
+  const isFull = capacity > 0 && occupied >= capacity;
 
   // =========================================================
   // STYLES
@@ -1130,95 +1127,57 @@ export default function useCustomerModal({
 
   return {
     isEdit,
-
     saving,
 
-    // -------------------------------------------------------
     // ACCOUNT
-    // -------------------------------------------------------
-
     accountMode,
     setAccountMode,
-
     newAccount,
     updateNewAccount,
-
     accounts,
     accountsLoading,
-
     selectedAccount,
-
     getAccountTypeLabel,
     getResponsibleName,
 
-    // -------------------------------------------------------
     // SOURCE
-    // -------------------------------------------------------
-
     sourceMode,
     setSourceMode,
-
     newSource,
     updateNewSource,
-
     sources,
     sourcesLoading,
-
     selectedSource,
-
     currentSourceId,
     updateSource,
 
-    // -------------------------------------------------------
     // FORM
-    // -------------------------------------------------------
-
     form,
     updateForm,
 
-    // -------------------------------------------------------
     // PROGRAM
-    // -------------------------------------------------------
-
     programs,
     programsLoading,
-
     handleProgramChange,
 
-    // -------------------------------------------------------
     // PASSPORT
-    // CREATE ONLY
-    // -------------------------------------------------------
-
     passportPreview,
     handlePassportFile,
     removePassportFile,
 
-    // -------------------------------------------------------
     // SAVE
-    // -------------------------------------------------------
-
     save,
 
-    // -------------------------------------------------------
     // ROOM
-    // -------------------------------------------------------
-
     capacity,
     occupied,
     isFull,
 
-    // -------------------------------------------------------
     // STYLES
-    // -------------------------------------------------------
-
     inputClass,
     labelClass,
 
-    // -------------------------------------------------------
     // PAGINATION
-    // -------------------------------------------------------
-
     currentPage,
     totalPages,
     previousPage,

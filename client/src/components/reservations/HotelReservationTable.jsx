@@ -97,9 +97,7 @@ const getCustomerName = (customer) => {
     .join(" ")
     .trim();
 
-  if (arabicName) {
-    return arabicName;
-  }
+  if (arabicName) return arabicName;
 
   const firstArabic = [
     customer?.firstNameAr,
@@ -109,9 +107,7 @@ const getCustomerName = (customer) => {
     .join(" ")
     .trim();
 
-  if (firstArabic) {
-    return firstArabic;
-  }
+  if (firstArabic) return firstArabic;
 
   const frenchName = [
     customer?.frFirstName,
@@ -121,9 +117,7 @@ const getCustomerName = (customer) => {
     .join(" ")
     .trim();
 
-  if (frenchName) {
-    return frenchName;
-  }
+  if (frenchName) return frenchName;
 
   const normalName = [
     customer?.firstName,
@@ -137,18 +131,10 @@ const getCustomerName = (customer) => {
 };
 
 const getReservationId = (customer) => {
-  if (!customer?.reservationId) {
-    return null;
-  }
+  if (!customer?.reservationId) return null;
 
-  if (
-    typeof customer.reservationId ===
-    "object"
-  ) {
-    return (
-      customer.reservationId._id ||
-      null
-    );
+  if (typeof customer.reservationId === "object") {
+    return customer.reservationId._id || null;
   }
 
   return customer.reservationId;
@@ -168,34 +154,28 @@ export default function HotelReservationTable({
   onAddReservation,
   onEditReservation,
   onDeleteReservation,
+  canManageReservationCustomers = false,
   onReservationCustomersChange,
 }) {
   const hotel = getHotelFromData(hotelData);
 
   const hotelId = getHotelId(hotel);
 
-  const hotelName =
-    hotel?.name || "فندق بدون اسم";
+  const hotelName = hotel?.name || "فندق بدون اسم";
 
-  const city =
-    hotel?.city || "المدينة غير محددة";
+  const city = hotel?.city || "المدينة غير محددة";
 
   // =====================================================
   // RESERVATIONS FOR THIS HOTEL
   // =====================================================
 
   const hotelReservations = useMemo(() => {
-    if (!hotelId) {
-      return reservations;
-    }
+    if (!hotelId) return reservations;
 
     return reservations.filter(
       (reservation) =>
-        String(
-          getReservationHotelId(
-            reservation,
-          ),
-        ) === String(hotelId),
+        String(getReservationHotelId(reservation)) ===
+        String(hotelId),
     );
   }, [reservations, hotelId]);
 
@@ -203,29 +183,27 @@ export default function HotelReservationTable({
   // STATS
   // =====================================================
 
-  const totalCapacity =
-    hotelReservations.reduce(
-      (sum, reservation) =>
-        sum +
-        Number(
-          reservation?.room?.capacity ??
-          reservation?.capacity ??
-          0,
-        ),
-      0,
-    );
+  const totalCapacity = hotelReservations.reduce(
+    (sum, reservation) =>
+      sum +
+      Number(
+        reservation?.room?.capacity ??
+        reservation?.capacity ??
+        0,
+      ),
+    0,
+  );
 
-  const totalOccupancy =
-    hotelReservations.reduce(
-      (sum, reservation) =>
-        sum +
-        Number(
-          reservation?.occupancy ??
-          reservation?.customers?.length ??
-          0,
-        ),
-      0,
-    );
+  const totalOccupancy = hotelReservations.reduce(
+    (sum, reservation) =>
+      sum +
+      Number(
+        reservation?.occupancy ??
+        reservation?.customers?.length ??
+        0,
+      ),
+    0,
+  );
 
   const totalRemaining = Math.max(
     totalCapacity - totalOccupancy,
@@ -236,9 +214,7 @@ export default function HotelReservationTable({
     totalCapacity > 0
       ? Math.min(
         Math.round(
-          (totalOccupancy /
-            totalCapacity) *
-          100,
+          (totalOccupancy / totalCapacity) * 100,
         ),
         100,
       )
@@ -248,16 +224,11 @@ export default function HotelReservationTable({
   // EMPTY
   // =====================================================
 
-  if (
-    !isLoading &&
-    hotelReservations.length === 0
-  ) {
+  if (!isLoading && hotelReservations.length === 0) {
     return (
       <EmptyHotel
         hotel={hotel}
-        onAddReservation={
-          onAddReservation
-        }
+        onAddReservation={onAddReservation}
       />
     );
   }
@@ -283,10 +254,7 @@ export default function HotelReservationTable({
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white backdrop-blur-sm">
-              <Hotel
-                size={22}
-                strokeWidth={2}
-              />
+              <Hotel size={22} strokeWidth={2} />
             </div>
 
             <div className="min-w-0">
@@ -302,7 +270,6 @@ export default function HotelReservationTable({
 
               <div className="mt-1 flex items-center gap-1.5 text-xs text-white/75">
                 <MapPin size={13} />
-
                 <span>{city}</span>
               </div>
             </div>
@@ -312,9 +279,7 @@ export default function HotelReservationTable({
             <HotelStat
               icon={BedDouble}
               label="الغرف"
-              value={
-                hotelReservations.length
-              }
+              value={hotelReservations.length}
             />
 
             <HotelStat
@@ -348,10 +313,7 @@ export default function HotelReservationTable({
         <div className="relative mt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-white/75">
             <span>نسبة الإشغال</span>
-
-            <span>
-              {occupancyPercentage}%
-            </span>
+            <span>{occupancyPercentage}%</span>
           </div>
 
           <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
@@ -382,22 +344,19 @@ export default function HotelReservationTable({
               </p>
             </div>
 
-            {onAddReservation &&
-              canCreateReservations && (
-                <button
-                  type="button"
-                  onClick={
-                    onAddReservation
-                  }
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white transition hover:-translate-y-0.5"
-                  style={{
-                    backgroundColor: ORANGE,
-                  }}
-                >
-                  <Plus size={14} />
-                  إضافة حجز
-                </button>
-              )}
+            {onAddReservation && canCreateReservations && (
+              <button
+                type="button"
+                onClick={onAddReservation}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white transition hover:-translate-y-0.5"
+                style={{
+                  backgroundColor: ORANGE,
+                }}
+              >
+                <Plus size={14} />
+                إضافة حجز
+              </button>
+            )}
           </div>
 
           {/* TABLE */}
@@ -441,35 +400,25 @@ export default function HotelReservationTable({
               </thead>
 
               <tbody>
-                {hotelReservations.map(
-                  (
-                    reservation,
-                    index,
-                  ) => (
-                    <ReservationTableRow
-                      key={
-                        reservation?._id ||
-                        `${hotelId}-${index}`
-                      }
-                      reservation={
-                        reservation
-                      }
-                      index={index}
-                      onEdit={
-                        onEditReservation
-                      }
-                      onDelete={
-                        onDeleteReservation
-                      }
-                      onRefresh={
-                        onRefresh
-                      }
-                      onReservationCustomersChange={
-                        onReservationCustomersChange
-                      }
-                    />
-                  ),
-                )}
+                {hotelReservations.map((reservation, index) => (
+                  <ReservationTableRow
+                    key={
+                      reservation?._id ||
+                      `${hotelId}-${index}`
+                    }
+                    reservation={reservation}
+                    index={index}
+                    onEdit={onEditReservation}
+                    onDelete={onDeleteReservation}
+                    onRefresh={onRefresh}
+                    canManageReservationCustomers={
+                      canManageReservationCustomers
+                    }
+                    onReservationCustomersChange={
+                      onReservationCustomersChange
+                    }
+                  />
+                ))}
               </tbody>
             </table>
           </div>
@@ -483,11 +432,7 @@ export default function HotelReservationTable({
 // HOTEL STAT
 // =====================================================
 
-function HotelStat({
-  icon: Icon,
-  label,
-  value,
-}) {
+function HotelStat({ icon: Icon, label, value }) {
   return (
     <div className="hidden min-w-[68px] rounded-xl bg-white/10 px-2.5 py-2 text-center sm:block">
       <Icon
@@ -516,13 +461,10 @@ function ReservationTableRow({
   onEdit,
   onDelete,
   onRefresh,
+  canManageReservationCustomers,
   onReservationCustomersChange,
 }) {
-  const [expanded, setExpanded] =
-    useState(false);
-
-  const reservationId =
-    reservation?._id;
+  const [expanded, setExpanded] = useState(false);
 
   const capacity = Number(
     reservation?.room?.capacity ??
@@ -530,30 +472,20 @@ function ReservationTableRow({
     0,
   );
 
-  const customers = Array.isArray(
-    reservation?.customers,
-  )
+  const customers = Array.isArray(reservation?.customers)
     ? reservation.customers
     : [];
 
   const occupancy = Number(
-    reservation?.occupancy ??
-    customers.length ??
-    0,
+    reservation?.occupancy ?? customers.length,
   );
 
-  const remaining = Math.max(
-    capacity - occupancy,
-    0,
-  );
+  const remaining = Math.max(capacity - occupancy, 0);
 
   const percentage =
     capacity > 0
       ? Math.min(
-        Math.round(
-          (occupancy / capacity) *
-          100,
-        ),
+        Math.round((occupancy / capacity) * 100),
         100,
       )
       : 0;
@@ -573,9 +505,7 @@ function ReservationTableRow({
     reservation?.note ??
     "";
 
-  const isFull =
-    capacity > 0 &&
-    occupancy >= capacity;
+  const isFull = capacity > 0 && occupancy >= capacity;
 
   const isAlmostFull =
     capacity > 0 &&
@@ -585,8 +515,6 @@ function ReservationTableRow({
   return (
     <>
       <tr className="border-b border-gray-100 bg-white transition hover:bg-gray-50/70">
-        {/* INDEX */}
-
         <td className="px-3 py-3">
           <div
             className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold"
@@ -598,8 +526,6 @@ function ReservationTableRow({
             {index + 1}
           </div>
         </td>
-
-        {/* ROOM */}
 
         <td className="px-3 py-3">
           <div className="flex items-center gap-2.5">
@@ -617,18 +543,9 @@ function ReservationTableRow({
               <p className="text-sm font-extrabold text-gray-800">
                 {roomNumber}
               </p>
-
-              <p className="mt-0.5 text-xs text-gray-400">
-                حجز #
-                {String(
-                  reservationId || "",
-                ).slice(-6)}
-              </p>
             </div>
           </div>
         </td>
-
-        {/* TYPE */}
 
         <td className="px-3 py-3">
           <span
@@ -642,20 +559,12 @@ function ReservationTableRow({
           </span>
         </td>
 
-        {/* CAPACITY */}
-
         <td className="px-3 py-3 text-center">
           <div className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-700">
-            <Users
-              size={14}
-              className="text-gray-400"
-            />
-
+            <Users size={14} className="text-gray-400" />
             {capacity}
           </div>
         </td>
-
-        {/* OCCUPANCY */}
 
         <td className="px-3 py-3">
           <div className="min-w-[115px]">
@@ -698,47 +607,29 @@ function ReservationTableRow({
           </div>
         </td>
 
-        {/* CUSTOMERS */}
-
         <td className="px-3 py-3">
           <div className="flex items-center gap-2">
             <div className="flex -space-x-2 space-x-reverse">
-              {customers
-                .slice(0, 4)
-                .map(
-                  (
-                    customer,
-                    customerIndex,
-                  ) => (
-                    <div
-                      key={
-                        customer?._id ||
-                        customerIndex
-                      }
-                      title={getCustomerName(
-                        customer,
-                      )}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-gray-100 text-gray-500"
-                    >
-                      <UserRound size={13} />
-                    </div>
-                  ),
-                )}
+              {customers.slice(0, 4).map((customer, customerIndex) => (
+                <div
+                  key={customer?._id || customerIndex}
+                  title={getCustomerName(customer)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-gray-100 text-gray-500"
+                >
+                  <UserRound size={13} />
+                </div>
+              ))}
 
-              {customers.length >
-                4 && (
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-xs font-extrabold text-white"
-                    style={{
-                      backgroundColor:
-                        BLUE,
-                    }}
-                  >
-                    +
-                    {customers.length -
-                      4}
-                  </div>
-                )}
+              {customers.length > 4 && (
+                <div
+                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white text-xs font-extrabold text-white"
+                  style={{
+                    backgroundColor: BLUE,
+                  }}
+                >
+                  +{customers.length - 4}
+                </div>
+              )}
             </div>
 
             <span className="text-sm font-bold text-gray-500">
@@ -746,8 +637,6 @@ function ReservationTableRow({
             </span>
           </div>
         </td>
-
-        {/* NOTE */}
 
         <td className="max-w-[180px] px-3 py-3">
           {note ? (
@@ -757,65 +646,42 @@ function ReservationTableRow({
                 className="mt-0.5 shrink-0 text-gray-400"
               />
 
-              <span className="line-clamp-2">
-                {note}
-              </span>
+              <span className="line-clamp-2">{note}</span>
             </div>
           ) : (
-            <span className="text-xs text-gray-300">
-              —
-            </span>
+            <span className="text-xs text-gray-300">—</span>
           )}
         </td>
 
-        {/* ACTIONS */}
-
         <td className="px-3 py-3">
           <div className="flex items-center justify-center gap-1.5">
-            {onEdit &&
-              canUpdateReservations && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onEdit(
-                      reservation,
-                    )
-                  }
-                  title="تعديل"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-blue-50 hover:text-[#2E72A8]"
-                >
-                  <Pencil size={14} />
-                </button>
-              )}
+            {onEdit && canUpdateReservations && (
+              <button
+                type="button"
+                onClick={() => onEdit(reservation)}
+                title="تعديل"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-blue-50 hover:text-[#2E72A8]"
+              >
+                <Pencil size={14} />
+              </button>
+            )}
 
-            {onDelete &&
-              canDeleteReservations && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onDelete(
-                      reservation,
-                    )
-                  }
-                  title="حذف"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 size={14} />
-                </button>
-              )}
+            {onDelete && canDeleteReservations && (
+              <button
+                type="button"
+                onClick={() => onDelete(reservation)}
+                title="حذف"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
 
             <button
               type="button"
-              onClick={() =>
-                setExpanded(
-                  (previous) =>
-                    !previous,
-                )
-              }
+              onClick={() => setExpanded((previous) => !previous)}
               title={
-                expanded
-                  ? "إخفاء المعتمرين"
-                  : "عرض المعتمرين"
+                expanded ? "إخفاء المعتمرين" : "عرض المعتمرين"
               }
               className="flex h-8 w-8 items-center justify-center rounded-lg transition"
               style={{
@@ -833,8 +699,6 @@ function ReservationTableRow({
         </td>
       </tr>
 
-      {/* CUSTOMERS */}
-
       {expanded && (
         <tr>
           <td
@@ -842,8 +706,9 @@ function ReservationTableRow({
             className="border-b border-gray-200 bg-gray-50/70 p-0"
           >
             <ReservationCustomers
-              reservation={
-                reservation
+              reservation={reservation}
+              canManageReservationCustomers={
+                canManageReservationCustomers
               }
               onReservationCustomersChange={
                 onReservationCustomersChange
@@ -862,26 +727,18 @@ function ReservationTableRow({
 
 function ReservationCustomers({
   reservation,
+  canManageReservationCustomers = false,
   onReservationCustomersChange,
 }) {
-  const [customers, setCustomers] =
-    useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [savingCustomerId, setSavingCustomerId] = useState(null);
 
-  const [search, setSearch] =
-    useState("");
-
-  const [isLoading, setIsLoading] =
-    useState(true);
-
-  const [savingCustomerId, setSavingCustomerId] =
-    useState(null);
-
-  const reservationId =
-    reservation?._id;
+  const reservationId = reservation?._id;
 
   const tripId =
-    typeof reservation?.tripId ===
-      "object"
+    typeof reservation?.tripId === "object"
       ? reservation?.tripId?._id
       : reservation?.tripId;
 
@@ -894,10 +751,7 @@ function ReservationCustomers({
       setCustomers([]);
       setIsLoading(false);
 
-      onReservationCustomersChange?.(
-        reservationId,
-        [],
-      );
+      onReservationCustomersChange?.(reservationId, []);
 
       return;
     }
@@ -909,36 +763,20 @@ function ReservationCustomers({
         `/reservations/trip/${tripId}/customers`,
       );
 
-      const data = Array.isArray(
-        response.data,
-      )
+      const data = Array.isArray(response.data)
         ? response.data
         : [];
 
       setCustomers(data);
 
-      // =================================================
-      // GET CURRENT CUSTOMERS FOR THIS RESERVATION
-      // =================================================
+      const reservationCustomers = data.filter((customer) => {
+        const customerReservationId = getReservationId(customer);
 
-      const reservationCustomers =
-        data.filter((customer) => {
-          const customerReservationId =
-            getReservationId(
-              customer,
-            );
-
-          return (
-            customerReservationId &&
-            String(
-              customerReservationId,
-            ) === String(reservationId)
-          );
-        });
-
-      // =================================================
-      // UPDATE PARENT RESERVATION LOCALLY
-      // =================================================
+        return (
+          customerReservationId &&
+          String(customerReservationId) === String(reservationId)
+        );
+      });
 
       onReservationCustomersChange?.(
         reservationId,
@@ -947,8 +785,7 @@ function ReservationCustomers({
     } catch (error) {
       console.error(
         "LOAD RESERVATION CUSTOMERS ERROR:",
-        error.response?.data ||
-        error.message,
+        error.response?.data || error.message,
       );
 
       setCustomers([]);
@@ -965,124 +802,107 @@ function ReservationCustomers({
   // CURRENT CUSTOMERS
   // =====================================================
 
-  const currentCustomers =
-    useMemo(() => {
-      const fromApi = customers.filter(
-        (customer) => {
-          const customerReservationId =
-            getReservationId(
-              customer,
-            );
+  const currentCustomers = useMemo(() => {
+    const fromApi = customers.filter((customer) => {
+      const customerReservationId = getReservationId(customer);
 
-          return (
-            customerReservationId &&
-            String(
-              customerReservationId,
-            ) ===
-            String(reservationId)
-          );
-        },
+      return (
+        customerReservationId &&
+        String(customerReservationId) === String(reservationId)
       );
+    });
 
-      if (
-        fromApi.length === 0 &&
-        Array.isArray(
-          reservation?.customers,
-        )
-      ) {
-        return reservation.customers;
-      }
+    if (
+      fromApi.length === 0 &&
+      Array.isArray(reservation?.customers)
+    ) {
+      return reservation.customers;
+    }
 
-      return fromApi;
-    }, [
-      customers,
-      reservation,
-      reservationId,
-    ]);
+    return fromApi;
+  }, [customers, reservation, reservationId]);
 
   // =====================================================
   // SEARCH
   // =====================================================
 
-  const filteredCustomers =
-    useMemo(() => {
-      const value = search
-        .trim()
+  const filteredCustomers = useMemo(() => {
+    const value = search.trim().toLowerCase();
+
+    if (!value) return customers;
+
+    return customers.filter((customer) => {
+      const text = [
+        customer?.firstName,
+        customer?.lastName,
+        customer?.firstNameFr,
+        customer?.lastNameFr,
+        customer?.firstNameAr,
+        customer?.lastNameAr,
+        customer?.firstNameArabic,
+        customer?.lastNameArabic,
+        customer?.arFirstName,
+        customer?.arLastName,
+        customer?.frFirstName,
+        customer?.frLastName,
+      ]
+        .filter(Boolean)
+        .join(" ")
         .toLowerCase();
 
-      if (!value) {
-        return customers;
-      }
-
-      return customers.filter(
-        (customer) => {
-          const text = [
-            customer?.firstName,
-            customer?.lastName,
-            customer?.firstNameFr,
-            customer?.lastNameFr,
-            customer?.firstNameAr,
-            customer?.lastNameAr,
-            customer?.firstNameArabic,
-            customer?.lastNameArabic,
-            customer?.arFirstName,
-            customer?.arLastName,
-            customer?.frFirstName,
-            customer?.frLastName,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-          return text.includes(value);
-        },
-      );
-    }, [customers, search]);
+      return text.includes(value);
+    });
+  }, [customers, search]);
 
   // =====================================================
   // ASSIGN CUSTOMER
   // =====================================================
 
-  const assignCustomer = async (
-    customer,
-  ) => {
-    const customerId =
-      customer?._id;
+  const assignCustomer = async (customer) => {
+    if (!canManageReservationCustomers) return;
+
+    const customerId = customer?._id;
+
+    if (!reservationId || !customerId || savingCustomerId) {
+      return;
+    }
+
+    const customerReservationId = getReservationId(customer);
 
     if (
-      !reservationId ||
-      !customerId ||
-      savingCustomerId
+      customerReservationId &&
+      String(customerReservationId) !== String(reservationId)
+    ) {
+      return;
+    }
+
+    if (
+      currentCustomers.some(
+        (item) => String(item?._id) === String(customerId),
+      )
     ) {
       return;
     }
 
     try {
-      setSavingCustomerId(
-        String(customerId),
-      );
+      setSavingCustomerId(String(customerId));
 
       await api.post(
         `/reservations/${reservationId}/customers`,
-        {
-          customerId,
-        },
+        { customerId },
       );
 
-      // Reload customer data.
-      // Parent reservation is updated locally.
       await loadCustomers();
     } catch (error) {
       console.error(
         "ASSIGN CUSTOMER ERROR:",
-        error.response?.data ||
-        error.message,
+        error.response?.data || error.message,
       );
 
       await swalError(
         "تعذر إضافة المعتمر",
         error.response?.data?.message ||
-        "حدث خطأ أثناء إضافة المعتمر إلى الغرفة."
+        "حدث خطأ أثناء إضافة المعتمر إلى الغرفة.",
       );
     } finally {
       setSavingCustomerId(null);
@@ -1093,53 +913,40 @@ function ReservationCustomers({
   // REMOVE CUSTOMER
   // =====================================================
 
-  const removeCustomer = async (
-    customer,
-  ) => {
-    const customerId =
-      customer?._id;
+  const removeCustomer = async (customer) => {
+    if (!canManageReservationCustomers) return;
 
-    if (
-      !reservationId ||
-      !customerId ||
-      savingCustomerId
-    ) {
+    const customerId = customer?._id;
+
+    if (!reservationId || !customerId || savingCustomerId) {
       return;
     }
 
-    const result =
-      await swalConfirm(
-        "إزالة المعتمر؟",
-        `سيتم إزالة ${getCustomerName(customer)} من هذه الغرفة.`
-      );
+    const result = await swalConfirm(
+      "إزالة المعتمر؟",
+      `سيتم إزالة ${getCustomerName(customer)} من هذه الغرفة.`,
+    );
 
-    if (!result.isConfirmed) {
-      return;
-    }
+    if (!result.isConfirmed) return;
 
     try {
-      setSavingCustomerId(
-        String(customerId),
-      );
+      setSavingCustomerId(String(customerId));
 
       await api.delete(
         `/reservations/${reservationId}/customers/${customerId}`,
       );
 
-      // Reload customer data.
-      // Parent reservation is updated locally.
       await loadCustomers();
     } catch (error) {
       console.error(
         "REMOVE CUSTOMER ERROR:",
-        error.response?.data ||
-        error.message,
+        error.response?.data || error.message,
       );
 
       await swalError(
         "تعذر إزالة المعتمر",
         error.response?.data?.message ||
-        "حدث خطأ أثناء إزالة المعتمر."
+        "حدث خطأ أثناء إزالة المعتمر.",
       );
     } finally {
       setSavingCustomerId(null);
@@ -1156,9 +963,7 @@ function ReservationCustomers({
         <Loader2
           size={20}
           className="animate-spin"
-          style={{
-            color: BLUE,
-          }}
+          style={{ color: BLUE }}
         />
 
         <span className="mr-2 text-sm font-bold text-gray-400">
@@ -1195,7 +1000,9 @@ function ReservationCustomers({
               </p>
 
               <p className="text-xs text-gray-400">
-                أضف أو أزل المعتمرين من هذه الغرفة
+                {canManageReservationCustomers
+                  ? "أضف أو أزل المعتمرين من هذه الغرفة"
+                  : "عرض المعتمرين المسجلين في هذه الغرفة"}
               </p>
             </div>
           </div>
@@ -1209,11 +1016,7 @@ function ReservationCustomers({
 
           <input
             value={search}
-            onChange={(event) =>
-              setSearch(
-                event.target.value,
-              )
-            }
+            onChange={(event) => setSearch(event.target.value)}
             placeholder="البحث عن معتمر..."
             className="h-10 w-full rounded-xl border border-gray-200 bg-white pr-9 pl-3 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
           />
@@ -1252,56 +1055,39 @@ function ReservationCustomers({
           </div>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {currentCustomers.map(
-              (customer) => {
-                const customerId =
-                  customer?._id;
+            {currentCustomers.map((customer) => {
+              const customerId = customer?._id;
 
-                const isSaving =
-                  String(
-                    savingCustomerId,
-                  ) ===
-                  String(customerId);
+              const isSaving =
+                String(savingCustomerId) === String(customerId);
 
-                return (
+              return (
+                <div
+                  key={customerId}
+                  className="flex items-center gap-2.5 rounded-2xl border border-gray-200 bg-white p-3"
+                >
                   <div
-                    key={customerId}
-                    className="flex items-center gap-2.5 rounded-2xl border border-gray-200 bg-white p-3"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
+                    style={{ backgroundColor: BLUE }}
                   >
-                    <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
-                      style={{
-                        backgroundColor:
-                          BLUE,
-                      }}
-                    >
-                      <UserRound
-                        size={15}
-                      />
-                    </div>
+                    <UserRound size={15} />
+                  </div>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold text-gray-800">
-                        {getCustomerName(
-                          customer,
-                        )}
-                      </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-extrabold text-gray-800">
+                      {getCustomerName(customer)}
+                    </p>
 
-                      <p className="mt-0.5 text-xs text-gray-400">
-                        في هذه الغرفة
-                      </p>
-                    </div>
+                    <p className="mt-0.5 text-xs text-gray-400">
+                      في هذه الغرفة
+                    </p>
+                  </div>
 
+                  {canManageReservationCustomers && (
                     <button
                       type="button"
-                      onClick={() =>
-                        removeCustomer(
-                          customer,
-                        )
-                      }
-                      disabled={
-                        !!savingCustomerId
-                      }
+                      onClick={() => removeCustomer(customer)}
+                      disabled={!!savingCustomerId}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                       title="إزالة"
                     >
@@ -1311,80 +1097,63 @@ function ReservationCustomers({
                           className="animate-spin"
                         />
                       ) : (
-                        <UserMinus
-                          size={14}
-                        />
+                        <UserMinus size={14} />
                       )}
                     </button>
-                  </div>
-                );
-              },
-            )}
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* AVAILABLE CUSTOMERS */}
+      {/* AVAILABLE CUSTOMERS: ONLY FOR USERS WITH UPDATE PERMISSION */}
 
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-extrabold text-gray-600">
-            إضافة معتمر
-          </p>
+      {canManageReservationCustomers && (
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-sm font-extrabold text-gray-600">
+              إضافة معتمر
+            </p>
 
-          <span className="text-xs text-gray-400">
-            اضغط على المعتمر لإضافته
-          </span>
-        </div>
+            <span className="text-xs text-gray-400">
+              اضغط على المعتمر لإضافته
+            </span>
+          </div>
 
-        <div className="max-h-[330px] overflow-y-auto rounded-2xl border border-gray-200 bg-white">
-          {filteredCustomers.length === 0 ? (
-            <div className="px-5 py-8 text-center">
-              <Search
-                size={21}
-                className="mx-auto text-gray-300"
-              />
+          <div className="max-h-[330px] overflow-y-auto rounded-2xl border border-gray-200 bg-white">
+            {filteredCustomers.length === 0 ? (
+              <div className="px-5 py-8 text-center">
+                <Search
+                  size={21}
+                  className="mx-auto text-gray-300"
+                />
 
-              <p className="mt-2 text-sm font-bold text-gray-400">
-                لا توجد نتائج
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-100">
-              {filteredCustomers.map(
-                (customer) => {
-                  const customerId =
-                    customer?._id;
+                <p className="mt-2 text-sm font-bold text-gray-400">
+                  لا توجد نتائج
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {filteredCustomers.map((customer) => {
+                  const customerId = customer?._id;
 
                   const customerReservationId =
-                    getReservationId(
-                      customer,
-                    );
+                    getReservationId(customer);
 
-                  const isCurrent =
-                    currentCustomers.some(
-                      (item) =>
-                        String(
-                          item?._id,
-                        ) ===
-                        String(
-                          customerId,
-                        ),
-                    );
+                  const isCurrent = currentCustomers.some(
+                    (item) =>
+                      String(item?._id) === String(customerId),
+                  );
 
                   const assignedElsewhere =
                     !!customerReservationId &&
-                    String(
-                      customerReservationId,
-                    ) !==
-                    String(
-                      reservationId,
-                    );
+                    String(customerReservationId) !==
+                    String(reservationId);
 
                   const isSaving =
-                    String(
-                      savingCustomerId,
-                    ) ===
+                    String(savingCustomerId) ===
                     String(customerId);
 
                   return (
@@ -1395,26 +1164,18 @@ function ReservationCustomers({
                       <div
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                         style={{
-                          backgroundColor:
-                            isCurrent
-                              ? `${BLUE}12`
-                              : `${ORANGE}12`,
-                          color:
-                            isCurrent
-                              ? BLUE
-                              : ORANGE,
+                          backgroundColor: isCurrent
+                            ? `${BLUE}12`
+                            : `${ORANGE}12`,
+                          color: isCurrent ? BLUE : ORANGE,
                         }}
                       >
-                        <UserRound
-                          size={15}
-                        />
+                        <UserRound size={15} />
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-extrabold text-gray-800">
-                          {getCustomerName(
-                            customer,
-                          )}
+                          {getCustomerName(customer)}
                         </p>
 
                         <div className="mt-0.5">
@@ -1424,9 +1185,7 @@ function ReservationCustomers({
                             </span>
                           ) : assignedElsewhere ? (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-500">
-                              <CircleAlert
-                                size={11}
-                              />
+                              <CircleAlert size={11} />
                               مرتبط بحجز آخر
                             </span>
                           ) : (
@@ -1437,44 +1196,30 @@ function ReservationCustomers({
                         </div>
                       </div>
 
-                      {!isCurrent &&
-                        !assignedElsewhere && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              assignCustomer(
-                                customer,
-                              )
-                            }
-                            disabled={
-                              !!savingCustomerId
-                            }
-                            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
-                            style={{
-                              backgroundColor:
-                                BLUE,
-                            }}
-                          >
-                            {isSaving ? (
-                              <Loader2
-                                size={13}
-                                className="animate-spin"
-                              />
-                            ) : (
-                              <UserPlus
-                                size={13}
-                              />
-                            )}
+                      {!isCurrent && !assignedElsewhere && (
+                        <button
+                          type="button"
+                          onClick={() => assignCustomer(customer)}
+                          disabled={!!savingCustomerId}
+                          className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                          style={{ backgroundColor: BLUE }}
+                        >
+                          {isSaving ? (
+                            <Loader2
+                              size={13}
+                              className="animate-spin"
+                            />
+                          ) : (
+                            <UserPlus size={13} />
+                          )}
 
-                            إضافة
-                          </button>
-                        )}
+                          إضافة
+                        </button>
+                      )}
 
                       {isCurrent && (
                         <span className="flex h-8 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 text-xs font-bold text-emerald-600">
-                          <CircleCheck
-                            size={13}
-                          />
+                          <CircleCheck size={13} />
                           مضاف
                         </span>
                       )}
@@ -1486,32 +1231,23 @@ function ReservationCustomers({
                       )}
                     </div>
                   );
-                },
-              )}
-            </div>
-          )}
+                })}
+              </div>
+            )}
+          </div>
+
+          <div
+            className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2.5"
+            style={{ backgroundColor: `${BLUE}08` }}
+          >
+            <CircleCheck size={14} style={{ color: BLUE }} />
+
+            <p className="text-xs font-semibold text-gray-500">
+              بعد إضافة المعتمر ستبقى هذه الغرفة مفتوحة ويمكنك إضافة معتمر آخر مباشرة.
+            </p>
+          </div>
         </div>
-      </div>
-
-      {/* UX MESSAGE */}
-
-      <div
-        className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2.5"
-        style={{
-          backgroundColor: `${BLUE}08`,
-        }}
-      >
-        <CircleCheck
-          size={14}
-          style={{
-            color: BLUE,
-          }}
-        />
-
-        <p className="text-xs font-semibold text-gray-500">
-          بعد إضافة المعتمر ستبقى هذه الغرفة مفتوحة ويمكنك إضافة معتمر آخر مباشرة.
-        </p>
-      </div>
+      )}
     </div>
   );
 }
@@ -1520,10 +1256,7 @@ function ReservationCustomers({
 // EMPTY HOTEL
 // =====================================================
 
-function EmptyHotel({
-  hotel,
-  onAddReservation,
-}) {
+function EmptyHotel({ hotel, onAddReservation }) {
   return (
     <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
       <div
@@ -1539,15 +1272,12 @@ function EmptyHotel({
 
           <div>
             <h2 className="text-base font-extrabold text-white">
-              {hotel?.name ||
-                "فندق بدون اسم"}
+              {hotel?.name || "فندق بدون اسم"}
             </h2>
 
             <div className="mt-1 flex items-center gap-1 text-xs text-white/70">
               <MapPin size={12} />
-
-              {hotel?.city ||
-                "المدينة غير محددة"}
+              {hotel?.city || "المدينة غير محددة"}
             </div>
           </div>
         </div>
@@ -1566,23 +1296,17 @@ function EmptyHotel({
           أضف أول غرفة محجوزة لهذا الفندق.
         </p>
 
-        {onAddReservation &&
-          canCreateReservations && (
-            <button
-              type="button"
-              onClick={
-                onAddReservation
-              }
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
-              style={{
-                backgroundColor:
-                  ORANGE,
-              }}
-            >
-              <Plus size={14} />
-              إضافة أول حجز
-            </button>
-          )}
+        {onAddReservation && canCreateReservations && (
+          <button
+            type="button"
+            onClick={onAddReservation}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+            style={{ backgroundColor: ORANGE }}
+          >
+            <Plus size={14} />
+            إضافة أول حجز
+          </button>
+        )}
       </div>
     </div>
   );

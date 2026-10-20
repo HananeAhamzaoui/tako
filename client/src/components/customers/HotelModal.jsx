@@ -1044,7 +1044,7 @@ export default function HotelModal({
 
                   <input
                     type="text"
-                    placeholder="مثال: فندق دار الإيمان"
+                    placeholder="مثال: فندق تيسير الخيمة"
                     value={form.name}
                     onChange={(event) =>
                       updateForm("name", event.target.value)

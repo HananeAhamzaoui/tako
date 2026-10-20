@@ -643,7 +643,7 @@ export default function AccountTable({
         {/* ================================================= */}
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-right text-sm">
+          <table className="w-full min-w-[1000px] text-right text-xs">
 
             {/* =================================================
                   HEADER
@@ -947,52 +947,45 @@ export default function AccountTable({
                       {/* ACTIONS */}
 
                       <td className="px-4 py-4">
-                        <div className="flex flex-wrap items-center gap-2">
-
-                          {/* EDIT */}
-
-                          {canUpdateAccounts && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onEdit?.(account)
-                              }
-                              title="تعديل الحساب"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/5 hover:text-[#2E72A8]"
-                            >
-                              <Pencil size={14} />
-                              تعديل
-                            </button>
-                          )}
+                        <div className="flex flex-nowrap items-center gap-1.5">
 
                           {/* ADD PAYMENT */}
 
-                          {canCreatePayments &&
-                            remaining > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openPayment(account)
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E72A8] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#255f8e] hover:shadow"
-                              >
-                                <CreditCard size={14} />
-                                إضافة دفعة
-                              </button>
-                            )}
+                          {canCreatePayments && remaining > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => openPayment(account)}
+                              className="inline-flex items-center gap-1 rounded-md bg-[#2E72A8] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#255f8e]"
+                            >
+                              <CreditCard size={13} />
+                              <span>إضافة دفعة</span>
+                            </button>
+                          )}
 
                           {/* RECEIPTS */}
 
                           {canReadReceipts && (
                             <button
                               type="button"
-                              onClick={() =>
-                                openReceipts(account)
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D17146]/30 bg-[#D17146]/5 px-3 py-2 text-xs font-bold text-[#A9542F] transition hover:bg-[#D17146]/10"
+                              onClick={() => openReceipts(account)}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#D17146]/30 bg-[#D17146]/5 px-2 py-1.5 text-[11px] font-semibold text-[#A9542F] transition hover:bg-[#D17146]/10"
                             >
-                              <Receipt size={14} />
-                              الوصولات
+                              <Receipt size={13} />
+                              <span>الوصولات</span>
+                            </button>
+                          )}
+
+                          {/* EDIT */}
+
+                          {canUpdateAccounts && (
+                            <button
+                              type="button"
+                              onClick={() => onEdit?.(account)}
+                              title="تعديل الحساب"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/5 hover:text-[#2E72A8]"
+                            >
+                              <Pencil size={13} />
+                              <span>تعديل</span>
                             </button>
                           )}
 
@@ -1001,16 +994,15 @@ export default function AccountTable({
                           {canDeleteAccounts && (
                             <button
                               type="button"
-                              onClick={() =>
-                                remove(account._id)
-                              }
+                              onClick={() => remove(account._id)}
                               title="حذف الحساب"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 hover:border-red-300"
+                              className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-red-600 transition hover:bg-red-50"
                             >
-                              <Trash2 size={14} />
-                              حذف
+                              <Trash2 size={13} />
+                              <span>حذف</span>
                             </button>
                           )}
+
                         </div>
                       </td>
                     </tr>

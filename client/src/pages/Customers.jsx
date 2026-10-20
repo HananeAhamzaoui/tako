@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import {
@@ -18,7 +19,6 @@ import {
 import {
   swalSuccess,
   swalError,
-  swalWarning,
   swalInfo,
 } from "../utils/swal";
 
@@ -39,6 +39,34 @@ import CustomersTable from "../components/customers/CustomersTable";
 import useCustomers from "../components/customers/hooks/useCustomers";
 
 import { exportCustomersToExcel } from "../components/customers/utils/customerTableExport";
+
+function SectionTitle({ icon: Icon, eyebrow, title, description }) {
+  return (
+    <div className="mb-5 flex items-center gap-3">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2E72A8]/10 text-[#2E72A8]">
+        <Icon size={21} strokeWidth={1.9} />
+      </div>
+
+      <div className="min-w-0">
+        {eyebrow && (
+          <p className="mb-1 text-[10px] font-bold tracking-wide text-gray-400">
+            {eyebrow}
+          </p>
+        )}
+
+        <h2 className="text-sm font-extrabold text-gray-900 sm:text-base">
+          {title}
+        </h2>
+
+        {description && (
+          <p className="mt-1 text-xs leading-5 text-gray-500">
+            {description}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function Customers() {
   // =====================================================
@@ -123,7 +151,7 @@ export default function Customers() {
     if (!tripId) {
       await swalInfo(
         "اختر رحلة أولاً",
-        "يجب تحديد الرحلة قبل إضافة فندق."
+        "يجب تحديد الرحلة قبل إضافة فندق.",
       );
 
       return;
@@ -140,7 +168,7 @@ export default function Customers() {
     if (!tripId) {
       await swalInfo(
         "اختر رحلة أولاً",
-        "يجب تحديد الرحلة قبل حجز المقاعد."
+        "يجب تحديد الرحلة قبل حجز المقاعد.",
       );
 
       return;
@@ -161,7 +189,7 @@ export default function Customers() {
 
       await swalError(
         "تم الحجز ولكن تعذر التحديث",
-        "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة."
+        "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة.",
       );
     }
   };
@@ -174,7 +202,7 @@ export default function Customers() {
     if (!tripId) {
       await swalInfo(
         "الرحلة غير موجودة",
-        "اختر رحلة أولاً قبل إضافة غرفة."
+        "اختر رحلة أولاً قبل إضافة غرفة.",
       );
 
       return;
@@ -185,7 +213,7 @@ export default function Customers() {
     if (!result) {
       await swalError(
         "الفندق غير موجود",
-        "تعذر تحديد الفندق الذي ستضاف إليه الغرفة."
+        "تعذر تحديد الفندق الذي ستضاف إليه الغرفة.",
       );
 
       return;
@@ -204,7 +232,7 @@ export default function Customers() {
     if (!result) {
       await swalError(
         "تعذر فتح الغرفة",
-        "تعذر تحديد الغرفة أو الفندق المرتبط بها."
+        "تعذر تحديد الغرفة أو الفندق المرتبط بها.",
       );
 
       return;
@@ -270,7 +298,7 @@ export default function Customers() {
 
       await swalError(
         "تعذر تحميل بيانات المعتمر",
-        "حدث خطأ أثناء تحميل بيانات المعتمر."
+        "حدث خطأ أثناء تحميل بيانات المعتمر.",
       );
     }
   };
@@ -293,7 +321,7 @@ export default function Customers() {
 
       await swalError(
         "تعذر تحديث البيانات",
-        "حدث خطأ أثناء تحديث المعلومات."
+        "حدث خطأ أثناء تحديث المعلومات.",
       );
     }
   };
@@ -332,173 +360,43 @@ export default function Customers() {
   return (
     <div
       dir="rtl"
-      className="
-        min-h-full
-        bg-[#F5F7FA]
-        px-3
-        py-4
-        sm:px-5
-        sm:py-6
-        lg:px-8
-      "
+      className="min-h-full bg-[#F5F7FA] px-3 py-4 sm:px-5 sm:py-6 lg:px-8"
     >
       <div className="mx-auto w-full max-w-[1600px]">
         {/* =================================================
             PAGE HEADER
         ================================================= */}
 
-        <section
-          className="
-            relative
-            z-40
-            mb-5
-            overflow-hidden
-            rounded-[28px]
-            border
-            border-slate-200/80
-            bg-white
-            shadow-[0_8px_35px_rgba(15,23,42,0.06)]
-          "
-        >
-          <div
-            className="
-              absolute
-              inset-x-0
-              top-0
-              h-1
-              bg-gradient-to-l
-              from-blue-600
-              via-indigo-500
-              to-orange-400
-            "
-          />
+        <header className="relative z-20 mb-6 overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] text-white shadow-lg shadow-[#245D87]/10">
+          {/* Decorative shapes */}
+          <div className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full bg-white/[0.06]" />
+          <div className="pointer-events-none absolute -bottom-32 left-[35%] h-72 w-72 rounded-full border-[35px] border-white/[0.05]" />
+          <div className="pointer-events-none absolute -right-12 -top-10 h-44 w-44 rounded-full bg-white/[0.05]" />
 
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -left-20
-              -top-24
-              h-56
-              w-56
-              rounded-full
-              bg-blue-50/70
-              blur-3xl
-            "
-          />
+          <div className="relative p-5 sm:p-7 lg:p-8">
+            <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-inner backdrop-blur-sm">
+                  <Building2 size={27} strokeWidth={1.8} />
 
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -right-20
-              -bottom-28
-              h-64
-              w-64
-              rounded-full
-              bg-orange-50/70
-              blur-3xl
-            "
-          />
-
-          <div className="relative z-10 p-4 sm:p-5 lg:p-6">
-            {/* =================================================
-                TITLE + ACTIONS
-            ================================================= */}
-
-            <div
-              className="
-                flex
-                flex-col
-                gap-5
-                xl:flex-row
-                xl:items-center
-                xl:justify-between
-              "
-            >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div
-                  className="
-                    relative
-                    flex
-                    h-14
-                    w-14
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-[18px]
-                    bg-gradient-to-br
-                    from-blue-600
-                    to-indigo-700
-                    text-white
-                    shadow-lg
-                    shadow-blue-200/70
-                  "
-                >
-                  <Building2 className="h-6.5 w-6.5" />
-
-                  <span
-                    className="
-                      absolute
-                      -bottom-1.5
-                      -left-1.5
-                      flex
-                      h-6
-                      w-6
-                      items-center
-                      justify-center
-                      rounded-full
-                      border-[3px]
-                      border-white
-                      bg-orange-500
-                      shadow-sm
-                    "
-                  >
-                    <Sparkles className="h-3 w-3 text-white" />
+                  <span className="absolute -bottom-1.5 -left-1.5 flex h-6 w-6 items-center justify-center rounded-full border-[3px] border-[#2E72A8] bg-[#D17146] text-white">
+                    <Sparkles size={11} />
                   </span>
                 </div>
 
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1
-                      className="
-                        text-xl
-                        font-black
-                        tracking-tight
-                        text-slate-900
-                        sm:text-2xl
-                      "
-                    >
-                      إدارة المعتمرين
-                    </h1>
-
-                    <span
-                      className="
-                        rounded-full
-                        border
-                        border-blue-100
-                        bg-blue-50
-                        px-2.5
-                        py-1
-                        text-[9px]
-                        font-black
-                        text-blue-600
-                      "
-                    >
-                      العملاء
-                    </span>
+                  <div className="mb-2 flex items-center gap-2 text-[10px] font-bold tracking-[0.15em] text-white/70">
+                    <Sparkles size={13} />
+                    إدارة الرحلات والإقامة
                   </div>
 
-                  <p
-                    className="
-                      mt-1.5
-                      text-[11px]
-                      leading-5
-                      text-slate-400
-                      sm:text-xs
-                    "
-                  >
-                    إدارة المعتمرين والفنادق والغرف والوثائق الخاصة بالرحلة
+                  <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                    إدارة المعتمرين
+                  </h1>
+
+                  <p className="mt-2 max-w-2xl text-xs leading-6 text-white/75 sm:text-sm">
+                    إدارة المعتمرين والفنادق والغرف والحجوزات والوثائق
+                    المرتبطة بكل رحلة من مكان واحد.
                   </p>
                 </div>
               </div>
@@ -509,40 +407,13 @@ export default function Customers() {
                     type="button"
                     onClick={handleRefresh}
                     disabled={isFetching}
-                    className="
-                      group
-                      flex
-                      h-10
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-xl
-                      border
-                      border-slate-200
-                      bg-white
-                      px-4
-                      text-[11px]
-                      font-bold
-                      text-slate-600
-                      shadow-sm
-                      transition-all
-                      hover:border-blue-200
-                      hover:bg-blue-50
-                      hover:text-blue-600
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    "
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <RefreshCw
-                      className={`h-4 w-4 ${isFetching
-                          ? "animate-spin"
-                          : "transition-transform group-hover:rotate-180"
-                        }`}
+                      size={16}
+                      className={isFetching ? "animate-spin" : ""}
                     />
-
-                    <span>
-                      {isFetching ? "جاري التحديث..." : "تحديث"}
-                    </span>
+                    {isFetching ? "جاري التحديث..." : "تحديث البيانات"}
                   </button>
                 )}
 
@@ -550,63 +421,19 @@ export default function Customers() {
                   <button
                     type="button"
                     onClick={openHotelModal}
-                    className="
-                      group
-                      flex
-                      h-10
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-xl
-                      bg-gradient-to-l
-                      from-blue-600
-                      to-indigo-700
-                      px-5
-                      text-[11px]
-                      font-black
-                      text-white
-                      shadow-md
-                      shadow-blue-200
-                      transition-all
-                      hover:-translate-y-0.5
-                      hover:shadow-lg
-                      active:translate-y-0
-                    "
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-xs font-extrabold text-[#245D87] shadow-sm transition hover:bg-orange-50 active:scale-[0.98]"
                   >
-                    <span
-                      className="
-                        flex
-                        h-5
-                        w-5
-                        items-center
-                        justify-center
-                        rounded-md
-                        bg-white/15
-                      "
-                    >
-                      <Plus className="h-3.5 w-3.5" />
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#D17146]/10 text-[#D17146]">
+                      <Plus size={16} />
                     </span>
-
                     إضافة فندق
                   </button>
                 )}
               </div>
             </div>
 
-            {/* =================================================
-                TRIP + FILTERS + VIEW
-            ================================================= */}
-
-            <div
-              className="
-                relative
-                z-50
-                mt-5
-                border-t
-                border-slate-100
-                pt-5
-              "
-            >
+            {/* Trip controls */}
+            <div className="relative z-50 mt-6 border-t border-white/15 pt-5">
               <CustomersHeader
                 tripId={tripId}
                 onTripChange={handleChangeTrip}
@@ -624,123 +451,30 @@ export default function Customers() {
               />
             </div>
           </div>
-        </section>
+        </header>
 
         {/* =================================================
             NO TRIP
         ================================================= */}
 
         {!tripId && (
-          <div
-            className="
-              relative
-              overflow-hidden
-              rounded-[28px]
-              border
-              border-slate-200
-              bg-white
-              px-5
-              py-16
-              text-center
-              shadow-[0_8px_30px_rgba(15,23,42,0.05)]
-              sm:px-8
-            "
-          >
-            <div
-              className="
-                pointer-events-none
-                absolute
-                -right-16
-                -top-16
-                h-40
-                w-40
-                rounded-full
-                bg-blue-50
-              "
-            />
+          <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white px-5 py-14 text-center shadow-sm sm:px-8 sm:py-16">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#2E72A8]/[0.05]" />
+            <div className="pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full bg-[#D17146]/[0.06]" />
 
-            <div
-              className="
-                pointer-events-none
-                absolute
-                -bottom-20
-                -left-16
-                h-44
-                w-44
-                rounded-full
-                bg-orange-50
-              "
-            />
-
-            <div
-              className="
-                relative
-                mx-auto
-                flex
-                h-20
-                w-20
-                items-center
-                justify-center
-                rounded-3xl
-                bg-gradient-to-br
-                from-blue-50
-                to-indigo-50
-                text-blue-600
-                shadow-inner
-              "
-            >
-              <Hotel className="h-9 w-9" />
-
-              <div
-                className="
-                  absolute
-                  -bottom-2
-                  -left-2
-                  flex
-                  h-7
-                  w-7
-                  items-center
-                  justify-center
-                  rounded-xl
-                  border-4
-                  border-white
-                  bg-orange-500
-                  text-white
-                  shadow-sm
-                "
-              >
-                <Search className="h-3 w-3" />
-              </div>
+            <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#2E72A8]/10 text-[#2E72A8]">
+              <Hotel size={29} strokeWidth={1.7} />
             </div>
 
-            <h2
-              className="
-                relative
-                mt-6
-                text-base
-                font-black
-                text-slate-900
-                sm:text-lg
-              "
-            >
+            <h2 className="relative mt-5 text-lg font-extrabold text-gray-900">
               اختر رحلة للبدء
             </h2>
 
-            <p
-              className="
-                relative
-                mx-auto
-                mt-2
-                max-w-md
-                text-xs
-                leading-6
-                text-slate-400
-              "
-            >
+            <p className="relative mx-auto mt-2 max-w-md text-xs leading-6 text-gray-500">
               اختر رحلة من القائمة أعلاه لعرض الفنادق والغرف والمعتمرين
               والوثائق المرتبطة بها.
             </p>
-          </div>
+          </section>
         )}
 
         {/* =================================================
@@ -749,230 +483,92 @@ export default function Customers() {
 
         {tripId && (
           <div className="relative z-10 space-y-5">
-            {/* =================================================
-                STATISTICS
-            ================================================= */}
-
+            {/* STATISTICS */}
             {!isLoading && (
-              <CustomersStatistics
-                statistics={statistics}
-                seatStatistics={seatStatistics}
-              />
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5">
+                <SectionTitle
+                  icon={Sparkles}
+                  eyebrow="نظرة عامة"
+                  title="إحصائيات الرحلة"
+                  description="ملخص المعتمرين والحجوزات وحالة الإقامة."
+                />
+
+                <CustomersStatistics
+                  statistics={statistics}
+                  seatStatistics={seatStatistics}
+                />
+              </section>
             )}
 
-            {/* =================================================
-                BULK SELECTION + TABLE EXPORT
-            ================================================= */}
-
+            {/* BULK SELECTION + TABLE EXPORT */}
             {!isLoading && selectableCustomerIds.length > 0 && (
-              <section
-                className="
-                  relative
-                  overflow-hidden
-                  rounded-[28px]
-                  border
-                  border-slate-200/80
-                  bg-white
-                  shadow-[0_8px_35px_rgba(15,23,42,0.06)]
-                "
-              >
-                {/* Top accent */}
-                <div
-                  className="
-                    absolute
-                    inset-x-0
-                    top-0
-                    h-1
-                    bg-gradient-to-l
-                    from-blue-600
-                    via-indigo-500
-                    to-orange-400
-                  "
-                />
+              <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
+                <div className="pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-[#2E72A8]/[0.04] blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-28 -right-20 h-64 w-64 rounded-full bg-[#D17146]/[0.05] blur-3xl" />
 
-                {/* Decorative background */}
-                <div
-                  className="
-                    pointer-events-none
-                    absolute
-                    -left-20
-                    -top-24
-                    h-56
-                    w-56
-                    rounded-full
-                    bg-blue-50/70
-                    blur-3xl
-                  "
-                />
-
-                <div
-                  className="
-                    pointer-events-none
-                    absolute
-                    -right-20
-                    -bottom-28
-                    h-64
-                    w-64
-                    rounded-full
-                    bg-orange-50/70
-                    blur-3xl
-                  "
-                />
-
-                <div
-                  className="
-                    relative
-                    z-10
-                    flex
-                    flex-col
-                    gap-4
-                    p-4
-                    pt-5
-                    sm:p-5
-                    sm:pt-6
-                    lg:flex-row
-                    lg:items-center
-                    lg:justify-between
-                  "
-                >
-                  {/* =================================================
-                      SELECTION INFO
-                  ================================================= */}
-
+                <div className="relative flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                  {/* Selection info */}
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
-                      className={` 
-                        relative
-                        flex
-                        h-12
-                        w-12
-                        shrink-0
-                        items-center
-                        justify-center
-                        rounded-[15px]
-                        text-white
-                        shadow-md
-                        ${selectedCount > 0
-                          ? "bg-gradient-to-br from-blue-600 to-indigo-700 shadow-blue-200/60"
-                          : "bg-slate-700 shadow-slate-200/60"
-                        }
-                      `}
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${selectedCount > 0
+                          ? "bg-[#2E72A8]"
+                          : "bg-gray-700"
+                        }`}
                     >
                       {selectedCount > 0 ? (
-                        <Check
-                          className="h-5 w-5"
-                          strokeWidth={3}
-                        />
+                        <Check size={21} strokeWidth={3} />
                       ) : (
-                        <UserCheck className="h-5 w-5" />
+                        <UserCheck size={21} />
                       )}
                     </div>
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-black text-slate-900">
+                        <h2 className="text-sm font-extrabold text-gray-900">
                           {selectedCount > 0
                             ? `${selectedCount} معتمر محدد`
                             : "تحديد المعتمرين"}
                         </h2>
 
                         {selectedCount > 0 && (
-                          <span
-                            className="
-                              rounded-full
-                              border
-                              border-blue-100
-                              bg-blue-50
-                              px-2.5
-                              py-1
-                              text-[8px]
-                              font-black
-                              text-blue-600
-                            "
-                          >
-                            حذف جماعي
+                          <span className="rounded-full border border-[#2E72A8]/15 bg-[#2E72A8]/[0.07] px-2.5 py-1 text-[9px] font-bold text-[#2E72A8]">
+                            تحديد جماعي
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-1 text-[10px] leading-5 text-slate-400">
+                      <p className="mt-1 text-[10px] leading-5 text-gray-500">
                         {selectedCount > 0
-                          ? "يمكنك حذف المعتمرين المحددين"
-                          : "حدد المعتمرين لتنفيذ الإجراءات الجماعية"}
+                          ? "يمكنك تنفيذ الإجراءات على المعتمرين المحددين."
+                          : "حدد المعتمرين لتنفيذ الإجراءات الجماعية."}
                       </p>
                     </div>
                   </div>
 
-                  {/* =================================================
-                      ACTIONS
-                  ================================================= */}
-
+                  {/* Actions */}
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* SELECT ALL */}
-
                     <button
                       type="button"
                       onClick={handleSelectAllCustomers}
-                      className="
-                        inline-flex
-                        h-10
-                        items-center
-                        justify-center
-                        gap-2
-                        rounded-xl
-                        border
-                        border-blue-200
-                        bg-blue-50
-                        px-3.5
-                        text-[10px]
-                        font-bold
-                        text-blue-700
-                        transition-all
-                        hover:border-blue-300
-                        hover:bg-blue-100
-                      "
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#2E72A8]/20 bg-[#2E72A8]/[0.06] px-3.5 text-[10px] font-bold text-[#2E72A8] transition hover:bg-[#2E72A8]/10"
                     >
-                      <Check className="h-3.5 w-3.5" />
-
+                      <Check size={14} />
                       {allVisibleSelected
                         ? "إلغاء تحديد الكل"
                         : "تحديد الكل"}
                     </button>
-
-                    {/* EXCEL */}
 
                     {viewMode === "table" && (
                       <button
                         type="button"
                         onClick={handleExportExcel}
                         disabled={!tableCustomers?.length}
-                        className="
-                          inline-flex
-                          h-10
-                          items-center
-                          justify-center
-                          gap-2
-                          rounded-xl
-                          border
-                          border-emerald-200
-                          bg-emerald-50
-                          px-3.5
-                          text-[10px]
-                          font-black
-                          text-emerald-700
-                          transition-all
-                          hover:border-emerald-300
-                          hover:bg-emerald-100
-                          disabled:cursor-not-allowed
-                          disabled:opacity-50
-                        "
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-[10px] font-extrabold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Download className="h-3.5 w-3.5" />
+                        <Download size={14} />
                         تصدير Excel
                       </button>
                     )}
-
-                    {/* BULK DELETE */}
 
                     {selectedCount > 0 && (
                       <>
@@ -980,33 +576,12 @@ export default function Customers() {
                           type="button"
                           onClick={handleBulkDelete}
                           disabled={bulkDeleteLoading}
-                          className="
-                            inline-flex
-                            h-10
-                            items-center
-                            justify-center
-                            gap-2
-                            rounded-xl
-                            bg-red-500
-                            px-4
-                            text-[10px]
-                            font-black
-                            text-white
-                            shadow-sm
-                            transition-all
-                            hover:-translate-y-0.5
-                            hover:bg-red-600
-                            hover:shadow-md
-                            hover:shadow-red-100
-                            active:translate-y-0
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                          "
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {bulkDeleteLoading ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loader2 size={14} className="animate-spin" />
                           ) : (
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 size={14} />
                           )}
 
                           {bulkDeleteLoading
@@ -1018,28 +593,11 @@ export default function Customers() {
                           type="button"
                           onClick={handleClearSelection}
                           disabled={bulkDeleteLoading}
-                          className="
-                            inline-flex
-                            h-10
-                            w-10
-                            items-center
-                            justify-center
-                            rounded-xl
-                            border
-                            border-slate-200
-                            bg-white
-                            text-slate-500
-                            shadow-sm
-                            transition-all
-                            hover:border-red-200
-                            hover:bg-red-50
-                            hover:text-red-500
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50
-                          "
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
                           title="إلغاء التحديد"
+                          aria-label="إلغاء التحديد"
                         >
-                          <X className="h-4 w-4" />
+                          <X size={16} />
                         </button>
                       </>
                     )}
@@ -1048,49 +606,39 @@ export default function Customers() {
               </section>
             )}
 
-            {/* =================================================
-                LOADING
-            ================================================= */}
-
+            {/* LOADING */}
             {isLoading && (
-              <div className="overflow-hidden rounded-3xl">
+              <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
                 <CustomersLoading />
               </div>
             )}
 
-            {/* =================================================
-                FETCHING
-            ================================================= */}
-
+            {/* FETCHING */}
             {isFetching && !isLoading && (
-              <div
-                className="
-                  flex
-                  items-center
-                  justify-center
-                  gap-2
-                  rounded-xl
-                  border
-                  border-blue-100
-                  bg-blue-50
-                  px-4
-                  py-2.5
-                  text-[10px]
-                  font-semibold
-                  text-blue-600
-                "
-              >
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#2E72A8]/15 bg-[#2E72A8]/[0.05] px-4 py-3 text-[10px] font-bold text-[#2E72A8]">
+                <RefreshCw size={14} className="animate-spin" />
                 جاري تحديث بيانات الرحلة...
               </div>
             )}
 
-            {/* =================================================
-                HOTELS / TABLE
-            ================================================= */}
-
+            {/* HOTELS / TABLE */}
             {!isLoading && filteredHotels.length > 0 && (
-              <div className="space-y-4">
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-3 shadow-sm sm:p-5">
+                <SectionTitle
+                  icon={Hotel}
+                  eyebrow="بيانات الإقامة"
+                  title={
+                    viewMode === "cards"
+                      ? "الفنادق والغرف"
+                      : "قائمة المعتمرين"
+                  }
+                  description={
+                    viewMode === "cards"
+                      ? "استعرض الفنادق والغرف والمعتمرين المرتبطين بها."
+                      : "عرض بيانات المعتمرين وإدارتها في جدول."
+                  }
+                />
+
                 {viewMode === "cards" ? (
                   <CustomersHotels
                     hotels={filteredHotels}
@@ -1106,7 +654,7 @@ export default function Customers() {
                     selectedCustomerIds={selectedCustomerIds}
                     isCustomerSelected={(customer) =>
                       selectedCustomerIds.includes(
-                        String(customer?._id)
+                        String(customer?._id),
                       )
                     }
                     onToggleCustomer={handleToggleCustomerSelection}
@@ -1128,17 +676,14 @@ export default function Customers() {
                     hasPermission={hasPermission}
                   />
                 )}
-              </div>
+              </section>
             )}
 
-            {/* =================================================
-                FILTER EMPTY
-            ================================================= */}
-
+            {/* FILTER EMPTY */}
             {!isLoading &&
               data.length > 0 &&
               filteredHotels.length === 0 && (
-                <div className="overflow-hidden rounded-3xl">
+                <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
                   <CustomersEmpty
                     type="filters"
                     onResetFilters={resetFilters}
@@ -1146,12 +691,9 @@ export default function Customers() {
                 </div>
               )}
 
-            {/* =================================================
-                NO HOTELS
-            ================================================= */}
-
+            {/* NO HOTELS */}
             {!isLoading && data.length === 0 && (
-              <div className="overflow-hidden rounded-3xl">
+              <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
                 <CustomersEmpty
                   type="hotels"
                   onAddHotel={

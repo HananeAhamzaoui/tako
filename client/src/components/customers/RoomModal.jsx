@@ -520,10 +520,6 @@ export default function RoomModal({
                 <h3 className="text-sm font-extrabold text-slate-800">
                   ملاحظات الغرفة
                 </h3>
-
-                <p className="text-[10px] text-slate-400">
-                  كل سطر يعتبر ملاحظة مستقلة
-                </p>
               </div>
 
               <span className="mr-auto rounded-full bg-slate-100 px-2 py-1 text-[8px] font-semibold text-slate-400">
@@ -532,10 +528,6 @@ export default function RoomModal({
             </div>
 
             <textarea
-              placeholder={`مثال: 
-قريبة من المصعد 
-تحتاج سرير إضافي 
-إطلالة جيدة`}
               value={room.note}
               onChange={(e) => updateRoom("note", e.target.value)}
               disabled={saving}

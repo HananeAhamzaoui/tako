@@ -524,7 +524,7 @@ export default function CustomersTable({
                 {/* ACCOUNT */}
 
                 <FilterableHeader
-                  label="الحساب - الرقم"
+                  label="الحساب - الهاتف"
                   filterKey="account"
                   filterValue={
                     columnFilters.account || ""

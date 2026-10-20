@@ -732,12 +732,10 @@ export default function Trips() {
               {monthData.map((item) => (
                 <MonthCard
                   key={item.month}
-                  month={item.month}
+                  month={item.name}
                   tripCount={item.tripCount}
                   selected={selectedMonth === item.month}
-                  onClick={() => {
-                    setSelectedMonth(item.month);
-                  }}
+                  onClick={() => setSelectedMonth(item.month)}
                 />
               ))}
             </div>

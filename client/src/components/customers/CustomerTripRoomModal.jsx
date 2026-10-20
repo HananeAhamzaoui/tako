@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { swalSuccess, swalError } from "../../utils/swal";
+import TripSelect from "../../components/TripSelect";
 
 import api from "../../api";
 
@@ -838,84 +839,27 @@ export default function CustomerTripRoomModal({
                   </div>
 
                   <div className="p-5">
-                    {/* =================================================
-                        TRIP
-                    ================================================= */}
+                      {/* =================================================
+                          TRIP
+                      ================================================= */}
 
-                    <div className="mb-5">
-                      <label className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700">
-                        <Plane
-                          size={14}
-                          className="text-blue-500"
-                        />
+                      <div className="mb-5">
+                        <label className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700">
+                          <Plane size={14} className="text-blue-500" />
+                          الرحلة
+                        </label>
 
-                        الرحلة
-                      </label>
-
-                      <div className="relative">
-                        <select
-                          value={
-                            selectedTripId
-                          }
-                          onChange={
-                            handleTripChange
-                          }
-                          disabled={saving}
-                          className="
-                            h-11
-                            w-full
-                            appearance-none
-                            rounded-xl
-                            border
-                            border-slate-200
-                            bg-white
-                            px-3
-                            pl-10
-                            text-xs
-                            text-slate-700
-                            outline-none
-                            transition
-                            focus:border-blue-400
-                            focus:ring-2
-                            focus:ring-blue-50
-                            disabled:bg-slate-50
-                          "
-                        >
-                          <option value="">
-                            اختر الرحلة
-                          </option>
-
-                          {trips.map(
-                            (trip) => (
-                              <option
-                                key={
-                                  trip._id
-                                }
-                                value={
-                                  trip._id
-                                }
-                              >
-                                {getTripName(
-                                  trip,
-                                )}
-                              </option>
-                            ),
-                          )}
-                        </select>
-
-                        <ChevronDown
-                          size={15}
-                          className="
-                            pointer-events-none
-                            absolute
-                            left-3
-                            top-1/2
-                            -translate-y-1/2
-                            text-slate-400
-                          "
+                        <TripSelect
+                          tripId={selectedTripId || null}
+                          setTripId={(id) => {
+                            handleTripChange({
+                              target: {
+                                value: id ? String(id) : "",
+                              },
+                            });
+                          }}
                         />
                       </div>
-                    </div>
 
                     {/* =================================================
                         DIFFERENT TRIP MESSAGE

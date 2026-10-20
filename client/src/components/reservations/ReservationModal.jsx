@@ -340,7 +340,6 @@ export default function ReservationModal({
                       handleChange("number", event.target.value)
                     }
                     disabled={saving}
-                    placeholder="مثال: 301 أو HR564664"
                     className="h-11 w-full rounded-xl border border-gray-200 pr-10 pl-4 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
                   />
                 </div>

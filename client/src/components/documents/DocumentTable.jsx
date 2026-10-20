@@ -54,9 +54,8 @@ export default function DocumentTable({
   // =====================================================
 
   const getDocumentTypeLabel = () => {
-    const type = String(
-      documentType,
-    ).toLowerCase();
+    const type =
+      String(documentType).toLowerCase();
 
     if (type === "passport") {
       return "جواز السفر";
@@ -125,8 +124,7 @@ export default function DocumentTable({
     if (type === "passport") {
       if (
         customer.passportId &&
-        typeof customer.passportId ===
-        "object"
+        typeof customer.passportId === "object"
       ) {
         return customer.passportId;
       }
@@ -135,8 +133,7 @@ export default function DocumentTable({
     if (type === "visa") {
       if (
         customer.visaId &&
-        typeof customer.visaId ===
-        "object"
+        typeof customer.visaId === "object"
       ) {
         return customer.visaId;
       }
@@ -145,8 +142,7 @@ export default function DocumentTable({
     if (type === "ticket") {
       if (
         customer.ticketId &&
-        typeof customer.ticketId ===
-        "object"
+        typeof customer.ticketId === "object"
       ) {
         return customer.ticketId;
       }
@@ -155,8 +151,7 @@ export default function DocumentTable({
     if (
       documentKey &&
       customer[documentKey] &&
-      typeof customer[documentKey] ===
-      "object"
+      typeof customer[documentKey] === "object"
     ) {
       return customer[documentKey];
     }
@@ -169,27 +164,23 @@ export default function DocumentTable({
         customer._id || "",
       );
 
-      const document = documents.find(
-        (item) => {
-          if (!item) {
-            return false;
-          }
+      const document = documents.find((item) => {
+        if (!item) {
+          return false;
+        }
 
-          const documentCustomerId =
-            typeof item.customerId ===
-              "object"
-              ? item.customerId?._id ||
-              item.customerId?.id ||
-              ""
-              : item.customerId || "";
+        const documentCustomerId =
+          typeof item.customerId === "object"
+            ? item.customerId?._id ||
+            item.customerId?.id ||
+            ""
+            : item.customerId || "";
 
-          return (
-            String(
-              documentCustomerId,
-            ) === customerId
-          );
-        },
-      );
+        return (
+          String(documentCustomerId) ===
+          customerId
+        );
+      });
 
       return document || null;
     }
@@ -221,9 +212,7 @@ export default function DocumentTable({
   // =====================================================
 
   const hasFile = (document) => {
-    return Boolean(
-      getDocumentFile(document),
-    );
+    return Boolean(getDocumentFile(document));
   };
 
   // =====================================================
@@ -231,15 +220,13 @@ export default function DocumentTable({
   // =====================================================
 
   const getFileName = (document) => {
-    const file =
-      getDocumentFile(document);
+    const file = getDocumentFile(document);
 
     if (!file) {
       return "لا يوجد ملف";
     }
 
-    const parts =
-      String(file).split("/");
+    const parts = String(file).split("/");
 
     return (
       parts[parts.length - 1] ||
@@ -260,11 +247,9 @@ export default function DocumentTable({
 
     if (
       customer.passportId &&
-      typeof customer.passportId ===
-      "object"
+      typeof customer.passportId === "object"
     ) {
-      passport =
-        customer.passportId;
+      passport = customer.passportId;
     } else {
       const customerId = String(
         customer._id || "",
@@ -277,17 +262,15 @@ export default function DocumentTable({
           }
 
           const documentCustomerId =
-            typeof item.customerId ===
-              "object"
+            typeof item.customerId === "object"
               ? item.customerId?._id ||
               item.customerId?.id ||
               ""
               : item.customerId || "";
 
           return (
-            String(
-              documentCustomerId,
-            ) === customerId
+            String(documentCustomerId) ===
+            customerId
           );
         }) || null;
     }
@@ -310,9 +293,7 @@ export default function DocumentTable({
   // PASSPORT NUMBER VALUE
   // =====================================================
 
-  const getPassportNumberValue = (
-    document,
-  ) => {
+  const getPassportNumberValue = (document) => {
     if (!document) {
       return "";
     }
@@ -337,9 +318,7 @@ export default function DocumentTable({
   // Total = 3/3
   // =====================================================
 
-  const getPassportCompletion = (
-    document,
-  ) => {
+  const getPassportCompletion = (document) => {
     if (!document) {
       return {
         number: false,
@@ -352,15 +331,11 @@ export default function DocumentTable({
     }
 
     const hasNumber = Boolean(
-      getPassportNumberValue(
-        document,
-      ),
+      getPassportNumberValue(document),
     );
 
     const hasExpiry = Boolean(
-      String(
-        document.expiryDate || "",
-      ).trim(),
+      String(document.expiryDate || "").trim(),
     );
 
     const hasPassportFile = Boolean(
@@ -387,70 +362,48 @@ export default function DocumentTable({
   // PASSPORT EXPIRY STATUS
   // =====================================================
 
-  const getPassportExpiryStatus = (
-    expiryDate,
-  ) => {
+  const getPassportExpiryStatus = (expiryDate) => {
     if (!expiryDate) {
       return {
         type: "none",
-        className:
-          "text-gray-400",
+        className: "text-gray-400",
         message: "",
       };
     }
 
-    const raw = String(
-      expiryDate,
-    ).slice(0, 10);
+    const raw = String(expiryDate).slice(0, 10);
 
     const expiry = new Date(
       `${raw}T23:59:59`,
     );
 
-    if (
-      Number.isNaN(
-        expiry.getTime(),
-      )
-    ) {
+    if (Number.isNaN(expiry.getTime())) {
       return {
         type: "none",
-        className:
-          "text-gray-400",
-        message:
-          "تاريخ انتهاء الجواز غير صحيح",
+        className: "text-gray-400",
+        message: "تاريخ انتهاء الجواز غير صحيح",
       };
     }
 
     const today = new Date();
 
-    today.setHours(
-      0,
-      0,
-      0,
-      0,
-    );
+    today.setHours(0, 0, 0, 0);
 
     const differenceMs =
-      expiry.getTime() -
-      today.getTime();
+      expiry.getTime() - today.getTime();
 
-    const differenceDays =
-      Math.ceil(
-        differenceMs /
-        (1000 * 60 * 60 * 24),
-      );
+    const differenceDays = Math.ceil(
+      differenceMs / (1000 * 60 * 60 * 24),
+    );
 
     // ===================================================
     // EXPIRED / TODAY
     // ===================================================
 
-    if (
-      differenceDays <= 0
-    ) {
+    if (differenceDays <= 0) {
       return {
         type: "red",
-        className:
-          "text-red-600 font-semibold",
+        className: "text-red-600 font-semibold",
         message:
           differenceDays < 0
             ? "جواز السفر منتهي الصلاحية"
@@ -462,12 +415,10 @@ export default function DocumentTable({
     // LESS THAN 6 MONTHS
     // ===================================================
 
-    const sixMonthsLater =
-      new Date(today);
+    const sixMonthsLater = new Date(today);
 
     sixMonthsLater.setMonth(
-      sixMonthsLater.getMonth() +
-      6,
+      sixMonthsLater.getMonth() + 6,
     );
 
     if (
@@ -476,8 +427,7 @@ export default function DocumentTable({
     ) {
       return {
         type: "red",
-        className:
-          "text-red-600 font-semibold",
+        className: "text-red-600 font-semibold",
         message:
           "تنبيه: جواز السفر سينتهي خلال أقل من 6 أشهر",
       };
@@ -487,12 +437,10 @@ export default function DocumentTable({
     // LESS THAN 1 YEAR
     // ===================================================
 
-    const oneYearLater =
-      new Date(today);
+    const oneYearLater = new Date(today);
 
     oneYearLater.setFullYear(
-      oneYearLater.getFullYear() +
-      1,
+      oneYearLater.getFullYear() + 1,
     );
 
     if (
@@ -501,8 +449,7 @@ export default function DocumentTable({
     ) {
       return {
         type: "yellow",
-        className:
-          "text-yellow-600 font-semibold",
+        className: "text-yellow-600 font-semibold",
         message:
           "جواز السفر ساري، لكن تنتهي صلاحيته خلال أقل من سنة",
       };
@@ -514,10 +461,8 @@ export default function DocumentTable({
 
     return {
       type: "green",
-      className:
-        "text-green-600 font-semibold",
-      message:
-        "جواز السفر ساري",
+      className: "text-green-600 font-semibold",
+      message: "جواز السفر ساري",
     };
   };
 
@@ -525,21 +470,14 @@ export default function DocumentTable({
   // FORMAT DATE
   // =====================================================
 
-  const formatPassportDate = (
-    value,
-  ) => {
+  const formatPassportDate = (value) => {
     if (!value) {
       return "—";
     }
 
-    const raw =
-      String(value).slice(
-        0,
-        10,
-      );
+    const raw = String(value).slice(0, 10);
 
-    const parts =
-      raw.split("-");
+    const parts = raw.split("-");
 
     if (parts.length !== 3) {
       return raw;
@@ -552,34 +490,24 @@ export default function DocumentTable({
   // CUSTOMER NOTES
   // =====================================================
 
-  const getCustomerNotes = (
-    customer,
-  ) => {
+  const getCustomerNotes = (customer) => {
     if (!customer) {
       return [];
     }
 
-    const note =
-      customer.note;
+    const note = customer.note;
 
     if (Array.isArray(note)) {
       return note
-        .map((item) =>
-          String(
-            item || "",
-          ).trim(),
-        )
+        .map((item) => String(item || "").trim())
         .filter(Boolean);
     }
 
     if (
-      typeof note ===
-      "string" &&
+      typeof note === "string" &&
       note.trim()
     ) {
-      return [
-        note.trim(),
-      ];
+      return [note.trim()];
     }
 
     return [];
@@ -589,81 +517,54 @@ export default function DocumentTable({
   // STATUS
   // =====================================================
 
-  const getStatus = (
-    customer,
-  ) => {
-    const type =
-      String(
-        documentType,
-      ).toLowerCase();
+  const getStatus = (customer) => {
+    const type = String(
+      documentType,
+    ).toLowerCase();
 
     const document =
-      getCustomerDocument(
-        customer,
-      );
+      getCustomerDocument(customer);
 
     // ===================================================
     // PASSPORT
     // ===================================================
 
-    if (
-      type === "passport"
-    ) {
+    if (type === "passport") {
       if (!document) {
         return {
           text: "غير مطلوب",
           color: "gray",
           required: false,
           issued: false,
-          passportComplete:
-            false,
+          passportComplete: false,
           passportCompletion: {
             count: 0,
             total: 3,
-            complete:
-              false,
+            complete: false,
           },
-          className:
-            getStatusClass(
-              "gray",
-            ),
+          className: getStatusClass("gray"),
         };
       }
 
       const passportCompletion =
-        getPassportCompletion(
-          document,
-        );
+        getPassportCompletion(document);
 
-      const status =
-        getPassportStatus(
-          document,
-        );
+      const status = getPassportStatus(document);
 
       // ===============================================
       // 3/3 COMPLETE
       // ===============================================
 
-      if (
-        passportCompletion.complete
-      ) {
+      if (passportCompletion.complete) {
         return {
           ...status,
-
           text: "تم الإصدار",
           color: "green",
           required: true,
           issued: true,
-
-          passportComplete:
-            true,
-
+          passportComplete: true,
           passportCompletion,
-
-          className:
-            getStatusClass(
-              "green",
-            ),
+          className: getStatusClass("green"),
         };
       }
 
@@ -673,21 +574,13 @@ export default function DocumentTable({
 
       return {
         ...status,
-
         text: "في الانتظار",
         color: "yellow",
         required: true,
         issued: false,
-
-        passportComplete:
-          false,
-
+        passportComplete: false,
         passportCompletion,
-
-        className:
-          getStatusClass(
-            "yellow",
-          ),
+        className: getStatusClass("yellow"),
       };
     }
 
@@ -695,26 +588,18 @@ export default function DocumentTable({
     // VISA
     // ===================================================
 
-    if (
-      type === "visa"
-    ) {
+    if (type === "visa") {
       const requiredByCustomer =
-        customer?.visaRequired ===
-        true;
+        customer?.visaRequired === true;
 
       if (!document) {
-        if (
-          !requiredByCustomer
-        ) {
+        if (!requiredByCustomer) {
           return {
             text: "غير مطلوبة",
             color: "gray",
             required: false,
             issued: false,
-            className:
-              getStatusClass(
-                "gray",
-              ),
+            className: getStatusClass("gray"),
           };
         }
 
@@ -723,31 +608,20 @@ export default function DocumentTable({
           color: "yellow",
           required: true,
           issued: false,
-          className:
-            getStatusClass(
-              "yellow",
-            ),
+          className: getStatusClass("yellow"),
         };
       }
 
-      const status =
-        getVisaStatus(
-          document,
-        );
+      const status = getVisaStatus(document);
 
-      if (
-        hasFile(document)
-      ) {
+      if (hasFile(document)) {
         return {
           ...status,
           text: "تم الإصدار",
           color: "green",
           required: true,
           issued: true,
-          className:
-            getStatusClass(
-              "green",
-            ),
+          className: getStatusClass("green"),
         };
       }
 
@@ -757,10 +631,7 @@ export default function DocumentTable({
         color: "yellow",
         required: true,
         issued: false,
-        className:
-          getStatusClass(
-            "yellow",
-          ),
+        className: getStatusClass("yellow"),
       };
     }
 
@@ -768,26 +639,18 @@ export default function DocumentTable({
     // TICKET
     // ===================================================
 
-    if (
-      type === "ticket"
-    ) {
+    if (type === "ticket") {
       const requiredByCustomer =
-        customer?.ticketRequired ===
-        true;
+        customer?.ticketRequired === true;
 
       if (!document) {
-        if (
-          !requiredByCustomer
-        ) {
+        if (!requiredByCustomer) {
           return {
             text: "غير مطلوبة",
             color: "gray",
             required: false,
             issued: false,
-            className:
-              getStatusClass(
-                "gray",
-              ),
+            className: getStatusClass("gray"),
           };
         }
 
@@ -796,31 +659,20 @@ export default function DocumentTable({
           color: "yellow",
           required: true,
           issued: false,
-          className:
-            getStatusClass(
-              "yellow",
-            ),
+          className: getStatusClass("yellow"),
         };
       }
 
-      const status =
-        getTicketStatus(
-          document,
-        );
+      const status = getTicketStatus(document);
 
-      if (
-        hasFile(document)
-      ) {
+      if (hasFile(document)) {
         return {
           ...status,
           text: "تم الإصدار",
           color: "green",
           required: true,
           issued: true,
-          className:
-            getStatusClass(
-              "green",
-            ),
+          className: getStatusClass("green"),
         };
       }
 
@@ -830,10 +682,7 @@ export default function DocumentTable({
         color: "yellow",
         required: true,
         issued: false,
-        className:
-          getStatusClass(
-            "yellow",
-          ),
+        className: getStatusClass("yellow"),
       };
     }
 
@@ -847,25 +696,17 @@ export default function DocumentTable({
         color: "gray",
         required: false,
         issued: false,
-        className:
-          getStatusClass(
-            "gray",
-          ),
+        className: getStatusClass("gray"),
       };
     }
 
-    if (
-      hasFile(document)
-    ) {
+    if (hasFile(document)) {
       return {
         text: "تم الإصدار",
         color: "green",
         required: true,
         issued: true,
-        className:
-          getStatusClass(
-            "green",
-          ),
+        className: getStatusClass("green"),
       };
     }
 
@@ -874,10 +715,7 @@ export default function DocumentTable({
       color: "yellow",
       required: true,
       issued: false,
-      className:
-        getStatusClass(
-          "yellow",
-        ),
+      className: getStatusClass("yellow"),
     };
   };
 
@@ -885,26 +723,18 @@ export default function DocumentTable({
   // SHOW DOCUMENT
   // =====================================================
 
-  const handleShowDocument = (
-    document,
-  ) => {
+  const handleShowDocument = (document) => {
     if (!document) {
       return;
     }
 
-    const file =
-      getDocumentFile(
-        document,
-      );
+    const file = getDocumentFile(document);
 
     if (!file) {
       return;
     }
 
-    if (
-      typeof onPreview !==
-      "function"
-    ) {
+    if (typeof onPreview !== "function") {
       console.error(
         "DocumentTable: onPreview prop is missing or is not a function.",
       );
@@ -919,43 +749,21 @@ export default function DocumentTable({
   // GET ROW PERMISSIONS
   // =====================================================
 
-  const getRowPermissions = (
-    customer,
-  ) => {
-    if (
-      typeof getPermissions ===
-      "function"
-    ) {
-      const permissions =
-        getPermissions(
-          customer,
-        );
+  const getRowPermissions = (customer) => {
+    if (typeof getPermissions === "function") {
+      const permissions = getPermissions(customer);
 
       return {
-        canCreate:
-          Boolean(
-            permissions?.canCreate,
-          ),
-
-        canUpdate:
-          Boolean(
-            permissions?.canUpdate,
-          ),
-
-        canDelete:
-          Boolean(
-            permissions?.canDelete,
-          ),
+        canCreate: Boolean(permissions?.canCreate),
+        canUpdate: Boolean(permissions?.canUpdate),
+        canDelete: Boolean(permissions?.canDelete),
       };
     }
 
     return {
-      canCreate:
-        Boolean(canCreate),
-      canUpdate:
-        Boolean(canUpdate),
-      canDelete:
-        Boolean(canDelete),
+      canCreate: Boolean(canCreate),
+      canUpdate: Boolean(canUpdate),
+      canDelete: Boolean(canDelete),
     };
   };
 
@@ -1005,6 +813,7 @@ export default function DocumentTable({
       <div
         className="
           flex
+          flex-wrap
           items-center
           justify-between
           gap-4
@@ -1016,7 +825,6 @@ export default function DocumentTable({
         "
       >
         <div className="flex items-center gap-2">
-
           <FileText
             size={18}
             className="text-gray-500"
@@ -1028,19 +836,19 @@ export default function DocumentTable({
               ? "عميل"
               : "عملاء"}
           </span>
-
         </div>
 
-        <span className="text-xs font-medium text-gray-400">
-          {documentLabel}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-medium text-gray-400">
+            {documentLabel}
+          </span>
+        </div>
       </div>
 
       {/* EMPTY */}
 
       {!customers.length ? (
         <div className="flex min-h-[200px] flex-col items-center justify-center">
-
           <UserRound
             size={38}
             className="mb-3 text-gray-300"
@@ -1053,764 +861,579 @@ export default function DocumentTable({
           <p className="mt-1 text-xs text-gray-400">
             لم يتم العثور على عملاء لهذه الرحلة.
           </p>
-
         </div>
       ) : (
         <div className="overflow-x-auto">
-
           <table className="w-full min-w-[1200px]">
-
             <thead className="border-b border-gray-200 bg-white">
-
               <tr>
-
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-right
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
+                <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
                   الاسم الكامل بالعربية
                 </th>
 
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-right
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
+                <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
                   الاسم الكامل بالفرنسية
                 </th>
 
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-right
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
+                <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
                   رقم جواز السفر
                 </th>
 
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-right
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
+                <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
                   تاريخ انتهاء الجواز
                 </th>
 
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-right
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
-                  الحالة
+                  <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
+                    {String(documentType).toLowerCase() === "passport"
+                      ? "حالة الجواز"
+                      : String(documentType).toLowerCase() === "visa"
+                        ? "حالة التأشيرة"
+                        : String(documentType).toLowerCase() === "ticket"
+                          ? "حالة التذكرة"
+                          : "حالة الوثيقة"}
+                  </th>
+
+                <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
+                  ملاحظات المعتمر
                 </th>
 
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-right
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
-                  ملاحظات العميل
-                </th>
-
-                <th
-                  className="
-                    px-5
-                    py-4
-                    text-left
-                    text-xs
-                    font-semibold
-                    tracking-wide
-                    text-gray-500
-                  "
-                >
+                <th className="px-5 py-4 text-left text-xs font-semibold tracking-wide text-gray-500">
                   الإجراءات
                 </th>
-
               </tr>
-
             </thead>
 
             <tbody className="divide-y divide-gray-100">
+              {customers.map((customer) => {
+                const document =
+                  getCustomerDocument(customer);
 
-              {customers.map(
-                (customer) => {
-                  const document =
-                    getCustomerDocument(
-                      customer,
-                    );
+                const status =
+                  getStatus(customer);
 
-                  const status =
-                    getStatus(
-                      customer,
-                    );
+                const customerNotes =
+                  getCustomerNotes(customer);
 
-                  const customerNotes =
-                    getCustomerNotes(
-                      customer,
-                    );
+                // =================================================
+                // CUSTOMER-SPECIFIC PERMISSIONS
+                // =================================================
 
-                  // =================================================
-                  // CUSTOMER-SPECIFIC PERMISSIONS
-                  // =================================================
+                const rowPermissions =
+                  getRowPermissions(customer);
 
-                  const rowPermissions =
-                    getRowPermissions(
-                      customer,
-                    );
+                const rowCanCreate =
+                  rowPermissions.canCreate;
 
-                  const rowCanCreate =
-                    rowPermissions.canCreate;
+                const rowCanUpdate =
+                  rowPermissions.canUpdate;
 
-                  const rowCanUpdate =
-                    rowPermissions.canUpdate;
+                const rowCanDelete =
+                  rowPermissions.canDelete;
 
-                  const rowCanDelete =
-                    rowPermissions.canDelete;
+                // =================================================
+                // DOCUMENT STATE
+                // =================================================
 
-                  // =================================================
-                  // DOCUMENT STATE
-                  // =================================================
+                const required =
+                  status?.required === true;
 
-                  const required =
-                    status?.required ===
-                    true;
+                const documentHasFile =
+                  hasFile(document);
 
-                  const documentHasFile =
-                    hasFile(
-                      document,
-                    );
+                const documentId = document?._id
+                  ? String(document._id)
+                  : null;
 
-                  const documentId =
-                    document?._id
-                      ? String(
-                        document._id,
-                      )
-                      : null;
+                const isDownloading =
+                  documentId &&
+                  downloadingId === documentId;
 
-                  const isDownloading =
-                    documentId &&
-                    downloadingId ===
-                    documentId;
+                const isDeleting =
+                  documentId &&
+                  deletingId === documentId;
 
-                  const isDeleting =
-                    documentId &&
-                    deletingId ===
-                    documentId;
+                // =================================================
+                // PASSPORT 3/3 STATE
+                // =================================================
 
-                  // =================================================
-                  // PASSPORT 3/3 STATE
-                  // =================================================
+                const passportCompletion =
+                  isPassportType
+                    ? getPassportCompletion(document)
+                    : null;
 
-                  const passportCompletion =
-                    isPassportType
-                      ? getPassportCompletion(
-                        document,
-                      )
-                      : null;
+                const passportComplete =
+                  isPassportType
+                    ? passportCompletion?.complete === true
+                    : true;
 
-                  const passportComplete =
-                    isPassportType
-                      ? passportCompletion?.complete ===
-                      true
-                      : true;
+                const passportIncomplete =
+                  isPassportType &&
+                  required &&
+                  document &&
+                  !passportComplete;
 
-                  const passportIncomplete =
-                    isPassportType &&
-                    required &&
-                    document &&
-                    !passportComplete;
+                // =================================================
+                // CUSTOMER PASSPORT EXPIRY
+                // =================================================
 
-                  // =================================================
-                  // CUSTOMER PASSPORT EXPIRY
-                  // =================================================
-
-                  const getCustomerPassportDocument = (customer) => {
-                    if (!customer) {
-                      return null;
-                    }
-
-                    // Populated passport object
-                    if (
-                      customer.passportId &&
-                      typeof customer.passportId === "object"
-                    ) {
-                      return customer.passportId;
-                    }
-
-                    // Find passport in documents when this is the Passport table
-                    if (isPassportType) {
-                      return document || null;
-                    }
-
-                    // For Visa / Ticket tables, the passport is not
-                    // inside `documents`, so check the customer object.
-                    if (
-                      customer.passportId &&
-                      typeof customer.passportId === "object"
-                    ) {
-                      return customer.passportId;
-                    }
-
+                const getCustomerPassportDocument = (
+                  customer,
+                ) => {
+                  if (!customer) {
                     return null;
-                  };
+                  }
 
-                  const passportDocument =
-                    getCustomerPassportDocument(customer);
+                  // Populated passport object
+                  if (
+                    customer.passportId &&
+                    typeof customer.passportId === "object"
+                  ) {
+                    return customer.passportId;
+                  }
 
-                  const passportExpiryDate =
-                    passportDocument?.expiryDate
-                      ? formatPassportDate(
-                        passportDocument.expiryDate,
-                      )
-                      : null;
+                  // Find passport in documents when this is the Passport table
+                  if (isPassportType) {
+                    return document || null;
+                  }
 
-                  const passportExpiryStatus =
-                    passportDocument?.expiryDate
-                      ? getPassportExpiryStatus(
-                        passportDocument.expiryDate,
-                      )
-                      : null;
+                  // For Visa / Ticket tables, the passport is not
+                  // inside `documents`, so check the customer object.
+                  if (
+                    customer.passportId &&
+                    typeof customer.passportId === "object"
+                  ) {
+                    return customer.passportId;
+                  }
 
-                  // =================================================
-                  // ACTION LOGIC
-                  // =================================================
+                  return null;
+                };
 
-                  const showNoActions =
-                    !required;
+                const passportDocument =
+                  getCustomerPassportDocument(customer);
 
-                  const showAdd =
-                    required &&
-                    document &&
-                    (isPassportType
-                      ? passportIncomplete
-                      : !documentHasFile);
+                const passportExpiryDate =
+                  passportDocument?.expiryDate
+                    ? formatPassportDate(
+                      passportDocument.expiryDate,
+                    )
+                    : null;
 
-                  const showDocumentActions =
-                    required &&
-                    document &&
-                    documentHasFile &&
-                    (isPassportType
-                      ? passportComplete
-                      : true);
+                const passportExpiryStatus =
+                  passportDocument?.expiryDate
+                    ? getPassportExpiryStatus(
+                      passportDocument.expiryDate,
+                    )
+                    : null;
 
-                  return (
-                    <tr
-                      key={
-                        customer._id
-                      }
-                      className="transition hover:bg-gray-50"
-                    >
-                      {/* ARABIC NAME */}
+                // =================================================
+                // ACTION LOGIC
+                // =================================================
 
-                      <td className="px-5 py-4">
+                const showNoActions = !required;
 
-                        <div className="flex items-center gap-3">
+                const showAdd =
+                  required &&
+                  document &&
+                  (isPassportType
+                    ? passportIncomplete
+                    : !documentHasFile);
 
-                          <div
-                            className="
-                              flex
-                              h-9
-                              w-9
-                              shrink-0
-                              items-center
-                              justify-center
-                              rounded-full
-                              bg-gray-100
-                            "
-                          >
-                            <UserRound
-                              size={17}
-                              className="text-gray-500"
-                            />
-                          </div>
+                const showDocumentActions =
+                  required &&
+                  document &&
+                  documentHasFile &&
+                  (isPassportType
+                    ? passportComplete
+                    : true);
 
-                          <div className="min-w-0">
+                return (
+                  <tr
+                    key={customer._id}
+                    className="transition hover:bg-gray-50"
+                  >
+                    {/* ARABIC NAME */}
 
-                            <span
-                              dir="rtl"
-                              className="
-                                block
-                                truncate
-                                text-sm
-                                font-medium
-                                text-gray-800
-                              "
-                            >
-                              {getArabicName(
-                                customer,
-                              )}
-                            </span>
-
-                            {customer._id && (
-                              <span
-                                dir="ltr"
-                                className="
-                                  block
-                                  text-[10px]
-                                  text-gray-400
-                                "
-                              >
-                                #
-                                {String(
-                                  customer._id,
-                                ).slice(
-                                  -6,
-                                )}
-                              </span>
-                            )}
-
-                          </div>
-
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="
+                            flex
+                            h-9
+                            w-9
+                            shrink-0
+                            items-center
+                            justify-center
+                            rounded-full
+                            bg-gray-100
+                          "
+                        >
+                          <UserRound
+                            size={17}
+                            className="text-gray-500"
+                          />
                         </div>
 
-                      </td>
+                        <div className="min-w-0">
+                          <span
+                            dir="rtl"
+                            className="
+                              block
+                              truncate
+                              text-sm
+                              font-medium
+                              text-gray-800
+                            "
+                          >
+                            {getArabicName(customer)}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
 
-                      {/* FRENCH NAME */}
+                    {/* FRENCH NAME */}
 
-                      <td className="px-5 py-4">
+                    <td className="px-5 py-4">
+                      <span
+                        dir="ltr"
+                        className="
+                          block
+                          max-w-[220px]
+                          truncate
+                          text-right
+                          text-sm
+                          font-medium
+                          text-gray-800
+                        "
+                        title={getFrenchName(customer)}
+                      >
+                        {getFrenchName(customer)}
+                      </span>
+                    </td>
 
+                    {/* PASSPORT NUMBER */}
+
+                    <td className="px-5 py-4">
+                      <span
+                        dir="ltr"
+                        className="
+                          inline-flex
+                          rounded-lg
+                          border
+                          border-gray-200
+                          bg-gray-50
+                          px-3
+                          py-1.5
+                          font-mono
+                          text-xs
+                          font-semibold
+                          text-gray-700
+                        "
+                      >
+                        {getPassportNumber(customer)}
+                      </span>
+                    </td>
+
+                    {/* PASSPORT EXPIRY DATE */}
+
+                    <td className="px-5 py-4">
+                      {passportExpiryDate ? (
                         <span
                           dir="ltr"
-                          className="
-                            block
-                            max-w-[220px]
-                            truncate
-                            text-right
-                            text-sm
-                            font-medium
-                            text-gray-800
-                          "
-                          title={getFrenchName(
-                            customer,
-                          )}
-                        >
-                          {getFrenchName(
-                            customer,
-                          )}
-                        </span>
-
-                      </td>
-
-                      {/* PASSPORT NUMBER */}
-
-                      <td className="px-5 py-4">
-
-                        <span
-                          dir="ltr"
-                          className="
+                          className={`
                             inline-flex
                             rounded-lg
-                            border
-                            border-gray-200
-                            bg-gray-50
                             px-3
                             py-1.5
-                            font-mono
                             text-xs
                             font-semibold
-                            text-gray-700
+                            ${passportExpiryStatus?.className ||
+                            "text-gray-400"
+                            }
+                          `}
+                          title={
+                            passportExpiryStatus?.message || ""
+                          }
+                        >
+                          {passportExpiryDate}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-300">
+                          —
+                        </span>
+                      )}
+                    </td>
+
+                    {/* STATUS */}
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`
+                          inline-flex
+                          max-w-[180px]
+                          truncate
+                          rounded-full
+                          border
+                          px-3
+                          py-1
+                          text-xs
+                          font-medium
+                          ${status.className}
+                        `}
+                        title={status.text}
+                      >
+                        {status.text}
+                      </span>
+                    </td>
+
+                    {/* CUSTOMER NOTES */}
+
+                    <td className="px-5 py-4">
+                      {customerNotes.length > 0 ? (
+                        <ul
+                          className="
+                            max-w-[300px]
+                            list-disc
+                            space-y-1
+                            pr-5
                           "
                         >
-                          {getPassportNumber(
-                            customer,
+                          {customerNotes.map(
+                            (note, index) => (
+                              <li
+                                key={`${customer._id}-note-${index}`}
+                                className="
+                                  text-xs
+                                  leading-5
+                                  text-gray-600
+                                "
+                              >
+                                {note}
+                              </li>
+                            ),
                           )}
+                        </ul>
+                      ) : (
+                        <span className="text-xs text-gray-300">
+                          لا توجد ملاحظات
                         </span>
+                      )}
+                    </td>
 
-                      </td>
+                    {/* ACTIONS */}
 
-                      {/* PASSPORT EXPIRY DATE */}
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-start gap-2">
+                        {/* NOT REQUIRED */}
 
-                      {/* PASSPORT EXPIRY DATE */}
-
-                      <td className="px-5 py-4">
-
-                        {passportExpiryDate ? (
-                          <span
-                            dir="ltr"
-                            className={`
-        inline-flex
-        rounded-lg
-        px-3
-        py-1.5
-        text-xs
-        font-semibold
-        ${passportExpiryStatus?.className ||
-                              "text-gray-400"
-                              }
-      `}
-                            title={
-                              passportExpiryStatus?.message || ""
-                            }
-                          >
-                            {passportExpiryDate}
-                          </span>
-                        ) : (
+                        {showNoActions && (
                           <span className="text-xs text-gray-300">
                             —
                           </span>
                         )}
 
-                      </td>
+                        {/* ADD / COMPLETE */}
 
-                      {/* STATUS */}
-
-                      <td className="px-5 py-4">
-
-                        <span
-                          className={`
-                            inline-flex
-                            max-w-[180px]
-                            truncate
-                            rounded-full
-                            border
-                            px-3
-                            py-1
-                            text-xs
-                            font-medium
-                            ${status.className}
-                          `}
-                          title={
-                            status.text
-                          }
-                        >
-                          {status.text}
-                        </span>
-
-                      </td>
-
-                      {/* CUSTOMER NOTES */}
-
-                      <td className="px-5 py-4">
-
-                        {customerNotes.length >
-                          0 ? (
-                          <ul
+                        {showAdd && rowCanCreate && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onAdd?.(customer, document)
+                            }
+                            disabled={
+                              !document?._id || isDeleting
+                            }
+                            title={
+                              isPassportType
+                                ? "استكمال جواز السفر - يجب إكمال جميع البيانات"
+                                : `إضافة ${documentLabel}`
+                            }
                             className="
-                              max-w-[300px]
-                              list-disc
-                              space-y-1
-                              pr-5
+                              inline-flex
+                              items-center
+                              gap-1.5
+                              rounded-lg
+                              bg-blue-600
+                              px-3
+                              py-2
+                              text-xs
+                              font-bold
+                              text-white
+                              transition
+                              hover:bg-blue-700
+                              active:scale-[0.98]
+                              disabled:cursor-not-allowed
+                              disabled:opacity-40
                             "
                           >
-                            {customerNotes.map(
-                              (
-                                note,
-                                index,
-                              ) => (
-                                <li
-                                  key={`${customer._id}-note-${index}`}
-                                  className="
-                                    text-xs
-                                    leading-5
-                                    text-gray-600
-                                  "
-                                >
-                                  {note}
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        ) : (
-                          <span className="text-xs text-gray-300">
-                            لا توجد ملاحظات
-                          </span>
+                            <Plus size={14} />
+
+                            {isPassportType
+                              ? "استكمال"
+                              : "إضافة"}
+                          </button>
                         )}
 
-                      </td>
+                        {/* EDIT */}
 
-                      {/* ACTIONS */}
-
-                      <td className="px-5 py-4">
-
-                        <div className="flex items-center justify-start gap-2">
-
-                          {/* NOT REQUIRED */}
-
-                          {showNoActions && (
-                            <span className="text-xs text-gray-300">
-                              —
-                            </span>
+                        {showDocumentActions &&
+                          rowCanUpdate && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onEdit?.(customer, document)
+                              }
+                              disabled={isDeleting}
+                              title={`تعديل ${documentLabel}`}
+                              className="
+                                inline-flex
+                                h-9
+                                w-9
+                                items-center
+                                justify-center
+                                rounded-lg
+                                border
+                                border-gray-200
+                                bg-white
+                                text-gray-500
+                                transition
+                                hover:border-blue-200
+                                hover:bg-blue-50
+                                hover:text-blue-600
+                                disabled:cursor-not-allowed
+                                disabled:opacity-40
+                              "
+                            >
+                              <Pencil size={14} />
+                            </button>
                           )}
 
-                          {/* ADD / COMPLETE */}
+                        {/* DOWNLOAD */}
 
-                          {showAdd &&
-                            rowCanCreate && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onAdd?.(
-                                    customer,
-                                    document,
-                                  )
-                                }
-                                disabled={
-                                  !document?._id ||
-                                  isDeleting
-                                }
-                                title={
-                                  isPassportType
-                                    ? "استكمال جواز السفر - يجب إكمال جميع البيانات"
-                                    : `إضافة ${documentLabel}`
-                                }
-                                className="
-                                  inline-flex
-                                  items-center
-                                  gap-1.5
-                                  rounded-lg
-                                  bg-blue-600
-                                  px-3
-                                  py-2
-                                  text-xs
-                                  font-bold
-                                  text-white
-                                  transition
-                                  hover:bg-blue-700
-                                  active:scale-[0.98]
-                                  disabled:cursor-not-allowed
-                                  disabled:opacity-40
-                                "
-                              >
-                                <Plus
+                        {showDocumentActions && canRead && (
+                          <button
+                            type="button"
+                            disabled={
+                              !documentHasFile ||
+                              isDownloading ||
+                              isDeleting
+                            }
+                            onClick={() =>
+                              onDownload?.(document)
+                            }
+                            title={`تحميل ${documentLabel}`}
+                            className="
+                              inline-flex
+                              h-9
+                              w-9
+                              items-center
+                              justify-center
+                              rounded-lg
+                              border
+                              border-gray-200
+                              bg-white
+                              text-gray-500
+                              transition
+                              hover:border-gray-300
+                              hover:bg-gray-50
+                              hover:text-gray-700
+                              disabled:cursor-not-allowed
+                              disabled:opacity-40
+                            "
+                          >
+                            {isDownloading ? (
+                              <Loader2
+                                size={14}
+                                className="animate-spin"
+                              />
+                            ) : (
+                              <Download size={14} />
+                            )}
+                          </button>
+                        )}
+
+                        {/* SHOW DOCUMENT */}
+
+                        {showDocumentActions && canRead && (
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() =>
+                              handleShowDocument(document)
+                            }
+                            title={`عرض ${documentLabel}`}
+                            className="
+                              inline-flex
+                              h-9
+                              w-9
+                              items-center
+                              justify-center
+                              rounded-lg
+                              border
+                              border-blue-200
+                              bg-blue-50
+                              text-blue-600
+                              transition
+                              hover:border-blue-300
+                              hover:bg-blue-100
+                              hover:text-blue-700
+                              disabled:cursor-not-allowed
+                              disabled:opacity-40
+                            "
+                          >
+                            <FileText size={14} />
+                          </button>
+                        )}
+
+                        {/* DELETE */}
+
+                        {showDocumentActions &&
+                          onDelete &&
+                          rowCanDelete && (
+                            <button
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={() =>
+                                onDelete?.(document)
+                              }
+                              title={`حذف ${documentLabel}`}
+                              className="
+                                inline-flex
+                                h-9
+                                w-9
+                                items-center
+                                justify-center
+                                rounded-lg
+                                border
+                                border-red-100
+                                bg-red-50
+                                text-red-500
+                                transition
+                                hover:border-red-200
+                                hover:bg-red-100
+                                hover:text-red-600
+                                disabled:cursor-not-allowed
+                                disabled:opacity-40
+                              "
+                            >
+                              {isDeleting ? (
+                                <Loader2
                                   size={14}
+                                  className="animate-spin"
                                 />
-
-                                {isPassportType
-                                  ? "استكمال"
-                                  : "إضافة"}
-                              </button>
-                            )}
-
-                          {/* EDIT */}
-
-                          {showDocumentActions &&
-                            rowCanUpdate && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onEdit?.(
-                                    customer,
-                                    document,
-                                  )
-                                }
-                                disabled={
-                                  isDeleting
-                                }
-                                title={`تعديل ${documentLabel}`}
-                                className="
-                                  inline-flex
-                                  h-9
-                                  w-9
-                                  items-center
-                                  justify-center
-                                  rounded-lg
-                                  border
-                                  border-gray-200
-                                  bg-white
-                                  text-gray-500
-                                  transition
-                                  hover:border-blue-200
-                                  hover:bg-blue-50
-                                  hover:text-blue-600
-                                  disabled:cursor-not-allowed
-                                  disabled:opacity-40
-                                "
-                              >
-                                <Pencil
-                                  size={14}
-                                />
-                              </button>
-                            )}
-
-                          {/* DOWNLOAD */}
-
-                          {showDocumentActions &&
-                            canRead && (
-                              <button
-                                type="button"
-                                disabled={
-                                  !documentHasFile ||
-                                  isDownloading ||
-                                  isDeleting
-                                }
-                                onClick={() =>
-                                  onDownload?.(
-                                    document,
-                                  )
-                                }
-                                title={`تحميل ${documentLabel}`}
-                                className="
-                                  inline-flex
-                                  h-9
-                                  w-9
-                                  items-center
-                                  justify-center
-                                  rounded-lg
-                                  border
-                                  border-gray-200
-                                  bg-white
-                                  text-gray-500
-                                  transition
-                                  hover:border-gray-300
-                                  hover:bg-gray-50
-                                  hover:text-gray-700
-                                  disabled:cursor-not-allowed
-                                  disabled:opacity-40
-                                "
-                              >
-                                {isDownloading ? (
-                                  <Loader2
-                                    size={14}
-                                    className="animate-spin"
-                                  />
-                                ) : (
-                                  <Download
-                                    size={14}
-                                  />
-                                )}
-                              </button>
-                            )}
-
-                          {/* SHOW DOCUMENT */}
-
-                          {showDocumentActions &&
-                            canRead && (
-                              <button
-                                type="button"
-                                disabled={
-                                  isDeleting
-                                }
-                                onClick={() =>
-                                  handleShowDocument(
-                                    document,
-                                  )
-                                }
-                                title={`عرض ${documentLabel}`}
-                                className="
-                                  inline-flex
-                                  h-9
-                                  w-9
-                                  items-center
-                                  justify-center
-                                  rounded-lg
-                                  border
-                                  border-blue-200
-                                  bg-blue-50
-                                  text-blue-600
-                                  transition
-                                  hover:border-blue-300
-                                  hover:bg-blue-100
-                                  hover:text-blue-700
-                                  disabled:cursor-not-allowed
-                                  disabled:opacity-40
-                                "
-                              >
-                                <FileText
-                                  size={14}
-                                />
-                              </button>
-                            )}
-
-                          {/* DELETE */}
-
-                          {showDocumentActions &&
-                            onDelete &&
-                            rowCanDelete && (
-                              <button
-                                type="button"
-                                disabled={
-                                  isDeleting
-                                }
-                                onClick={() =>
-                                  onDelete?.(
-                                    document,
-                                  )
-                                }
-                                title={`حذف ${documentLabel}`}
-                                className="
-                                  inline-flex
-                                  h-9
-                                  w-9
-                                  items-center
-                                  justify-center
-                                  rounded-lg
-                                  border
-                                  border-red-100
-                                  bg-red-50
-                                  text-red-500
-                                  transition
-                                  hover:border-red-200
-                                  hover:bg-red-100
-                                  hover:text-red-600
-                                  disabled:cursor-not-allowed
-                                  disabled:opacity-40
-                                "
-                              >
-                                {isDeleting ? (
-                                  <Loader2
-                                    size={14}
-                                    className="animate-spin"
-                                  />
-                                ) : (
-                                  <Trash2
-                                    size={14}
-                                  />
-                                )}
-                              </button>
-                            )}
-
-                        </div>
-
-                      </td>
-
-                    </tr>
-                  );
-                },
-              )}
-
+                              ) : (
+                                <Trash2 size={14} />
+                              )}
+                            </button>
+                          )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
-
           </table>
-
         </div>
       )}
-
     </div>
   );
 }

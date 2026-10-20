@@ -44,8 +44,7 @@ export default function Program({
 
             {programs.map((program) => (
               <option key={program._id} value={program._id}>
-                برنامج {program.number} - {program.name} -{" "}
-                {Number(program.price || 0).toLocaleString("fr-MA")} DH
+                برنامج {program.number} - {program.name}
               </option>
             ))}
           </select>

@@ -62,13 +62,14 @@ function Layout() {
         setMobileOpen={setMobileOpen}
       />
 
+
       <main
-        className={`min-h-screen pt-20 transition-all duration-300 ${
-          collapsed ? "mr-20" : "mr-64"
-        }`}
+        className={`min-h-screen pt-20 transition-all duration-300 ${collapsed ? "lg:mr-20" : "lg:mr-64"
+          }`}
       >
         <Outlet />
       </main>
+
     </div>
   );
 }
