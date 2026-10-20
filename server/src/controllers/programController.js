@@ -222,7 +222,7 @@ exports.createProgram = async (req, res) => {
 
 exports.updateProgram = async (req, res) => {
   try {
-    const { name, type, image } = req.body;
+    const { name, type } = req.body;
 
     const program = await Program.findById(req.params.id);
 
@@ -239,12 +239,21 @@ exports.updateProgram = async (req, res) => {
     const oldData = program.toObject();
 
     // ===============================================
-    // UPDATE
+    // UPDATE ONLY PROGRAM INFORMATION
     // ===============================================
 
-    program.name = name;
-    program.type = type;
-    program.image = image;
+    if (name !== undefined) {
+      program.name = name;
+    }
+
+    if (type !== undefined) {
+      program.type = type;
+    }
+
+    // IMPORTANT:
+    // Do not update program.image here.
+    // Keep the existing Cloudinary image unchanged.
+    // A new image is handled by uploadProgramFile.
 
     await program.save();
 

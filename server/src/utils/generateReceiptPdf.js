@@ -1,6 +1,3 @@
-const fs = require("fs");
-const path = require("path");
-
 const Receipt = require("../models/Receipt");
 const Payment = require("../models/Payment");
 const Account = require("../models/Account");
@@ -8,7 +5,9 @@ const Customer = require("../models/Customer");
 const Trip = require("../models/Trip");
 
 const PDFDocument = require("pdfkit");
-const { getTripFolderPath } = require("./tripFolders");
+
+const { uploadBuffer } = require("./cloudinaryFiles");
+const { getTripCloudinaryFolder } = require("./tripCloudinaryFolders");
 const logAudit = require("./auditLogger");
 
 // =====================================================
@@ -40,11 +39,7 @@ const getCustomerName = (customer) => {
         .join(" ")
         .trim();
 
-    if (arName) {
-        return arName;
-    }
-
-    return "Non renseigné";
+    return arName || "Non renseigné";
 };
 
 const getPaymentMethod = (method) => {
@@ -60,8 +55,9 @@ const getPaymentMethod = (method) => {
 
 const formatMoney = (amount) => {
     return `${Number(amount || 0)
-        .toFixed(2)
-        .replace(/\B(?=(\d{3})+(?!\d))/g, " ")} DH`;
+            .toFixed(2)
+            .replace(/\B(?=(\d{3})+(?!\d))/g, " ")
+        } DH`;
 };
 
 const formatDate = (date) => {
@@ -79,27 +75,34 @@ const formatDate = (date) => {
     const month = String(d.getMonth() + 1).padStart(2, "0");
     const year = d.getFullYear();
 
-    return `${day}/${month}/${year}`;
+    return `${day} /${month}/${year} `;
 };
 
 // =====================================================
-// DRAW HELPERS
+// DRAW SECTION TITLE
+// Black text with a simple black underline.
 // =====================================================
 
 const drawSectionTitle = (doc, title, y) => {
     doc
-        .fillColor("#1F2937")
+        .fillColor("#000000")
         .font("Helvetica-Bold")
         .fontSize(10)
-        .text(title, 50, y);
+        .text(title, 50, y, {
+            width: 495,
+        });
 
     doc
-        .moveTo(50, y + 15)
-        .lineTo(545, y + 15)
-        .strokeColor("#E5E7EB")
-        .lineWidth(1)
+        .moveTo(50, y + 16)
+        .lineTo(545, y + 16)
+        .strokeColor("#000000")
+        .lineWidth(0.6)
         .stroke();
 };
+
+// =====================================================
+// DRAW LABEL AND VALUE
+// =====================================================
 
 const drawLabelValue = (
     doc,
@@ -107,11 +110,11 @@ const drawLabelValue = (
     value,
     x,
     y,
-    labelWidth = 75,
-    valueWidth = 170
+    labelWidth = 100,
+    valueWidth = 200
 ) => {
     doc
-        .fillColor("#6B7280")
+        .fillColor("#000000")
         .font("Helvetica")
         .fontSize(8.5)
         .text(label, x, y, {
@@ -119,13 +122,43 @@ const drawLabelValue = (
         });
 
     doc
-        .fillColor("#1F2937")
+        .fillColor("#000000")
         .font("Helvetica-Bold")
         .fontSize(8.5)
-        .text(value || "Non renseigné", x + labelWidth, y, {
-            width: valueWidth,
-        });
+        .text(
+            value === null ||
+                value === undefined ||
+                value === ""
+                ? "Non renseigné"
+                : String(value),
+            x + labelWidth,
+            y,
+            {
+                width: valueWidth,
+            }
+        );
 };
+
+// =====================================================
+// GENERATE PDF BUFFER
+// =====================================================
+
+const generatePdfBuffer = (doc) =>
+    new Promise((resolve, reject) => {
+        const chunks = [];
+
+        doc.on("data", (chunk) => {
+            chunks.push(chunk);
+        });
+
+        doc.on("end", () => {
+            resolve(Buffer.concat(chunks));
+        });
+
+        doc.on("error", reject);
+
+        doc.end();
+    });
 
 // =====================================================
 // GENERATE RECEIPT PDF
@@ -150,8 +183,11 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // ===================================================
 
     const payment =
-        receipt.paymentId ||
-        (await Payment.findById(receipt.paymentId));
+        receipt.paymentId &&
+            typeof receipt.paymentId === "object" &&
+            "amount" in receipt.paymentId
+            ? receipt.paymentId
+            : await Payment.findById(receipt.paymentId);
 
     if (!payment) {
         throw new Error("Payment not found");
@@ -162,8 +198,11 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // ===================================================
 
     const account =
-        receipt.accountId ||
-        (await Account.findById(receipt.accountId));
+        receipt.accountId &&
+            typeof receipt.accountId === "object" &&
+            "tripId" in receipt.accountId
+            ? receipt.accountId
+            : await Account.findById(receipt.accountId);
 
     if (!account) {
         throw new Error("Account not found");
@@ -220,8 +259,7 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // PAYER
     // ===================================================
 
-    const paidBy =
-        payment.paidBy || "Non renseigné";
+    const paidBy = payment.paidBy || "Non renseigné";
 
     // ===================================================
     // RECEIVED BY
@@ -234,7 +272,11 @@ const generateReceiptPdf = async (receiptId, userId) => {
     // TRIP
     // ===================================================
 
-    const trip = await Trip.findById(account.tripId);
+    const tripId =
+        account.tripId?._id ||
+        account.tripId;
+
+    const trip = await Trip.findById(tripId);
 
     if (!trip) {
         throw new Error("Trip not found");
@@ -268,39 +310,33 @@ const generateReceiptPdf = async (receiptId, userId) => {
     );
 
     // ===================================================
-    // RECEIPTS FOLDER
+    // CLOUDINARY RECEIPT FOLDER
     // ===================================================
 
-    const receiptsFolder = getTripFolderPath(
+    const receiptsFolder = getTripCloudinaryFolder(
         trip,
         "receipts"
     );
 
-    fs.mkdirSync(receiptsFolder, {
-        recursive: true,
-    });
-
     // ===================================================
-    // FILE
+    // FILE NAME
     // ===================================================
 
-    const fileName =
-        `${receipt.receiptNumber}.pdf`;
+    const safeReceiptNumber = String(
+        receipt.receiptNumber || receipt._id
+    ).replace(/[^a-zA-Z0-9_-]/g, "_");
 
-    const filePath = path.join(
-        receiptsFolder,
-        fileName
-    );
+    const fileName = `${safeReceiptNumber}.pdf`;
 
     // ===================================================
     // OLD PATH
     // ===================================================
 
-    const oldPdfPath =
-        receipt.pdfPath || null;
+    const oldPdfPath = receipt.pdfPath || null;
 
     // ===================================================
-    // PDF
+    // PDF DOCUMENT
+    // A4, white background, black text and lines only.
     // ===================================================
 
     const doc = new PDFDocument({
@@ -311,180 +347,145 @@ const generateReceiptPdf = async (receiptId, userId) => {
             left: 50,
             right: 50,
         },
+        bufferPages: true,
     });
 
-    const writeStream =
-        fs.createWriteStream(filePath);
-
-    doc.pipe(writeStream);
-
-    // ===================================================
-    // COLORS
-    // ===================================================
-
-    const BLUE = "#155EEF";
-    const DARK_BLUE = "#12305B";
-    const ORANGE = "#F59E0B";
-    const DARK = "#1F2937";
-    const GRAY = "#6B7280";
-    const LIGHT_GRAY = "#F8FAFC";
-    const BORDER = "#E2E8F0";
-    const GREEN = "#15803D";
-    const RED = "#DC2626";
+    const BLACK = "#000000";
     const WHITE = "#FFFFFF";
+
+    const LEFT = 50;
+    const RIGHT = 545;
+    const WIDTH = RIGHT - LEFT;
 
     // ===================================================
     // HEADER
     // ===================================================
 
     doc
-        .roundedRect(50, 30, 495, 72, 8)
-        .fillColor(LIGHT_GRAY)
-        .fill();
+        .rect(LEFT, 30, WIDTH, 1)
+        .fill(BLACK);
 
-    // Company name
     doc
-        .fillColor(DARK_BLUE)
+        .fillColor(BLACK)
         .font("Helvetica-Bold")
-        .fontSize(21)
-        .text("TAKO TOURS", 68, 45);
+        .fontSize(18)
+        .text("TAKO TOURS", LEFT, 42, {
+            width: WIDTH,
+            align: "center",
+        });
 
-    // Company subtitle
     doc
-        .fillColor(GRAY)
         .font("Helvetica")
-        .fontSize(8)
-        .text("Agence de voyages", 69, 70);
+        .fontSize(9)
+        .text("Agence de voyages", LEFT, 65, {
+            width: WIDTH,
+            align: "center",
+        });
 
-    // Receipt title
     doc
-        .fillColor(BLUE)
+        .moveTo(LEFT, 84)
+        .lineTo(RIGHT, 84)
+        .strokeColor(BLACK)
+        .lineWidth(0.8)
+        .stroke();
+
+    doc
+        .fillColor(BLACK)
         .font("Helvetica-Bold")
-        .fontSize(17)
+        .fontSize(15)
+        .text("REÇU DE PAIEMENT", LEFT, 96, {
+            width: WIDTH,
+            align: "center",
+        });
+
+    doc
+        .font("Helvetica")
+        .fontSize(9)
         .text(
-            "REÇU DE PAIEMENT",
-            300,
-            45,
+            `N° ${receipt.receiptNumber || receipt._id} `,
+            LEFT,
+            119,
             {
-                width: 225,
-                align: "right",
+                width: WIDTH,
+                align: "center",
             }
         );
 
-    // Receipt number
+    // ===================================================
+    // PAYMENT DATES
+    // ===================================================
+
     doc
-        .fillColor(DARK)
-        .font("Helvetica-Bold")
+        .font("Helvetica")
         .fontSize(8.5)
         .text(
-            `N° ${receipt.receiptNumber}`,
-            300,
-            69,
+            `Date du paiement: ${formatDate(payment.paymentDate) || "Non renseigné"} `,
+            LEFT,
+            145,
             {
-                width: 225,
+                width: 245,
+            }
+        );
+
+    doc
+        .text(
+            `Date d'émission : ${formatDate(payment.issueDate) || "Non renseigné"}`,
+            300,
+            145,
+            {
+                width: 245,
                 align: "right",
             }
         );
 
     // ===================================================
-    // TWO DATES
+    // TRIP INFORMATION
     // ===================================================
 
-    // Actual payment date
-    doc
-        .fillColor(GRAY)
-        .font("Helvetica")
-        .fontSize(7.5)
-        .text(
-            `Paiement : ${formatDate(
-                payment.paymentDate
-            )}`,
-            300,
-            81,
-            {
-                width: 225,
-                align: "right",
-            }
-        );
+    drawSectionTitle(
+        doc,
+        "INFORMATIONS DU VOL",
+        177
+    );
 
-    // Receipt issue / creation date
-    doc
-        .fillColor(GRAY)
-        .font("Helvetica")
-        .fontSize(7.5)
-        .text(
-            `Émis le : ${formatDate(
-                payment.issueDate
-            )}`,
-            300,
-            92,
-            {
-                width: 225,
-                align: "right",
-            }
-        );
+    drawLabelValue(
+        doc,
+        "VOL :",
+        trip.name || "Vol non renseigné",
+        LEFT,
+        202,
+        85,
+        410
+    );
 
     // ===================================================
-    // VOL INFO
-    // ===================================================
-
-    doc
-        .roundedRect(50, 115, 495, 43, 6)
-        .fillColor(DARK_BLUE)
-        .fill();
-
-    doc
-        .fillColor("#CBD5E1")
-        .font("Helvetica")
-        .fontSize(7.5)
-        .text("VOL", 68, 127);
-
-    doc
-        .fillColor(WHITE)
-        .font("Helvetica-Bold")
-        .fontSize(10.5)
-        .text(
-            trip.name || "Vol non renseigné",
-            68,
-            139,
-            {
-                width: 440,
-            }
-        );
-
-    // ===================================================
-    // CLIENT
+    // CLIENT INFORMATION
     // ===================================================
 
     drawSectionTitle(
         doc,
         "INFORMATIONS CLIENT",
-        177
+        231
     );
-
-    doc
-        .roundedRect(50, 198, 495, 64, 6)
-        .fillColor(LIGHT_GRAY)
-        .fill();
 
     drawLabelValue(
         doc,
-        "Client :",
+        "Client(s) :",
         customerName,
-        68,
-        214,
-        60,
-        430
+        LEFT,
+        256,
+        85,
+        410
     );
 
     drawLabelValue(
         doc,
         "Payé par :",
         paidBy,
-        68,
-        239,
-        60,
-        170
+        LEFT,
+        278,
+        85,
+        160
     );
 
     drawLabelValue(
@@ -492,35 +493,29 @@ const generateReceiptPdf = async (receiptId, userId) => {
         "Reçu par :",
         receivedBy,
         300,
-        239,
-        65,
-        160
+        278,
+        75,
+        170
     );
 
     // ===================================================
-    // PAYMENT
+    // PAYMENT DETAILS
     // ===================================================
 
     drawSectionTitle(
         doc,
         "DÉTAILS DU PAIEMENT",
-        280
+        310
     );
-
-    doc
-        .roundedRect(50, 301, 495, 68, 6)
-        .lineWidth(1)
-        .strokeColor(BORDER)
-        .stroke();
 
     drawLabelValue(
         doc,
-        "Mode :",
+        "Mode de paiement :",
         getPaymentMethod(payment.method),
-        68,
-        318,
-        60,
-        150
+        LEFT,
+        335,
+        115,
+        160
     );
 
     if (payment.bank) {
@@ -529,21 +524,21 @@ const generateReceiptPdf = async (receiptId, userId) => {
             "Banque :",
             payment.bank,
             300,
-            318,
-            60,
-            160
+            335,
+            65,
+            180
         );
     }
 
     if (payment.chequeNumber) {
         drawLabelValue(
             doc,
-            "N° chèque :",
+            "N° de chèque :",
             payment.chequeNumber,
-            68,
-            343,
-            60,
-            150
+            LEFT,
+            357,
+            115,
+            160
         );
     }
 
@@ -552,51 +547,47 @@ const generateReceiptPdf = async (receiptId, userId) => {
             doc,
             "Référence :",
             payment.reference,
-            300,
-            343,
-            65,
-            160
+            LEFT,
+            payment.chequeNumber ? 379 : 357,
+            115,
+            370
         );
     }
 
     // ===================================================
-    // CURRENT PAYMENT
+    // CURRENT PAYMENT AMOUNT
     // ===================================================
 
-    doc
-        .roundedRect(50, 387, 495, 72, 8)
-        .fillColor(ORANGE)
-        .fill();
+    drawSectionTitle(
+        doc,
+        "MONTANT DU PAIEMENT",
+        407
+    );
 
     doc
-        .fillColor(WHITE)
+        .fillColor(BLACK)
         .font("Helvetica-Bold")
-        .fontSize(8.5)
-        .text(
-            "MONTANT DE CE PAIEMENT",
-            70,
-            401
-        );
-
-    doc
-        .font("Helvetica-Bold")
-        .fontSize(22)
+        .fontSize(16)
         .text(
             formatMoney(payment.amount),
-            70,
-            417
+            LEFT,
+            433,
+            {
+                width: WIDTH,
+                align: "center",
+            }
         );
 
     doc
         .font("Helvetica")
-        .fontSize(7.5)
+        .fontSize(9)
         .text(
-            payment.amountInWords || "",
-            285,
-            422,
+            payment.amountInWords || "Non renseigné",
+            LEFT,
+            457,
             {
-                width: 235,
-                align: "right",
+                width: WIDTH,
+                align: "center",
             }
         );
 
@@ -606,260 +597,187 @@ const generateReceiptPdf = async (receiptId, userId) => {
 
     drawSectionTitle(
         doc,
-        "SITUATION DU COMPTE",
-        478
+        "SITUATION FINANCIÈRE DU COMPTE",
+        486
     );
 
-    doc
-        .roundedRect(50, 499, 495, 91, 7)
-        .fillColor(LIGHT_GRAY)
-        .fill();
+    const financialRows = [
+        ["Prix programme :", formatMoney(programPrice)],
+        ["Prix convenu :", formatMoney(agreedPrice)],
+        ["Total payé :", formatMoney(totalPaid)],
+        ["Reste à payer :", formatMoney(remaining)],
+    ];
 
-    // Program price
-    doc
-        .fillColor(GRAY)
-        .font("Helvetica")
-        .fontSize(8.5)
-        .text(
-            "Prix programme",
-            70,
-            515
-        );
+    let financialY = 511;
 
-    doc
-        .fillColor(DARK)
-        .font("Helvetica-Bold")
-        .fontSize(9.5)
-        .text(
-            formatMoney(programPrice),
-            350,
-            513,
-            {
-                width: 165,
+    financialRows.forEach(([label, value]) => {
+        doc
+            .fillColor(BLACK)
+            .font("Helvetica")
+            .fontSize(9)
+            .text(label, LEFT, financialY, {
+                width: 220,
+            });
+
+        doc
+            .font("Helvetica-Bold")
+            .text(value, 350, financialY, {
+                width: 195,
                 align: "right",
-            }
-        );
+            });
 
-    // Agreed price
-    doc
-        .fillColor(GRAY)
-        .font("Helvetica")
-        .fontSize(8.5)
-        .text(
-            "Prix convenu",
-            70,
-            536
-        );
-
-    doc
-        .fillColor(DARK)
-        .font("Helvetica-Bold")
-        .fontSize(9.5)
-        .text(
-            formatMoney(agreedPrice),
-            350,
-            534,
-            {
-                width: 165,
-                align: "right",
-            }
-        );
-
-    // Total paid
-    doc
-        .fillColor(GRAY)
-        .font("Helvetica")
-        .fontSize(8.5)
-        .text(
-            "Total payé",
-            70,
-            557
-        );
-
-    doc
-        .fillColor(GREEN)
-        .font("Helvetica-Bold")
-        .fontSize(9.5)
-        .text(
-            formatMoney(totalPaid),
-            350,
-            555,
-            {
-                width: 165,
-                align: "right",
-            }
-        );
-
-    // Remaining
-    doc
-        .fillColor(GRAY)
-        .font("Helvetica")
-        .fontSize(8.5)
-        .text(
-            "Reste à payer",
-            70,
-            578
-        );
-
-    doc
-        .fillColor(
-            remaining > 0 ? RED : GREEN
-        )
-        .font("Helvetica-Bold")
-        .fontSize(9.5)
-        .text(
-            formatMoney(remaining),
-            350,
-            576,
-            {
-                width: 165,
-                align: "right",
-            }
-        );
+        financialY += 20;
+    });
 
     // ===================================================
     // NOTE
     // ===================================================
 
-    let signatureY = 650;
+    let signatureY = financialY + 10;
 
     if (payment.note) {
-        doc
-            .fillColor(DARK)
-            .font("Helvetica-Bold")
-            .fontSize(8.5)
-            .text(
-                "Note",
-                50,
-                610
-            );
+        drawSectionTitle(
+            doc,
+            "NOTE",
+            signatureY
+        );
+
+        const noteY = signatureY + 23;
 
         doc
-            .fillColor(GRAY)
+            .fillColor(BLACK)
             .font("Helvetica")
-            .fontSize(7.5)
-            .text(
-                payment.note,
-                50,
-                626,
-                {
-                    width: 495,
-                    height: 25,
-                }
-            );
+            .fontSize(8.5)
+            .text(payment.note, LEFT, noteY, {
+                width: WIDTH,
+                lineGap: 2,
+            });
 
-        signatureY = 675;
+        signatureY =
+            noteY +
+            doc.heightOfString(payment.note, {
+                width: WIDTH,
+                font: "Helvetica",
+                fontSize: 8.5,
+                lineGap: 2,
+            }) +
+            25;
     }
 
     // ===================================================
     // SIGNATURES
     // ===================================================
 
+    const signatureYPosition = Math.max(
+        signatureY + 18,
+        680
+    );
+
     doc
-        .fillColor(DARK)
-        .font("Helvetica-Bold")
-        .fontSize(8)
+        .fillColor(BLACK)
+        .font("Helvetica")
+        .fontSize(9)
         .text(
             "Signature du client",
-            70,
-            signatureY,
+            LEFT,
+            signatureYPosition,
             {
-                width: 170,
+                width: 200,
                 align: "center",
             }
         );
 
     doc
-        .fillColor(DARK)
-        .font("Helvetica-Bold")
-        .fontSize(8)
         .text(
             "Signature de l'agence",
-            335,
-            signatureY,
+            345,
+            signatureYPosition,
             {
-                width: 170,
+                width: 200,
                 align: "center",
             }
         );
 
-    // Signature lines
     doc
-        .moveTo(70, signatureY + 42)
-        .lineTo(240, signatureY + 42)
-        .strokeColor("#94A3B8")
-        .lineWidth(1)
+        .moveTo(LEFT + 10, signatureYPosition + 48)
+        .lineTo(LEFT + 190, signatureYPosition + 48)
+        .strokeColor(BLACK)
+        .lineWidth(0.7)
         .stroke();
 
     doc
-        .moveTo(335, signatureY + 42)
-        .lineTo(505, signatureY + 42)
-        .strokeColor("#94A3B8")
-        .lineWidth(1)
+        .moveTo(345, signatureYPosition + 48)
+        .lineTo(535, signatureYPosition + 48)
         .stroke();
 
     // ===================================================
     // FOOTER
     // ===================================================
 
-    const footerY = 775;
-
     doc
-        .moveTo(50, footerY)
-        .lineTo(545, footerY)
-        .strokeColor(BORDER)
-        .lineWidth(1)
+        .moveTo(LEFT, 775)
+        .lineTo(RIGHT, 775)
+        .strokeColor(BLACK)
+        .lineWidth(0.7)
         .stroke();
 
     doc
-        .fillColor(DARK_BLUE)
+        .fillColor(BLACK)
         .font("Helvetica-Bold")
         .fontSize(8)
         .text(
             "TAKO TOURS",
-            50,
-            footerY + 10
+            LEFT,
+            786,
+            {
+                width: WIDTH,
+                align: "center",
+            }
         );
 
     doc
-        .fillColor(GRAY)
         .font("Helvetica")
-        .fontSize(7)
+        .fontSize(8)
         .text(
             "Merci pour votre confiance.",
-            50,
-            footerY + 24
+            LEFT,
+            798,
+            {
+                width: WIDTH,
+                align: "center",
+            }
         );
 
     // ===================================================
-    // END PDF
+    // GENERATE PDF BUFFER
     // ===================================================
 
-    doc.end();
+    const pdfBuffer = await generatePdfBuffer(doc);
 
     // ===================================================
-    // WAIT FOR FILE
+    // UPLOAD PDF TO CLOUDINARY
     // ===================================================
 
-    await new Promise((resolve, reject) => {
-        writeStream.on("finish", resolve);
-        writeStream.on("error", reject);
-    });
-
-    // ===================================================
-    // RELATIVE PATH
-    // ===================================================
-
-    const relativePath = path.relative(
-        path.join(__dirname, ".."),
-        filePath
+    const uploadResult = await uploadBuffer(
+        pdfBuffer,
+        {
+            folder: receiptsFolder,
+            publicId: fileName,
+            resourceType: "image",
+            format: "pdf",
+        }
     );
 
-    const newPdfPath =
-        `/${relativePath.replace(/\\/g, "/")}`;
+    if (!uploadResult?.secure_url) {
+        throw new Error(
+            "Receipt PDF upload to Cloudinary failed"
+        );
+    }
+
+    const newPdfPath = uploadResult.secure_url;
 
     // ===================================================
-    // SAVE PDF PATH
+    // SAVE CLOUDINARY URL
     // ===================================================
 
     receipt.pdfPath = newPdfPath;

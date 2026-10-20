@@ -70,7 +70,6 @@ exports.createPassport = async (req, res) => {
       number,
       expiryDate,
       image,
-      note,
     } = req.body;
 
     const passport = await createPassport({
@@ -78,7 +77,6 @@ exports.createPassport = async (req, res) => {
       number,
       expiryDate,
       image,
-      note,
       userId: req.user.id,
     });
 
@@ -154,11 +152,6 @@ exports.updatePassport = async (req, res) => {
         req.body.image !== undefined
           ? req.body.image
           : passport.image,
-
-      note:
-        req.body.note !== undefined
-          ? req.body.note
-          : passport.note,
     });
 
     await checkDuplicatePassportNumber({
@@ -292,11 +285,6 @@ exports.deletePassport = async (req, res) => {
     }
 
     await Passport.findByIdAndDelete(passport._id);
-
-    // -------------------------------------------------
-    // NO AUDIT
-    // Actual DB document deletion is not audited.
-    // -------------------------------------------------
 
     res.json({
       message: "Passport deleted",

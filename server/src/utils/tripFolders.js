@@ -1,163 +1,136 @@
-const fs = require("fs");
-const path = require("path");
 
-const uploadsDir = path.join(__dirname, "..", "uploads");
+// /**
+//  * Cloudinary trip storage helpers
+//  *
+//  * Cloudinary folder structure:
+//  *
+//  * trips/
+//  *   YEAR/
+//  *     MONTH/
+//  *       TRIP_NAME_TRIP_ID/
+//  *         passports/
+//  *         visas/
+//  *         tickets/
+//  *         receipts/
+//  *         programs/
+//  *
+//  * This file generates Cloudinary folder paths only.
+//  * Actual file uploads must use cloudinary.uploader.
+//  */
 
-// =====================================================
-// SANITIZE TRIP NAME
-// =====================================================
+// // =====================================================
+// // ALLOWED DOCUMENT CATEGORIES
+// // =====================================================
 
-const sanitizeTripName = (name) => {
-  return String(name || "trip")
-    .trim()
-    // Replace anything that is not a safe folder-name character with _
-    .replace(/[^a-zA-Z0-9_-]/g, "_")
-    // Collapse multiple underscores
-    .replace(/_+/g, "_")
-    // Remove underscores from the beginning/end
-    .replace(/^_+|_+$/g, "")
-    // Prevent empty name
-    || "trip";
-};
+// const TRIP_UPLOAD_CATEGORIES = [
+//   "passports",
+//   "visas",
+//   "tickets",
+//   "receipts",
+//   "programs",
+// ];
 
-// =====================================================
-// GET TRIP DATE
-// =====================================================
+// // =====================================================
+// // SANITIZE TRIP NAME
+// // =====================================================
 
-const getTripDate = (trip) => {
-  if (!trip?.startDate) {
-    throw new Error("Trip startDate is required to create trip folders.");
-  }
+// const sanitizeTripName = (name) => {
+//   return (
+//     String(name || "trip")
+//       .trim()
+//       .replace(/[^a-zA-Z0-9_-]/g, "_")
+//       .replace(/_+/g, "_")
+//       .replace(/^_+|_+$/g, "") || "trip"
+//   );
+// };
 
-  const date = new Date(trip.startDate);
+// // =====================================================
+// // GET TRIP DATE
+// // =====================================================
 
-  if (Number.isNaN(date.getTime())) {
-    throw new Error(`Invalid trip startDate: ${trip.startDate}`);
-  }
+// const getTripDate = (trip) => {
+//   if (!trip?.startDate) {
+//     throw new Error(
+//       "Trip startDate is required to create Cloudinary folders."
+//     );
+//   }
 
-  return date;
-};
+//   const date = new Date(trip.startDate);
 
-// =====================================================
-// TRIP YEAR
-// =====================================================
+//   if (Number.isNaN(date.getTime())) {
+//     throw new Error(`Invalid trip startDate: ${trip.startDate}`);
+//   }
 
-const getTripYear = (trip) => {
-  const date = getTripDate(trip);
+//   return date;
+// };
 
-  return String(date.getFullYear());
-};
+// // =====================================================
+// // TRIP YEAR
+// // =====================================================
 
-// =====================================================
-// TRIP MONTH
-// =====================================================
+// const getTripYear = (trip) => {
+//   return String(getTripDate(trip).getFullYear());
+// };
 
-const getTripMonth = (trip) => {
-  const date = getTripDate(trip);
+// // =====================================================
+// // TRIP MONTH
+// // =====================================================
 
-  return String(date.getMonth() + 1).padStart(2, "0");
-};
+// const getTripMonth = (trip) => {
+//   return String(getTripDate(trip).getMonth() + 1).padStart(2, "0");
+// };
 
-// =====================================================
-// TRIP FOLDER NAME
-// =====================================================
+// // =====================================================
+// // TRIP FOLDER NAME
+// // =====================================================
 
-const getTripFolderName = (trip) => {
-  return `${sanitizeTripName(trip.name)}_${trip._id}`;
-};
+// const getTripFolderName = (trip) => {
+//   if (!trip?._id) {
+//     throw new Error("Trip ID is required to create Cloudinary folders.");
+//   }
 
-// =====================================================
-// TRIP FOLDER PATH
-// =====================================================
+//   return `${sanitizeTripName(trip.name)}_${trip._id}`;
+// };
 
-const getTripFolderPath = (trip) => {
-  const year = getTripYear(trip);
-  const month = getTripMonth(trip);
+// // =====================================================
+// // GET CLOUDINARY TRIP ROOT FOLDER
+// // =====================================================
 
-  return path.join(
-    uploadsDir,
-    year,
-    month,
-    getTripFolderName(trip)
-  );
-};
+// const getTripCloudinaryRoot = (trip) => {
+//   return [
+//     "trips",
+//     getTripYear(trip),
+//     getTripMonth(trip),
+//     getTripFolderName(trip),
+//   ].join("/");
+// };
 
-// =====================================================
-// CREATE YEAR + MONTH FOLDERS
-// =====================================================
+// // =====================================================
+// // GET CLOUDINARY CATEGORY FOLDER
+// // =====================================================
 
-const createYearMonthFolders = (trip) => {
-  const year = getTripYear(trip);
-  const month = getTripMonth(trip);
+// const getTripCloudinaryFolder = (trip, category) => {
+//   if (!TRIP_UPLOAD_CATEGORIES.includes(category)) {
+//     throw new Error(`Invalid upload category: ${category}`);
+//   }
 
-  const monthFolder = path.join(
-    uploadsDir,
-    year,
-    month
-  );
+//   return `${getTripCloudinaryRoot(trip)}/${category}`;
+// };
 
-  fs.mkdirSync(monthFolder, {
-    recursive: true,
-  });
+// // =====================================================
+// // EXPORT
+// // =====================================================
 
-  return monthFolder;
-};
+// module.exports = {
+//   TRIP_UPLOAD_CATEGORIES,
 
-// =====================================================
-// CREATE TRIP FOLDERS
-// =====================================================
+//   sanitizeTripName,
 
-const createTripFolders = (trip) => {
-  // First create:
-  //
-  // uploads/
-  //   YEAR/
-  //     MONTH/
-  //
-  createYearMonthFolders(trip);
+//   getTripDate,
+//   getTripYear,
+//   getTripMonth,
 
-  // Then create:
-  //
-  // uploads/
-  //   YEAR/
-  //     MONTH/
-  //       TRIP/
-  //
-  const tripFolder = getTripFolderPath(trip);
-
-  const folders = [
-    path.join(tripFolder, "passports"),
-    path.join(tripFolder, "visas"),
-    path.join(tripFolder, "tickets"),
-    path.join(tripFolder, "receipts"),
-    path.join(tripFolder, "programs"),
-  ];
-
-  for (const folder of folders) {
-    fs.mkdirSync(folder, {
-      recursive: true,
-    });
-  }
-
-  return tripFolder;
-};
-
-// =====================================================
-// EXPORT
-// =====================================================
-
-module.exports = {
-  uploadsDir,
-
-  sanitizeTripName,
-
-  getTripDate,
-  getTripYear,
-  getTripMonth,
-
-  getTripFolderName,
-  getTripFolderPath,
-
-  createYearMonthFolders,
-  createTripFolders,
-};
+//   getTripFolderName,
+//   getTripCloudinaryRoot,
+//   getTripCloudinaryFolder,
+// };

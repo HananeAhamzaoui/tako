@@ -30,8 +30,7 @@ const cleanTripName = (name) => {
 // =====================================================
 
 const createTripFolders = (trip) => {
-  const tripFolder = `${cleanTripName(trip.name)}_${trip._id}`;
-
+  const tripFolder = `${ cleanTripName(trip.name) }_${ trip._id } `;
   const tripPath = path.join(uploadRoot, tripFolder);
 
   fs.mkdirSync(path.join(tripPath, "passports"), {
@@ -49,6 +48,9 @@ const createTripFolders = (trip) => {
 
 // =====================================================
 // NORMALIZE ROUTE
+// No required-field or segment validation.
+// Empty segments are ignored.
+// Partially completed segments are preserved.
 // =====================================================
 
 const normalizeRoute = (route) => {
@@ -60,7 +62,11 @@ const normalizeRoute = (route) => {
   }
 
   const normalizeSegment = (segment) => {
-    if (!segment || typeof segment !== "object" || Array.isArray(segment)) {
+    if (
+      !segment ||
+      typeof segment !== "object" ||
+      Array.isArray(segment)
+    ) {
       return null;
     }
 
@@ -74,21 +80,41 @@ const normalizeRoute = (route) => {
       .trim()
       .toUpperCase();
 
-    const departureTime = String(segment.departureTime || "").trim();
+    const departureTime = String(
+      segment.departureTime || ""
+    ).trim();
 
-    const arrivalTime = String(segment.arrivalTime || "").trim();
+    const arrivalTime = String(
+      segment.arrivalTime || ""
+    ).trim();
 
     // -------------------------------------------------
     // DATE
+    // Preserve the calendar date without timezone shifts.
     // -------------------------------------------------
 
-    let date = null;
+    let date = "";
 
     if (segment.date) {
-      const parsedDate = new Date(segment.date);
+      const input = String(segment.date).trim();
+      const match = input.match(/^(\d{4}-\d{2}-\d{2})/);
 
-      if (!Number.isNaN(parsedDate.getTime())) {
-        date = parsedDate;
+      if (match) {
+        const [year, month, day] = match[1]
+          .split("-")
+          .map(Number);
+
+        const parsedDate = new Date(
+          Date.UTC(year, month - 1, day)
+        );
+
+        if (
+          parsedDate.getUTCFullYear() === year &&
+          parsedDate.getUTCMonth() === month - 1 &&
+          parsedDate.getUTCDate() === day
+        ) {
+          date = match[1];
+        }
       }
     }
 
@@ -96,9 +122,20 @@ const normalizeRoute = (route) => {
     // IGNORE COMPLETELY EMPTY SEGMENTS
     // -------------------------------------------------
 
-    if (!pnr && !date && !from && !to && !departureTime && !arrivalTime) {
+    if (
+      !pnr &&
+      !date &&
+      !from &&
+      !to &&
+      !departureTime &&
+      !arrivalTime
+    ) {
       return null;
     }
+
+    // -------------------------------------------------
+    // KEEP PARTIALLY COMPLETED SEGMENTS
+    // -------------------------------------------------
 
     return {
       pnr,
@@ -122,65 +159,18 @@ const normalizeRoute = (route) => {
 };
 
 // =====================================================
-// VALIDATE ROUTE
-// =====================================================
-
-const validateRoute = (route) => {
-  const allSegments = [...route.outbound, ...route.inbound];
-
-  if (allSegments.length === 0) {
-    return "Trip route must contain at least one flight segment";
-  }
-
-  for (const segment of allSegments) {
-    if (!segment.pnr) {
-      return "Every flight segment must have a PNR";
-    }
-
-    if (!segment.date) {
-      return "Every flight segment must have a valid date";
-    }
-
-    if (!segment.from) {
-      return "Every flight segment must have a departure airport";
-    }
-
-    if (!segment.to) {
-      return "Every flight segment must have an arrival airport";
-    }
-
-    if (!segment.departureTime) {
-      return "Every flight segment must have a departure time";
-    }
-
-    if (!segment.arrivalTime) {
-      return "Every flight segment must have an arrival time";
-    }
-  }
-
-  return null;
-};
-
-// =====================================================
 // NORMALIZE NOTES
 // =====================================================
 
 const normalizeNotes = (notes) => {
-  // -------------------------------------------------
-  // ARRAY
-  // -------------------------------------------------
-
   if (Array.isArray(notes)) {
-    return notes.map((note) => String(note || "").trim()).filter(Boolean);
+    return notes
+      .map((note) => String(note || "").trim())
+      .filter(Boolean);
   }
-
-  // -------------------------------------------------
-  // STRING
-  // -------------------------------------------------
 
   if (typeof notes === "string") {
     const cleanedNote = notes.trim();
-
     return cleanedNote ? [cleanedNote] : [];
   }
 
@@ -204,20 +194,19 @@ exports.getTrips = async (req, res) => {
     if (year) {
       const yearNumber = Number(year);
 
-      if (!Number.isInteger(yearNumber)) {
+      if (Number.isInteger(yearNumber)) {
+        const startOfYear = new Date(yearNumber, 0, 1);
+        const startOfNextYear = new Date(yearNumber + 1, 0, 1);
+
+        filter.startDate = {
+          $gte: startOfYear,
+          $lt: startOfNextYear,
+        };
+      } else {
         return res.status(400).json({
           message: "Invalid year",
         });
       }
-
-      const startOfYear = new Date(yearNumber, 0, 1);
-
-      const startOfNextYear = new Date(yearNumber + 1, 0, 1);
-
-      filter.startDate = {
-        $gte: startOfYear,
-        $lt: startOfNextYear,
-      };
     }
 
     // =================================================
@@ -240,9 +229,17 @@ exports.getTrips = async (req, res) => {
       if (year) {
         const yearNumber = Number(year);
 
-        const startOfMonth = new Date(yearNumber, monthNumber - 1, 1);
+        const startOfMonth = new Date(
+          yearNumber,
+          monthNumber - 1,
+          1
+        );
 
-        const startOfNextMonth = new Date(yearNumber, monthNumber, 1);
+        const startOfNextMonth = new Date(
+          yearNumber,
+          monthNumber,
+          1
+        );
 
         filter.startDate = {
           $gte: startOfMonth,
@@ -273,12 +270,12 @@ exports.getTrips = async (req, res) => {
 
         return {
           ...tripObject,
-
           notes: normalizeNotes(tripObject.notes),
-
-          programs: tripPrograms.map((item) => item.program).filter(Boolean),
+          programs: tripPrograms
+            .map((item) => item.program)
+            .filter(Boolean),
         };
-      }),
+      })
     );
 
     res.json(tripsWithPrograms);
@@ -317,10 +314,10 @@ exports.getTrip = async (req, res) => {
 
     const tripWithPrograms = {
       ...tripObject,
-
       notes: normalizeNotes(tripObject.notes),
-
-      programs: tripPrograms.map((item) => item.program).filter(Boolean),
+      programs: tripPrograms
+        .map((item) => item.program)
+        .filter(Boolean),
     };
 
     res.json(tripWithPrograms);
@@ -335,29 +332,24 @@ exports.getTrip = async (req, res) => {
 
 // =====================================================
 // CREATE TRIP
+// No required-field or route validation.
 // =====================================================
 
 exports.createTrip = async (req, res) => {
   try {
-    const { programs, route, airline, notes, ...tripData } = req.body;
+    const {
+      programs,
+      route,
+      airline,
+      notes,
+      ...tripData
+    } = req.body;
 
     // =================================================
     // NORMALIZE ROUTE
     // =================================================
 
     const normalizedRoute = normalizeRoute(route);
-
-    // =================================================
-    // VALIDATE ROUTE
-    // =================================================
-
-    const routeError = validateRoute(normalizedRoute);
-
-    if (routeError) {
-      return res.status(400).json({
-        message: routeError,
-      });
-    }
 
     // =================================================
     // NORMALIZE NOTES
@@ -372,7 +364,10 @@ exports.createTrip = async (req, res) => {
     const trip = await Trip.create({
       ...tripData,
 
-      airline: typeof airline === "string" ? airline.trim() : airline,
+      airline:
+        typeof airline === "string"
+          ? airline.trim()
+          : airline,
 
       route: normalizedRoute,
 
@@ -391,17 +386,23 @@ exports.createTrip = async (req, res) => {
 
     if (Array.isArray(programs) && programs.length > 0) {
       const uniquePrograms = [
-        ...new Set(programs.filter(Boolean).map((id) => String(id))),
+        ...new Set(
+          programs.filter(Boolean).map((id) => String(id))
+        ),
       ];
 
-      const tripProgramDocuments = uniquePrograms.map((programId) => ({
-        trip: trip._id,
-        program: programId,
-      }));
+      const tripProgramDocuments = uniquePrograms.map(
+        (programId) => ({
+          trip: trip._id,
+          program: programId,
+        })
+      );
 
-      await TripProgram.insertMany(tripProgramDocuments, {
-        ordered: false,
-      });
+      if (tripProgramDocuments.length > 0) {
+        await TripProgram.insertMany(tripProgramDocuments, {
+          ordered: false,
+        });
+      }
     }
 
     // =================================================
@@ -416,10 +417,10 @@ exports.createTrip = async (req, res) => {
 
     const result = {
       ...tripObject,
-
       notes: normalizeNotes(tripObject.notes),
-
-      programs: tripPrograms.map((item) => item.program).filter(Boolean),
+      programs: tripPrograms
+        .map((item) => item.program)
+        .filter(Boolean),
     };
 
     // =================================================
@@ -428,17 +429,11 @@ exports.createTrip = async (req, res) => {
 
     await logAudit({
       action: "CREATE",
-
       entity: "Trip",
-
       entityId: trip._id,
-
       userId: req.user.id,
-
-      description: `تم إنشاء الرحلة ${trip.name || "غير محددة"}.`,
-
+      description: `تم إنشاء الرحلة ${ trip.name || "غير محددة" }.`,
       oldData: null,
-
       newData: result,
     });
 
@@ -458,11 +453,18 @@ exports.createTrip = async (req, res) => {
 
 // =====================================================
 // UPDATE TRIP
+// No required-field or route validation.
 // =====================================================
 
 exports.updateTrip = async (req, res) => {
   try {
-    const { programs, route, airline, notes, ...tripData } = req.body;
+    const {
+      programs,
+      route,
+      airline,
+      notes,
+      ...tripData
+    } = req.body;
 
     // =================================================
     // GET OLD TRIP
@@ -488,10 +490,10 @@ exports.updateTrip = async (req, res) => {
 
     const oldData = {
       ...oldTripObject,
-
       notes: normalizeNotes(oldTripObject.notes),
-
-      programs: oldTripPrograms.map((item) => item.program).filter(Boolean),
+      programs: oldTripPrograms
+        .map((item) => item.program)
+        .filter(Boolean),
     };
 
     // =================================================
@@ -508,7 +510,9 @@ exports.updateTrip = async (req, res) => {
 
     if (airline !== undefined) {
       updateData.airline =
-        typeof airline === "string" ? airline.trim() : airline;
+        typeof airline === "string"
+          ? airline.trim()
+          : airline;
     }
 
     // =================================================
@@ -516,17 +520,7 @@ exports.updateTrip = async (req, res) => {
     // =================================================
 
     if (route !== undefined) {
-      const normalizedRoute = normalizeRoute(route);
-
-      const routeError = validateRoute(normalizedRoute);
-
-      if (routeError) {
-        return res.status(400).json({
-          message: routeError,
-        });
-      }
-
-      updateData.route = normalizedRoute;
+      updateData.route = normalizeRoute(route);
     }
 
     // =================================================
@@ -541,10 +535,14 @@ exports.updateTrip = async (req, res) => {
     // UPDATE TRIP
     // =================================================
 
-    const trip = await Trip.findByIdAndUpdate(req.params.id, updateData, {
-      new: true,
-      runValidators: true,
-    });
+    const trip = await Trip.findByIdAndUpdate(
+      req.params.id,
+      updateData,
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
 
     // =================================================
     // UPDATE PROGRAM RELATIONSHIPS
@@ -556,14 +554,18 @@ exports.updateTrip = async (req, res) => {
       });
 
       const uniquePrograms = [
-        ...new Set(programs.filter(Boolean).map((id) => String(id))),
+        ...new Set(
+          programs.filter(Boolean).map((id) => String(id))
+        ),
       ];
 
       if (uniquePrograms.length > 0) {
-        const tripProgramDocuments = uniquePrograms.map((programId) => ({
-          trip: trip._id,
-          program: programId,
-        }));
+        const tripProgramDocuments = uniquePrograms.map(
+          (programId) => ({
+            trip: trip._id,
+            program: programId,
+          })
+        );
 
         await TripProgram.insertMany(tripProgramDocuments, {
           ordered: false,
@@ -583,10 +585,10 @@ exports.updateTrip = async (req, res) => {
 
     const result = {
       ...tripObject,
-
       notes: normalizeNotes(tripObject.notes),
-
-      programs: tripPrograms.map((item) => item.program).filter(Boolean),
+      programs: tripPrograms
+        .map((item) => item.program)
+        .filter(Boolean),
     };
 
     // =================================================
@@ -595,17 +597,11 @@ exports.updateTrip = async (req, res) => {
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Trip",
-
       entityId: trip._id,
-
       userId: req.user.id,
-
-      description: `تم تحديث الرحلة ${trip.name || "غير محددة"}.`,
-
+      description: `تم تحديث الرحلة ${ trip.name || "غير محددة" }.`,
       oldData,
-
       newData: result,
     });
 
@@ -673,13 +669,13 @@ exports.deleteTrip = async (req, res) => {
 
     const oldData = {
       ...tripObject,
-
       notes: normalizeNotes(tripObject.notes),
-
-      programs: tripPrograms.map((item) => item.program).filter(Boolean),
-
-      hotels: tripHotels.map((item) => item.hotelId).filter(Boolean),
-
+      programs: tripPrograms
+        .map((item) => item.program)
+        .filter(Boolean),
+      hotels: tripHotels
+        .map((item) => item.hotelId)
+        .filter(Boolean),
       rooms,
     };
 
@@ -719,17 +715,11 @@ exports.deleteTrip = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Trip",
-
       entityId: trip._id,
-
       userId: req.user.id,
-
-      description: `تم حذف الرحلة ${trip.name || "غير محددة"}.`,
-
+      description: `تم حذف الرحلة ${ trip.name || "غير محددة" }.`,
       oldData,
-
       newData: null,
     });
 

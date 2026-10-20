@@ -8,7 +8,14 @@ const logAudit = require("../utils/auditLogger");
 
 exports.getRoles = async (req, res) => {
   try {
-    const roles = await Role.find().populate("permissions");
+    const roles = await Role.find()
+      .sort({ createdAt: -1, _id: -1 })
+      .populate({
+        path: "permissions",
+        options: {
+          sort: { name: 1 },
+        },
+      });
 
     res.json(roles);
   } catch (error) {

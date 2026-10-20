@@ -46,7 +46,7 @@ const tripSchema = new mongoose.Schema(
           },
 
           date: {
-            type: Date,
+            type: String,
           },
 
           from: {
@@ -79,7 +79,7 @@ const tripSchema = new mongoose.Schema(
           },
 
           date: {
-            type: Date,
+            type: String,
           },
 
           from: {

@@ -1,15 +1,7 @@
-const fs = require("fs");
-const path = require("path");
-
 const Receipt = require("../models/Receipt");
 const Payment = require("../models/Payment");
 const Account = require("../models/Account");
 const Customer = require("../models/Customer");
-const Trip = require("../models/Trip");
-
-const PDFDocument = require("pdfkit");
-
-const { getTripFolderPath } = require("../utils/tripFolders");
 
 const logAudit = require("../utils/auditLogger");
 
@@ -137,6 +129,7 @@ exports.getAccountReceipts = async (req, res) => {
 
 // =====================================================
 // DOWNLOAD / VIEW RECEIPT PDF
+// Supports Cloudinary URLs
 // =====================================================
 
 exports.downloadReceiptPdf = async (req, res) => {
@@ -155,36 +148,24 @@ exports.downloadReceiptPdf = async (req, res) => {
       });
     }
 
-    const filePath = path.join(
-      __dirname,
-      "..",
-      receipt.pdfPath.replace(/^\/+/, "")
-    );
-
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({
-        message: "Receipt PDF file not found",
-      });
+    // New Cloudinary receipt URL
+    if (
+      receipt.pdfPath.startsWith(
+        "https://res.cloudinary.com/"
+      )
+    ) {
+      return res.redirect(receipt.pdfPath);
     }
 
-    res.setHeader(
-      "Content-Type",
-      "application/pdf"
-    );
-
-    res.setHeader(
-      "Content-Disposition",
-      `inline; filename="${receipt.receiptNumber}.pdf"`
-    );
-
-    fs.createReadStream(filePath).pipe(res);
+    // Old local paths are not handled by this Cloudinary route.
+    return res.status(404).json({
+      message:
+        "Receipt PDF is not available on Cloudinary. Please regenerate the receipt.",
+    });
   } catch (error) {
-    console.error(
-      "DOWNLOAD RECEIPT PDF ERROR:",
-      error
-    );
+    console.error("DOWNLOAD RECEIPT PDF ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message,
     });
   }
@@ -192,6 +173,8 @@ exports.downloadReceiptPdf = async (req, res) => {
 
 // =====================================================
 // DELETE RECEIPT
+// Deletes the MongoDB receipt record.
+// The Cloudinary PDF is retained.
 // =====================================================
 
 exports.deleteReceipt = async (req, res) => {
@@ -208,22 +191,24 @@ exports.deleteReceipt = async (req, res) => {
     // GET CUSTOMER NAME
     // =================================================
 
-    const account = await Account.findById(receipt.accountId);
+    const account = await Account.findById(
+      receipt.accountId
+    );
 
     let customerName = "";
 
     if (account?.responsibleCustomerId) {
-      const customer = await Customer.findById(account.responsibleCustomerId);
+      const customer = await Customer.findById(
+        account.responsibleCustomerId
+      );
 
       if (customer) {
-        customerName = `${customer.frFirstName || ""} ${
-          customer.frLastName || ""
-        }`.trim();
+        customerName = `${customer.frFirstName || ""} ${customer.frLastName || ""
+          }`.trim();
 
         if (!customerName) {
-          customerName = `${customer.arFirstName || ""} ${
-            customer.arLastName || ""
-          }`.trim();
+          customerName = `${customer.arFirstName || ""} ${customer.arLastName || ""
+            }`.trim();
         }
       }
     }
@@ -234,34 +219,18 @@ exports.deleteReceipt = async (req, res) => {
 
     const oldData = {
       receiptNumber: receipt.receiptNumber,
-
       paymentId: receipt.paymentId,
-
       accountId: receipt.accountId,
-
       pdfPath: receipt.pdfPath || "",
     };
 
     // =================================================
-    // DELETE PDF FILE
+    // DELETE RECEIPT RECORD
     // =================================================
 
-    if (receipt.pdfPath) {
-      const pdfPath = path.join(
-        __dirname,
-        "..",
-        receipt.pdfPath.replace(/^\/+/, ""),
-      );
-
-      if (fs.existsSync(pdfPath)) {
-        fs.unlinkSync(pdfPath);
-      }
-    }
-
-    // =================================================
-    // DELETE RECEIPT
-    // =================================================
-
+    // Keep the Cloudinary PDF for now.
+    // Deleting a Cloudinary resource requires its public_id
+    // and the correct resource_type ("raw" for this PDF).
     await Receipt.findByIdAndDelete(receipt._id);
 
     // =================================================
@@ -270,18 +239,13 @@ exports.deleteReceipt = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Receipt",
-
       entityId: receipt._id,
-
       userId: req.user.id,
-
       description: customerName
         ? `تم حذف الإيصال رقم ${receipt.receiptNumber} للعميل ${customerName}.`
         : `تم حذف الإيصال رقم ${receipt.receiptNumber}.`,
       oldData,
-
       newData: null,
     });
 
@@ -289,13 +253,13 @@ exports.deleteReceipt = async (req, res) => {
     // RESPONSE
     // =================================================
 
-    res.json({
+    return res.json({
       message: "Receipt deleted",
     });
   } catch (error) {
     console.error("DELETE RECEIPT ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message,
     });
   }
@@ -323,7 +287,11 @@ function getPaymentMethod(method) {
 function formatMoney(amount) {
   const number = Number(amount) || 0;
 
-  return number.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DH";
+  return (
+    number
+      .toFixed(2)
+      .replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DH"
+  );
 }
 
 // =====================================================

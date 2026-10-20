@@ -1,4 +1,4 @@
-const fs = require("fs");
+
 const path = require("path");
 
 const { PDFDocument } = require("pdf-lib");
@@ -7,11 +7,15 @@ const Customer = require("../models/Customer");
 const Ticket = require("../models/Ticket");
 const Trip = require("../models/Trip");
 
+const { uploadPdfBuffer } = require("../utils/cloudinaryFiles");
+
+const {
+  getTripCloudinaryFolder,
+} = require("../utils/tripCloudinaryFolders");
+
 // =====================================================
 // HELPERS
 // =====================================================
-
-const uploadRoot = path.join(__dirname, "..", "uploads");
 
 // -----------------------------------------------------
 // UNIQUE CODE
@@ -67,8 +71,9 @@ const stringSimilarity = (a, b) => {
 
   if (a === b) return 1;
 
-  const matrix = Array.from({ length: a.length + 1 }, () =>
-    Array(b.length + 1).fill(0),
+  const matrix = Array.from(
+    { length: a.length + 1 },
+    () => Array(b.length + 1).fill(0),
   );
 
   for (let i = 0; i <= a.length; i++) {
@@ -112,9 +117,7 @@ const calculateNameScore = (ticketName, customerName) => {
     };
   }
 
-  // ===================================================
   // EXACT FULL NAME
-  // ===================================================
 
   if (ticket === customer) {
     return {
@@ -124,18 +127,11 @@ const calculateNameScore = (ticketName, customerName) => {
     };
   }
 
-  // ===================================================
-  // SPLIT INTO WORDS
-  // Order does NOT matter.
-  // ===================================================
+  // SPLIT INTO WORDS; ORDER DOES NOT MATTER
 
   const ticketWords = ticket.split(/\s+/).filter(Boolean);
-
   const customerWords = customer.split(/\s+/).filter(Boolean);
 
-  // Different number of words is normally suspicious.
-  // We allow it only later if the unmatched word is
-  // extremely small/insignificant.
   if (ticketWords.length !== customerWords.length) {
     return {
       score: 0,
@@ -144,9 +140,7 @@ const calculateNameScore = (ticketName, customerName) => {
     };
   }
 
-  // ===================================================
   // FIND BEST WORD MATCHES
-  // ===================================================
 
   const usedCustomerIndexes = new Set();
   const matches = [];
@@ -162,18 +156,26 @@ const calculateNameScore = (ticketName, customerName) => {
 
       const customerWord = customerWords[i];
 
-      // Exact word
       if (ticketWord === customerWord) {
         bestScore = 1;
         bestIndex = i;
         break;
       }
 
-      // Compact comparison
-      const ticketCompact = ticketWord.replace(/[^A-Z0-9]/g, "");
-      const customerCompact = customerWord.replace(/[^A-Z0-9]/g, "");
+      const ticketCompact = ticketWord.replace(
+        /[^A-Z0-9]/g,
+        "",
+      );
 
-      const similarity = stringSimilarity(ticketCompact, customerCompact);
+      const customerCompact = customerWord.replace(
+        /[^A-Z0-9]/g,
+        "",
+      );
+
+      const similarity = stringSimilarity(
+        ticketCompact,
+        customerCompact,
+      );
 
       if (similarity > bestScore) {
         bestScore = similarity;
@@ -192,9 +194,7 @@ const calculateNameScore = (ticketName, customerName) => {
     }
   }
 
-  // ===================================================
   // ALL WORDS MUST HAVE A MATCH
-  // ===================================================
 
   if (matches.length !== ticketWords.length) {
     return {
@@ -204,24 +204,16 @@ const calculateNameScore = (ticketName, customerName) => {
     };
   }
 
-  // ===================================================
-  // SAFETY
-  //
-  // Every word needs to be reasonably similar.
-  // One good word must NOT compensate for a completely
-  // different word.
-  // ===================================================
+  // EVERY WORD MUST BE REASONABLY SIMILAR
 
   const weakMatch = matches.find((match) => {
     const a = match.ticketWord;
     const b = match.customerWord;
 
-    // Short words require very high similarity.
     if (a.length <= 4 || b.length <= 4) {
-      return match.score < 0.85;
+      return match.score < 0.8;
     }
 
-    // Longer names can tolerate spelling differences.
     return match.score < 0.72;
   });
 
@@ -233,12 +225,13 @@ const calculateNameScore = (ticketName, customerName) => {
     };
   }
 
-  // ===================================================
   // FINAL SCORE
-  // ===================================================
 
   const score =
-    matches.reduce((sum, match) => sum + match.score, 0) / matches.length;
+    matches.reduce(
+      (sum, match) => sum + match.score,
+      0,
+    ) / matches.length;
 
   return {
     score,
@@ -246,18 +239,21 @@ const calculateNameScore = (ticketName, customerName) => {
     strong: score >= 0.86,
   };
 };
+
 // =====================================================
 // FIND BEST CUSTOMER
 // =====================================================
 
-const findBestCustomer = (ticketName, customers, alreadyMatchedCustomerIds) => {
+const findBestCustomer = (
+  ticketName,
+  customers,
+  alreadyMatchedCustomerIds,
+) => {
   const candidates = [];
 
   for (const customer of customers) {
     const customerId = String(customer._id);
 
-    // Do not give two pages to the same customer
-    // during this upload.
     if (alreadyMatchedCustomerIds.has(customerId)) {
       continue;
     }
@@ -268,7 +264,10 @@ const findBestCustomer = (ticketName, customers, alreadyMatchedCustomerIds) => {
       continue;
     }
 
-    const result = calculateNameScore(ticketName, customerName);
+    const result = calculateNameScore(
+      ticketName,
+      customerName,
+    );
 
     candidates.push({
       customer,
@@ -293,9 +292,7 @@ const findBestCustomer = (ticketName, customers, alreadyMatchedCustomerIds) => {
   const best = candidates[0];
   const second = candidates[1];
 
-  // ---------------------------------------------------
   // EXACT MATCH
-  // ---------------------------------------------------
 
   if (best.exact) {
     return {
@@ -307,9 +304,7 @@ const findBestCustomer = (ticketName, customers, alreadyMatchedCustomerIds) => {
     };
   }
 
-  // ---------------------------------------------------
   // NOT GOOD ENOUGH
-  // ---------------------------------------------------
 
   if (best.score < 0.86) {
     return {
@@ -321,18 +316,7 @@ const findBestCustomer = (ticketName, customers, alreadyMatchedCustomerIds) => {
     };
   }
 
-  // ---------------------------------------------------
   // AMBIGUOUS
-  //
-  // Example:
-  //
-  // RIHNI MOHAMED
-  //
-  // RIHANI MOHAMED = 91%
-  // RIHANI MOHAMAD = 90%
-  //
-  // Don't randomly choose.
-  // ---------------------------------------------------
 
   if (second && best.score - second.score < 0.04) {
     return {
@@ -358,9 +342,15 @@ const findBestCustomer = (ticketName, customers, alreadyMatchedCustomerIds) => {
 // =====================================================
 
 const getCustomerName = (customer) => {
-  const first = customer.frFirstName || customer.arFirstName || "";
+  const first =
+    customer.frFirstName ||
+    customer.arFirstName ||
+    "";
 
-  const last = customer.frLastName || customer.arLastName || "";
+  const last =
+    customer.frLastName ||
+    customer.arLastName ||
+    "";
 
   return `${first} ${last}`.trim();
 };
@@ -378,32 +368,21 @@ const extractPassengerName = (text) => {
     .replace(/\r/g, "\n")
     .replace(/[ \t]+/g, " ");
 
-  // ===================================================
   // YOUR FLYNAS FORMAT
-  //
-  // Passenger Name ...
-  // ...
-  // Boarding
-  // ms LARHRISSI IMANE XY664 -
-  //
-  // or
-  //
-  // mr BEN AISSA
-  // MOHAMMED XY664 -
-  // ===================================================
 
   const boardingIndex = normalizedText.search(/Boarding/i);
 
   if (boardingIndex !== -1) {
     const afterBoarding = normalizedText.slice(boardingIndex);
 
-    // We stop at the first flight number.
     const match = afterBoarding.match(
       /(?:mr|ms)\s+([\s\S]*?)\s+[A-Z]{2}\d{3,4}\b/i,
     );
 
     if (match) {
-      const name = match[1].replace(/\s+/g, " ").trim();
+      const name = match[1]
+        .replace(/\s+/g, " ")
+        .trim();
 
       if (name) {
         return name;
@@ -411,16 +390,16 @@ const extractPassengerName = (text) => {
     }
   }
 
-  // ===================================================
   // FALLBACK
-  // ===================================================
 
   const fallback = normalizedText.match(
     /\b(?:mr|ms)\s+([A-Z][A-Z\s-]{2,})\s+[A-Z]{2}\d{3,4}\b/i,
   );
 
   if (fallback) {
-    return fallback[1].replace(/\s+/g, " ").trim();
+    return fallback[1]
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   return null;
@@ -433,7 +412,9 @@ const extractPassengerName = (text) => {
 const extractPageText = async (page) => {
   const content = await page.getTextContent();
 
-  return content.items.map((item) => item.str).join(" ");
+  return content.items
+    .map((item) => item.str)
+    .join(" ");
 };
 
 // =====================================================
@@ -448,10 +429,16 @@ const getPdfJs = async () => {
 // CREATE SINGLE PAGE PDF
 // =====================================================
 
-const createSinglePagePdf = async (sourcePdf, pageIndex) => {
+const createSinglePagePdf = async (
+  sourcePdf,
+  pageIndex,
+) => {
   const newPdf = await PDFDocument.create();
 
-  const [page] = await newPdf.copyPages(sourcePdf, [pageIndex]);
+  const [page] = await newPdf.copyPages(
+    sourcePdf,
+    [pageIndex],
+  );
 
   newPdf.addPage(page);
 
@@ -459,44 +446,30 @@ const createSinglePagePdf = async (sourcePdf, pageIndex) => {
 };
 
 // =====================================================
-// DELETE FILE SAFELY
-// =====================================================
-
-const deleteFile = (filePath) => {
-  try {
-    if (filePath && fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-  } catch (error) {
-    console.error("FILE DELETE ERROR:", error);
-  }
-};
-
-// =====================================================
 // MAIN CONTROLLER
 // =====================================================
 
 const splitTickets = async (req, res) => {
-  let uploadedFilePath = null;
+  let pdf = null;
 
   try {
     // -------------------------------------------------
     // VALIDATION
     // -------------------------------------------------
 
-    if (!req.file) {
+    if (
+      !req.file ||
+      !req.file.buffer ||
+      !Buffer.isBuffer(req.file.buffer)
+    ) {
       return res.status(400).json({
         message: "Full tickets PDF is required",
       });
     }
 
-    uploadedFilePath = req.file.path;
-
     const { tripId } = req.body;
 
     if (!tripId) {
-      deleteFile(uploadedFilePath);
-
       return res.status(400).json({
         message: "tripId is required",
       });
@@ -509,8 +482,6 @@ const splitTickets = async (req, res) => {
     const trip = await Trip.findById(tripId);
 
     if (!trip) {
-      deleteFile(uploadedFilePath);
-
       return res.status(404).json({
         message: "Trip not found",
       });
@@ -525,10 +496,10 @@ const splitTickets = async (req, res) => {
     }).lean();
 
     // -------------------------------------------------
-    // READ SOURCE PDF
+    // READ SOURCE PDF DIRECTLY FROM MEMORY
     // -------------------------------------------------
 
-    const pdfBytes = fs.readFileSync(uploadedFilePath);
+    const pdfBytes = req.file.buffer;
 
     const sourcePdf = await PDFDocument.load(pdfBytes);
 
@@ -542,34 +513,43 @@ const splitTickets = async (req, res) => {
       data: new Uint8Array(pdfBytes),
     });
 
-    const pdf = await loadingTask.promise;
+    pdf = await loadingTask.promise;
 
     const totalPages = pdf.numPages;
-
-    // -------------------------------------------------
-    // OUTPUT FOLDER
-    // -------------------------------------------------
-
-    const cleanTripName = String(trip.name || "trip")
-      .trim()
-      .replace(/[<>:"/\\|?*]/g, "")
-      .replace(/\s+/g, "_");
-
-    const tripFolder = `${cleanTripName}_${trip._id}`;
-
-    const ticketsFolder = path.join(uploadRoot, tripFolder, "tickets");
-
-    fs.mkdirSync(ticketsFolder, {
-      recursive: true,
-    });
 
     // -------------------------------------------------
     // ORIGINAL PDF NAME
     // -------------------------------------------------
 
     const originalBaseName = cleanFileName(
-      path.basename(req.file.originalname, path.extname(req.file.originalname)),
+      path.basename(
+        req.file.originalname,
+        path.extname(req.file.originalname),
+      ),
     );
+
+    // -------------------------------------------------
+    // CLOUDINARY FOLDER
+    // -------------------------------------------------
+
+    const ticketsFolder = getTripCloudinaryFolder(
+      trip,
+      "tickets",
+    );
+
+    const fullPdfPublicId =
+      `full_${originalBaseName}_${getUniqueCode()}`;
+
+    const fullPdfCloudinaryResult = await uploadPdfBuffer(
+      pdfBytes,
+      {
+        folder: ticketsFolder,
+        publicId: fullPdfPublicId,
+      },
+    );
+
+    const fullPdfUrl =
+      fullPdfCloudinaryResult.secure_url;
 
     // -------------------------------------------------
     // RESULTS
@@ -586,13 +566,18 @@ const splitTickets = async (req, res) => {
     // PROCESS EACH PAGE
     // -------------------------------------------------
 
-    for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+    for (
+      let pageNumber = 1;
+      pageNumber <= totalPages;
+      pageNumber++
+    ) {
       try {
         const page = await pdf.getPage(pageNumber);
 
         const text = await extractPageText(page);
 
-        const passengerName = extractPassengerName(text);
+        const passengerName =
+          extractPassengerName(text);
 
         // ---------------------------------------------
         // NAME NOT FOUND
@@ -602,7 +587,8 @@ const splitTickets = async (req, res) => {
           unmatched.push({
             page: pageNumber,
             extractedName: null,
-            reason: "Passenger name could not be extracted",
+            reason:
+              "Passenger name could not be extracted",
           });
 
           continue;
@@ -626,12 +612,18 @@ const splitTickets = async (req, res) => {
           ambiguous.push({
             page: pageNumber,
             extractedName: passengerName,
-            confidence: Number(result.score.toFixed(4)),
-            candidates: result.candidates.map((candidate) => ({
-              customerId: candidate.customer._id,
-              name: candidate.customerName,
-              confidence: Number(candidate.score.toFixed(4)),
-            })),
+            confidence: Number(
+              result.score.toFixed(4),
+            ),
+            candidates: result.candidates.map(
+              (candidate) => ({
+                customerId: candidate.customer._id,
+                name: candidate.customerName,
+                confidence: Number(
+                  candidate.score.toFixed(4),
+                ),
+              }),
+            ),
           });
 
           continue;
@@ -641,16 +633,25 @@ const splitTickets = async (req, res) => {
         // UNMATCHED
         // ---------------------------------------------
 
-        if (result.status !== "matched" || !result.customer) {
+        if (
+          result.status !== "matched" ||
+          !result.customer
+        ) {
           unmatched.push({
             page: pageNumber,
             extractedName: passengerName,
-            confidence: Number(result.score.toFixed(4)),
-            candidates: result.candidates.map((candidate) => ({
-              customerId: candidate.customer._id,
-              name: candidate.customerName,
-              confidence: Number(candidate.score.toFixed(4)),
-            })),
+            confidence: Number(
+              result.score.toFixed(4),
+            ),
+            candidates: result.candidates.map(
+              (candidate) => ({
+                customerId: candidate.customer._id,
+                name: candidate.customerName,
+                confidence: Number(
+                  candidate.score.toFixed(4),
+                ),
+              }),
+            ),
           });
 
           continue;
@@ -662,25 +663,34 @@ const splitTickets = async (req, res) => {
         // SPLIT PAGE
         // ---------------------------------------------
 
-        const pagePdf = await createSinglePagePdf(sourcePdf, pageNumber - 1);
+        const pagePdf = await createSinglePagePdf(
+          sourcePdf,
+          pageNumber - 1,
+        );
 
         const uniqueCode = getUniqueCode();
 
-        const outputFileName = `${originalBaseName}_${uniqueCode}.pdf`;
-
-        const outputPath = path.join(ticketsFolder, outputFileName);
-
-        fs.writeFileSync(outputPath, pagePdf);
+        const outputFileName =
+          `${originalBaseName}_${uniqueCode}`;
 
         // ---------------------------------------------
-        // DATABASE PATH
+        // UPLOAD MATCHED PAGE TO CLOUDINARY
         // ---------------------------------------------
 
-        const relativePath = path
-          .relative(path.join(__dirname, ".."), outputPath)
-          .replace(/\\/g, "/");
+        const pageCloudinaryResult =
+          await uploadPdfBuffer(
+            Buffer.from(pagePdf),
+            {
+              folder: ticketsFolder,
+              publicId: outputFileName,
+            },
+          );
 
-        const imagePath = `/${relativePath}`;
+        // Store the Cloudinary URL in the existing
+        // Ticket.image field. No model changes needed.
+
+        const imagePath =
+          pageCloudinaryResult.secure_url;
 
         // ---------------------------------------------
         // FIND EXISTING TICKET
@@ -693,14 +703,11 @@ const splitTickets = async (req, res) => {
 
         if (ticket) {
           ticket.image = imagePath;
-
           ticket.status = "approved";
 
           await ticket.save();
         } else {
-          // -------------------------------------------
           // CREATE TICKET IF NONE EXISTS
-          // -------------------------------------------
 
           ticket = await Ticket.create({
             customerId: customer._id,
@@ -714,7 +721,9 @@ const splitTickets = async (req, res) => {
         // MARK CUSTOMER AS USED
         // ---------------------------------------------
 
-        alreadyMatchedCustomerIds.add(String(customer._id));
+        alreadyMatchedCustomerIds.add(
+          String(customer._id),
+        );
 
         // ---------------------------------------------
         // RESULT
@@ -722,21 +731,20 @@ const splitTickets = async (req, res) => {
 
         matched.push({
           page: pageNumber,
-
           extractedName: passengerName,
-
           customerId: customer._id,
-
           customerName: result.customerName,
-
-          confidence: Number(result.score.toFixed(4)),
-
+          confidence: Number(
+            result.score.toFixed(4),
+          ),
           ticketId: ticket._id,
-
           file: imagePath,
         });
       } catch (pageError) {
-        console.error(`TICKET PAGE ${pageNumber} ERROR:`, pageError);
+        console.error(
+          `TICKET PAGE ${pageNumber} ERROR:`,
+          pageError,
+        );
 
         errors.push({
           page: pageNumber,
@@ -745,22 +753,14 @@ const splitTickets = async (req, res) => {
       }
     }
 
-    // -------------------------------------------------
-    // REMOVE TEMP FULL PDF
-    // -------------------------------------------------
-
-    deleteFile(uploadedFilePath);
-
-    // -------------------------------------------------
-    // RESPONSE
-    // -------------------------------------------------
-
     return res.status(200).json({
       message: "Tickets PDF processed successfully",
 
       tripId,
 
       tripName: trip.name,
+
+      fullPdf: fullPdfUrl,
 
       totalPages,
 
@@ -783,12 +783,22 @@ const splitTickets = async (req, res) => {
   } catch (error) {
     console.error("SPLIT TICKETS ERROR:", error);
 
-    deleteFile(uploadedFilePath);
-
     return res.status(500).json({
       message: "Failed to split tickets",
       error: error.message,
     });
+  } finally {
+    // Release PDF.js resources when processing finishes.
+    if (pdf) {
+      try {
+        await pdf.destroy();
+      } catch (cleanupError) {
+        console.error(
+          "PDF CLEANUP ERROR:",
+          cleanupError,
+        );
+      }
+    }
   }
 };
 
