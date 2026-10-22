@@ -111,11 +111,8 @@ exports.getProgramsByTrip = async (req, res) => {
 
     const programs = tripPrograms.map((tripProgram) => ({
       ...tripProgram.program.toObject(),
-
       number: tripProgram.number,
-
       tripProgramId: tripProgram._id,
-
       tripId: tripProgram.trip,
     }));
 
@@ -177,17 +174,11 @@ exports.createProgram = async (req, res) => {
 
     await logAudit({
       action: "CREATE",
-
       entity: "Program",
-
       entityId: program._id,
-
       userId: req.user.id,
-
       description,
-
       oldData: null,
-
       newData: {
         program: program.toObject(),
         tripProgram: tripProgram ? tripProgram.toObject() : null,
@@ -250,11 +241,6 @@ exports.updateProgram = async (req, res) => {
       program.type = type;
     }
 
-    // IMPORTANT:
-    // Do not update program.image here.
-    // Keep the existing Cloudinary image unchanged.
-    // A new image is handled by uploadProgramFile.
-
     await program.save();
 
     // ===============================================
@@ -269,17 +255,11 @@ exports.updateProgram = async (req, res) => {
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Program",
-
       entityId: program._id,
-
       userId: req.user.id,
-
       description: `تم تحديث البرنامج ${program.name || "غير محدد"}.`,
-
       oldData,
-
       newData,
     });
 
@@ -354,19 +334,13 @@ exports.updateProgramNumber = async (req, res) => {
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Program",
-
       entityId: program?._id || req.params.id,
-
       userId: req.user.id,
-
       description: `تم تحديث رقم البرنامج ${
         program?.name || req.params.id
       } إلى ${number} في الرحلة ${trip?.name || tripId}.`,
-
       oldData,
-
       newData,
     });
 
@@ -386,19 +360,6 @@ exports.updateProgramNumber = async (req, res) => {
 
 // =====================================================
 // DELETE PROGRAM
-// =====================================================
-//
-// RULE:
-//
-// Customers using this program are NOT deleted.
-//
-// Their programId is simply changed to null.
-//
-// DELETE:
-//   1. Set Customer.programId to null
-//   2. Delete all TripProgram relationships
-//   3. Delete the Program
-//
 // =====================================================
 
 exports.deleteProgram = async (req, res) => {
@@ -474,23 +435,15 @@ exports.deleteProgram = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Program",
-
       entityId: program._id,
-
       userId: req.user.id,
-
       description: `تم حذف البرنامج ${program.name || "غير محدد"}.`,
-
       oldData: {
         program: oldData,
-
         tripPrograms: tripPrograms.map((item) => item.toObject()),
-
         customersAffected: customers.map((customer) => customer.toObject()),
       },
-
       newData: null,
     });
 
@@ -567,22 +520,15 @@ exports.attachProgramToTrip = async (req, res) => {
 
     await logAudit({
       action: "CREATE",
-
       entity: "Program",
-
       entityId: program._id,
-
       userId: req.user.id,
-
       description: `تم إضافة البرنامج ${program.name || "غير محدد"} إلى الرحلة ${
         trip?.name || tripId
       }.`,
-
       oldData: null,
-
       newData: {
         tripProgram: tripProgram.toObject(),
-
         program: {
           _id: program._id,
           name: program.name,
@@ -596,11 +542,8 @@ exports.attachProgramToTrip = async (req, res) => {
 
     res.status(201).json({
       ...program.toObject(),
-
       number: tripProgram.number,
-
       tripProgramId: tripProgram._id,
-
       tripId: tripProgram.trip,
     });
   } catch (error) {
@@ -661,19 +604,13 @@ exports.detachProgramFromTrip = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Program",
-
       entityId: program?._id || req.params.id,
-
       userId: req.user.id,
-
       description: `تم حذف البرنامج ${
         program?.name || req.params.id
       } من الرحلة ${trip?.name || tripId}.`,
-
       oldData,
-
       newData: null,
     });
 

@@ -41,6 +41,29 @@ const getAccountTypeName = (type) => {
 };
 
 // =====================================================
+// PARSE DATE-ONLY PAYMENT DATE
+// =====================================================
+const parsePaymentDate = (value) => {
+  if (typeof value !== "string") return null;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return null;
+  }
+
+  // Return the date-only string, not a Date object
+  return value;
+};
+
+// =====================================================
 // GENERATE RECEIPT NUMBER
 // =====================================================
 
@@ -134,7 +157,11 @@ exports.getAccountPayments = async (req, res) => {
     const remaining = agreedPrice - totalPaid;
 
     const status =
-      remaining < 0 ? "credit" : remaining === 0 ? "paid" : "remaining";
+      remaining < 0
+        ? "credit"
+        : remaining === 0
+          ? "paid"
+          : "remaining";
 
     res.json({
       account,
@@ -245,18 +272,12 @@ exports.createPayment = async (req, res) => {
     }
 
     // =================================================
-    // PAYMENT DATE
+    // PAYMENT DATE — DATE ONLY
     // =================================================
 
-    if (!paymentDate) {
-      return res.status(400).json({
-        message: "La date du paiement est obligatoire.",
-      });
-    }
+    const finalPaymentDate = parsePaymentDate(paymentDate);
 
-    const finalPaymentDate = new Date(paymentDate);
-
-    if (Number.isNaN(finalPaymentDate.getTime())) {
+    if (!finalPaymentDate) {
       return res.status(400).json({
         message: "Date du paiement invalide.",
       });
@@ -331,19 +352,27 @@ exports.createPayment = async (req, res) => {
 
       method,
 
+      // Selected calendar date, normalized to midnight UTC
       paymentDate: finalPaymentDate,
 
       issueDate: finalIssueDate,
 
       bank:
-        method === "cheque" || method === "virement" || method === "versement"
+        method === "cheque" ||
+          method === "virement" ||
+          method === "versement"
           ? bank.trim()
           : null,
 
       reference:
-        method === "virement" || method === "versement" ? reference.trim() : "",
+        method === "virement" || method === "versement"
+          ? reference.trim()
+          : "",
 
-      chequeNumber: method === "cheque" ? chequeNumber.trim() : null,
+      chequeNumber:
+        method === "cheque"
+          ? chequeNumber.trim()
+          : null,
 
       note: note ? note.trim() : "",
 
@@ -378,10 +407,7 @@ exports.createPayment = async (req, res) => {
     // GENERATE RECEIPT PDF
     // =================================================
 
-    await generateReceiptPdf(
-      receipt._id,
-      req.user.id
-    );
+    await generateReceiptPdf(receipt._id, req.user.id);
 
     // =================================================
     // POPULATED PAYMENT
@@ -539,18 +565,12 @@ exports.updatePayment = async (req, res) => {
     }
 
     // =================================================
-    // PAYMENT DATE
+    // PAYMENT DATE — DATE ONLY
     // =================================================
 
-    if (!paymentDate) {
-      return res.status(400).json({
-        message: "La date du paiement est obligatoire.",
-      });
-    }
+    const finalPaymentDate = parsePaymentDate(paymentDate);
 
-    const finalPaymentDate = new Date(paymentDate);
-
-    if (Number.isNaN(finalPaymentDate.getTime())) {
+    if (!finalPaymentDate) {
       return res.status(400).json({
         message: "Date du paiement invalide.",
       });
@@ -626,19 +646,27 @@ exports.updatePayment = async (req, res) => {
 
     payment.method = method;
 
+    // Store the selected calendar date at midnight UTC
     payment.paymentDate = finalPaymentDate;
 
     payment.issueDate = finalIssueDate;
 
     payment.bank =
-      method === "cheque" || method === "virement" || method === "versement"
+      method === "cheque" ||
+        method === "virement" ||
+        method === "versement"
         ? bank.trim()
         : null;
 
     payment.reference =
-      method === "virement" || method === "versement" ? reference.trim() : "";
+      method === "virement" || method === "versement"
+        ? reference.trim()
+        : "";
 
-    payment.chequeNumber = method === "cheque" ? chequeNumber.trim() : null;
+    payment.chequeNumber =
+      method === "cheque"
+        ? chequeNumber.trim()
+        : null;
 
     payment.note = note ? note.trim() : "";
 
@@ -697,6 +725,9 @@ exports.updatePayment = async (req, res) => {
   }
 };
 
+// =====================================================
+// CHECK ACCOUNT PAYMENTS
+// =====================================================
 
 exports.checkAccountPayments = async (req, res) => {
   try {

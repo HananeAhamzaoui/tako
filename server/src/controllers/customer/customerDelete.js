@@ -218,9 +218,7 @@ exports.deleteCustomer = async (req, res) => {
     for (const passport of passportDocs) {
       await auditPassportDeleted({
         passport,
-
         userId: req.user.id,
-
         description:
           `تم حذف بيانات جواز سفر المعتمر ${customerName}.`,
       });
@@ -233,9 +231,7 @@ exports.deleteCustomer = async (req, res) => {
     for (const visa of visaDocs) {
       await auditVisaDeleted({
         visa,
-
         userId: req.user.id,
-
         description:
           `تم حذف طلب تأشيرة المعتمر ${customerName}.`,
       });
@@ -248,9 +244,7 @@ exports.deleteCustomer = async (req, res) => {
     for (const ticket of ticketDocs) {
       await auditTicketDeleted({
         ticket,
-
         userId: req.user.id,
-
         description:
           `تم حذف طلب تذكرة المعتمر ${customerName}.`,
       });
@@ -262,9 +256,7 @@ exports.deleteCustomer = async (req, res) => {
 
     await auditCustomerDeleted({
       customer,
-
       userId: req.user.id,
-
       description: accountId
         ? accountResponsibleCustomerName
           ? `تم حذف المعتمر ${customerName} من الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName}.`
@@ -279,9 +271,7 @@ exports.deleteCustomer = async (req, res) => {
     if (deletedAccount) {
       await auditAccountDeleted({
         account: deletedAccount,
-
         userId: req.user.id,
-
         description:
           accountResponsibleCustomerName
             ? `تم حذف الحساب المسؤول عنه المعتمر ${accountResponsibleCustomerName} لأنه لم يعد يحتوي على أي عملاء ولم تكن عليه دفعات مالية.`
@@ -397,99 +387,57 @@ exports.deleteCustomersMany = async (
     // =====================================================
     // PREPARE OLD DATA
     // =====================================================
-    //
-    // IMPORTANT:
-    // We prepare this BEFORE deleting anything.
-    //
-    // The audit will contain the full Arabic names
-    // of every deleted customer.
-    //
-    // =====================================================
 
     const deletedCustomersOldData =
       customers.map((customer) => ({
         _id: customer._id,
-
         name: getCustomerName(
           customer,
         ),
-
         arFirstName:
           customer.arFirstName || "",
-
         arLastName:
           customer.arLastName || "",
-
         frFirstName:
           customer.frFirstName || "",
-
         frLastName:
           customer.frLastName || "",
-
         tripId:
           customer.tripId?._id ||
           customer.tripId ||
           null,
-
         accountId:
           customer.accountId || null,
-
         sourceId:
           customer.sourceId || null,
-
         programId:
           customer.programId || null,
-
         roomId:
           customer.roomId || null,
-
         visaRequired:
           customer.visaRequired,
-
         ticketRequired:
           customer.ticketRequired,
-
         needsHousing:
           customer.needsHousing,
-
         confirmed:
           customer.confirmed,
-
         note:
           Array.isArray(customer.note)
             ? [...customer.note]
             : customer.note || [],
-
         programPrice:
           customer.programPrice,
-
         agreedPrice:
           customer.agreedPrice,
-
         createdAt:
           customer.createdAt,
-
         updatedAt:
           customer.updatedAt,
       }));
 
     // =====================================================
     // PROCESS EACH CUSTOMER
-    // =====================================================
-    //
-    // IMPORTANT:
-    // NO AUDIT IS CREATED HERE.
-    //
-    // No:
-    // - passport audit
-    // - visa audit
-    // - ticket audit
-    // - account audit
-    // - responsible customer audit
-    // - individual customer audit
-    //
-    // Only ONE audit is created after all deletions.
-    //
     // =====================================================
 
     let deletedCustomersCount = 0;
@@ -502,33 +450,17 @@ exports.deleteCustomersMany = async (
       const accountId =
         customer.accountId;
 
-      // =====================================================
-      // DELETE PASSPORTS
-      // =====================================================
-
       await Passport.deleteMany({
         customerId: customer._id,
       });
-
-      // =====================================================
-      // DELETE VISAS
-      // =====================================================
 
       await Visa.deleteMany({
         customerId: customer._id,
       });
 
-      // =====================================================
-      // DELETE TICKETS
-      // =====================================================
-
       await Ticket.deleteMany({
         customerId: customer._id,
       });
-
-      // =====================================================
-      // DELETE CUSTOMER
-      // =====================================================
 
       await Customer.findByIdAndDelete(
         customer._id,
@@ -542,12 +474,6 @@ exports.deleteCustomersMany = async (
 
       // =====================================================
       // ACCOUNT CLEANUP
-      // =====================================================
-      //
-      // We still clean accounts.
-      //
-      // But we DO NOT create any account audit.
-      //
       // =====================================================
 
       if (accountId) {
@@ -627,25 +553,18 @@ exports.deleteCustomersMany = async (
     await auditCustomerDeleted({
       customer:
         customers[0],
-
       userId:
         req.user.id,
-
       description:
         `تم حذف ${deletedCustomersCount} معتمرين من رحلة ${tripName}.`,
-
       oldData: {
         action: "bulk_delete",
-
         trip: {
           _id: tripId,
-
           name: tripName,
         },
-
         count:
           deletedCustomersCount,
-
         customers:
           deletedCustomersOldData,
       },
@@ -658,15 +577,12 @@ exports.deleteCustomersMany = async (
     return res.json({
       message:
         `تم حذف ${deletedCustomersCount} معتمرين من رحلة ${tripName}.`,
-
       deletedCustomersCount,
-
       deletedAccountsCount,
-
       deletedCustomerIds,
-
       deletedAccountIds,
     });
+
   } catch (error) {
     console.error(
       "DELETE MANY CUSTOMERS ERROR:",

@@ -91,17 +91,11 @@ exports.createSource = async (req, res) => {
 
     await logAudit({
       action: "CREATE",
-
       entity: "Source",
-
       entityId: source._id,
-
       userId: req.user.id,
-
-      description: `تم إنشاء المصدر ${source.name}.`,
-
+      description: `تم إنشاء العميل ${source.name}.`,
       oldData: null,
-
       newData: source.toObject(),
     });
 
@@ -202,7 +196,7 @@ exports.updateSource = async (req, res) => {
         $set: updateData,
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -219,19 +213,13 @@ exports.updateSource = async (req, res) => {
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Source",
-
       entityId: source._id,
-
       userId: req.user.id,
-
-      description: `تم تحديث المصدر ${
+      description: `تم تحديث العميل ${
         source.name || oldSource.name || "غير محدد"
       }. `,
-
       oldData,
-
       newData: source.toObject(),
     });
 
@@ -335,25 +323,17 @@ exports.deleteSource = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Source",
-
       entityId: source._id,
-
       userId: req.user.id,
-
-      description: `تم حذف المصدر ${
+      description: `تم حذف العميل ${
         source.name || "غير محدد"
       } وإزالة ارتباطه من ${updatedCustomers} عميل.`,
-
       oldData: {
         source: oldData,
-
         affectedCustomers: customerIds,
-
         affectedCustomersCount: customerIds.length,
       },
-
       newData: null,
     });
 

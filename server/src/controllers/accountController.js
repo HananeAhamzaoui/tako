@@ -128,7 +128,7 @@ async function recalculateAccountPrices(accountId) {
       agreedPrice,
     },
     {
-      new: true,
+      returnDocument: "after",
     },
   );
 
@@ -149,24 +149,6 @@ async function buildAccountsResult(
   const result = [];
 
   for (const account of accounts) {
-    // =================================================
-    // CUSTOMERS
-    // =================================================
-    //
-    // IMPORTANT:
-    //
-    // sourceId belongs to Customer.
-    //
-    // We populate:
-    //
-    // customer.sourceId
-    //
-    // NOT:
-    //
-    // account.sourceId
-    //
-    // =================================================
-
     const customers = await Customer.find({
       accountId: account._id,
     })
@@ -251,27 +233,16 @@ async function buildAccountsResult(
 
     result.push({
       ...account.toObject(),
-
       note: cleanNotes(account.note),
-
       customers,
-
       totalCustomers,
-
       customersWithRoom,
-
       accommodationStatus,
-
       totalPaid,
-
       totalProgramPrice,
-
       totalAgreedPrice,
-
       remaining,
-
       paymentStatus,
-
       isFullyPaid: remaining === 0,
     });
   }
@@ -519,14 +490,6 @@ exports.createAccount = async (
     // =================================================
     // CREATE ACCOUNT
     // =================================================
-    //
-    // IMPORTANT:
-    //
-    // NO sourceId here.
-    //
-    // Source belongs to Customer.
-    //
-    // =================================================
 
     const account =
       await Account.create({
@@ -568,17 +531,11 @@ exports.createAccount = async (
 
     await logAudit({
       action: "CREATE",
-
       entity: "Account",
-
       entityId: account._id,
-
       userId: req.user.id,
-
       description: `تم إنشاء ${accountAuditName}.`,
-
       oldData: null,
-
       newData: account.toObject(),
     });
 
@@ -821,13 +778,6 @@ exports.moveAccountTrip = async (
       // =================================================
       // SOURCE
       // =================================================
-      //
-      // DO NOT CHANGE customer.sourceId.
-      //
-      // The source belongs to the customer and
-      // follows the customer when the account moves.
-      //
-      // =================================================
 
       await customer.save();
 
@@ -908,17 +858,11 @@ exports.moveAccountTrip = async (
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Account",
-
       entityId: account._id,
-
       userId: req.user.id,
-
       description: `تم نقل ${accountAuditName} إلى رحلة ${tripName}.`,
-
       oldData,
-
       newData,
     });
 
@@ -1066,19 +1010,6 @@ exports.updateAccount = async (
     }
 
     // =================================================
-    // IMPORTANT:
-    // NO SOURCE HERE
-    // =================================================
-    //
-    // sourceId is NOT an Account field.
-    //
-    // To change a customer's source, update:
-    //
-    // Customer.sourceId
-    //
-    // =================================================
-
-    // =================================================
     // RESPONSIBLE CUSTOMER
     // =================================================
 
@@ -1179,17 +1110,11 @@ exports.updateAccount = async (
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Account",
-
       entityId: account._id,
-
       userId: req.user.id,
-
       description: `تم تحديث ${accountAuditName}.`,
-
       oldData,
-
       newData: account.toObject(),
     });
 
@@ -1321,17 +1246,11 @@ exports.deleteAccount = async (
 
     await logAudit({
       action: "DELETE",
-
       entity: "Account",
-
       entityId: account._id,
-
       userId: req.user.id,
-
       description: `تم حذف ${accountAuditName}.`,
-
       oldData,
-
       newData: null,
     });
 
@@ -1359,5 +1278,4 @@ exports.deleteAccount = async (
 // EXPORT HELPERS
 // =====================================================
 
-exports.recalculateAccountPrices =
-  recalculateAccountPrices;
+exports.recalculateAccountPrices = recalculateAccountPrices;

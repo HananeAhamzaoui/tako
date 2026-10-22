@@ -11,6 +11,8 @@ const passportSchema = new mongoose.Schema(
     number: {
       type: String,
       default: "",
+      trim: true,
+      uppercase: true,
     },
 
     expiryDate: {

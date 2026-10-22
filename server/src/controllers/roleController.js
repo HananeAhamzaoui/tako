@@ -45,24 +45,17 @@ exports.createRole = async (req, res) => {
 
     await logAudit({
       action: "CREATE",
-
       entity: "Role",
-
       entityId: role._id,
-
       userId: req.user.id,
-
       description: `تم إنشاء الصلاحية ${role.name || "غير محددة"}.`,
-
       oldData: null,
-
       newData: {
         name: role.name,
         description: role.description,
         permissions: role.permissions,
       },
     });
-
     res.status(201).json(role);
   } catch (error) {
     console.error("CREATE ROLE ERROR:", error);
@@ -96,7 +89,7 @@ exports.updateRole = async (req, res) => {
     // =================================================
 
     const role = await Role.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 
@@ -106,21 +99,15 @@ exports.updateRole = async (req, res) => {
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Role",
-
       entityId: role._id,
-
       userId: req.user.id,
-
       description: `تم تحديث الصلاحية ${role.name || "غير محددة"}.`,
-
       oldData: {
         name: oldRole.name,
         description: oldRole.description,
         permissions: oldRole.permissions,
       },
-
       newData: {
         name: role.name,
         description: role.description,
@@ -178,17 +165,11 @@ exports.deleteRole = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Role",
-
       entityId: role._id,
-
       userId: req.user.id,
-
       description: `تم حذف الصلاحية ${role.name || "غير محددة"}.`,
-
       oldData,
-
       newData: null,
     });
 

@@ -654,19 +654,14 @@ exports.updateCustomer = async (
       createdAccount =
         new Account({
           type: accountType,
-
           tripId:
             customer.tripId,
-
           responsibleCustomerId:
             customer._id,
-
           phone:
             accountPhone,
-
           note:
             accountNotes,
-
           programPrice:
             Number.isFinite(
               Number(
@@ -677,7 +672,6 @@ exports.updateCustomer = async (
                 customer.programPrice,
               )
               : 0,
-
           agreedPrice:
             Number.isFinite(
               Number(
@@ -702,9 +696,6 @@ exports.updateCustomer = async (
 
     // -----------------------------------------------------
     // CUSTOMER HAS NO ACCOUNT
-    //
-    // This is mainly for old/reserved customers that
-    // somehow do not have an account yet.
     // -----------------------------------------------------
 
     if (
@@ -721,17 +712,12 @@ exports.updateCustomer = async (
       createdAccount =
         new Account({
           type: "family",
-
           tripId:
             customer.tripId,
-
           responsibleCustomerId:
             customer._id,
-
           phone: "",
-
           note: [],
-
           programPrice:
             Number.isFinite(
               Number(
@@ -742,7 +728,6 @@ exports.updateCustomer = async (
                 customer.programPrice,
               )
               : 0,
-
           agreedPrice:
             Number.isFinite(
               Number(
@@ -915,19 +900,14 @@ exports.updateCustomer = async (
             await Visa.create({
               customerId:
                 customer._id,
-
               passportId:
                 customer.passportId ||
                 null,
-
               tripId:
                 customer.tripId,
-
               image: "",
-
               status:
                 "pending",
-
               note: [],
             });
 
@@ -1016,12 +996,9 @@ exports.updateCustomer = async (
             await Ticket.create({
               customerId:
                 customer._id,
-
               tripId:
                 customer.tripId,
-
               image: "",
-
               status:
                 "pending",
             });
@@ -1198,11 +1175,6 @@ exports.updateCustomer = async (
 
     // =====================================================
     // UPDATE NEW ACCOUNT PRICES
-    //
-    // Important:
-    // program/agreed prices may have been changed above.
-    // Make sure a newly-created account gets the final
-    // values.
     // =====================================================
 
     if (createdAccount) {
@@ -1216,7 +1188,6 @@ exports.updateCustomer = async (
             customer.programPrice,
           )
           : 0;
-
       createdAccount.agreedPrice =
         Number.isFinite(
           Number(

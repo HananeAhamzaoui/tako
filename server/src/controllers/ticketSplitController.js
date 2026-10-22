@@ -686,9 +686,6 @@ const splitTickets = async (req, res) => {
             },
           );
 
-        // Store the Cloudinary URL in the existing
-        // Ticket.image field. No model changes needed.
-
         const imagePath =
           pageCloudinaryResult.secure_url;
 
@@ -755,29 +752,17 @@ const splitTickets = async (req, res) => {
 
     return res.status(200).json({
       message: "Tickets PDF processed successfully",
-
       tripId,
-
       tripName: trip.name,
-
       fullPdf: fullPdfUrl,
-
       totalPages,
-
       matchedCount: matched.length,
-
       unmatchedCount: unmatched.length,
-
       ambiguousCount: ambiguous.length,
-
       errorCount: errors.length,
-
       matched,
-
       unmatched,
-
       ambiguous,
-
       errors,
     });
   } catch (error) {
@@ -788,7 +773,6 @@ const splitTickets = async (req, res) => {
       error: error.message,
     });
   } finally {
-    // Release PDF.js resources when processing finishes.
     if (pdf) {
       try {
         await pdf.destroy();

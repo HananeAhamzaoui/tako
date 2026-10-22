@@ -131,18 +131,12 @@ exports.moveCustomerTrip = async (req, res) => {
       return res.status(200).json({
         message:
           "Customer room updated successfully",
-
         customer: populatedCustomer,
-
         movedEntireAccount: false,
-
         roomChangedOnly: true,
-
         accountId:
           customer.accountId || null,
-
         tripId: newTrip._id,
-
         roomId: destinationRoom._id,
       });
     }
@@ -461,25 +455,17 @@ exports.moveCustomerTrip = async (req, res) => {
     return res.status(200).json({
       message:
         "Customer account moved successfully",
-
       customer:
         populatedCustomer,
-
       movedEntireAccount: true,
-
       roomChangedOnly: false,
-
       accountId:
         account._id,
-
       oldTripId,
-
       newTripId:
         newTrip._id,
-
       roomId:
         destinationRoom._id,
-
       movedCustomersCount:
         movedCustomers.length,
     });

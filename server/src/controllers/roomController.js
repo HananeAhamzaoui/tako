@@ -158,10 +158,6 @@ exports.getRoom = async (req, res) => {
 // =====================================================
 // GET ROOMS BY HOTEL
 // =====================================================
-//
-// GET /rooms/hotel/:hotelId?tripId=XXXXXXXX
-//
-// =====================================================
 
 exports.getRoomsByHotel = async (req, res) => {
   try {
@@ -252,10 +248,6 @@ exports.getRoomsByHotel = async (req, res) => {
 // =====================================================
 // GET ROOMS BY TRIP
 // =====================================================
-//
-// GET /rooms/trip/:tripId
-//
-// =====================================================
 
 exports.getRoomsByTrip = async (req, res) => {
   try {
@@ -309,10 +301,6 @@ exports.getRoomsByTrip = async (req, res) => {
 
 // =====================================================
 // GET ROOMS BY TRIP + HOTEL
-// =====================================================
-//
-// GET /rooms/trip/:tripId/hotel/:hotelId
-//
 // =====================================================
 
 exports.getRoomsByTripAndHotel = async (req, res) => {
@@ -402,18 +390,6 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
 
 // =====================================================
 // CREATE ROOM
-// =====================================================
-//
-// Body:
-//
-// {
-//   tripId,
-//   hotelId,
-//   type,
-//   capacity,
-//   note: []
-// }
-//
 // =====================================================
 
 exports.createRoom = async (req, res) => {
@@ -563,19 +539,13 @@ exports.createRoom = async (req, res) => {
 
     await logAudit({
       action: "CREATE",
-
       entity: "Room",
-
       entityId: room._id,
-
       userId: req.user.id,
-
       description: `تم إنشاء الغرفة رقم ${room.number} في فندق ${
         hotel.name || "غير محدد"
       } للرحلة ${trip.name || "غير محددة"}.`,
-
       oldData: null,
-
       newData: {
         tripId: room.tripId,
         hotelId: room.hotelId,
@@ -637,20 +607,6 @@ exports.createRoom = async (req, res) => {
 
 // =====================================================
 // UPDATE ROOM
-// =====================================================
-//
-// IMPORTANT:
-//
-// tripId  -> NOT EDITABLE
-// hotelId -> NOT EDITABLE
-// number  -> NOT EDITABLE
-//
-// Editable:
-//
-// type
-// capacity
-// note
-//
 // =====================================================
 
 exports.updateRoom = async (req, res) => {
@@ -774,7 +730,7 @@ exports.updateRoom = async (req, res) => {
         $set: updateData,
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     )
@@ -793,22 +749,14 @@ exports.updateRoom = async (req, res) => {
 
     await logAudit({
       action: "UPDATE",
-
       entity: "Room",
-
       entityId: updatedRoom._id,
-
       userId: req.user.id,
-
       description: `تم تحديث الغرفة رقم ${updatedRoom.number}.`,
-
       oldData,
-
       newData: {
         tripId: updatedRoom.tripId?._id || updatedRoom.tripId,
-
         hotelId: updatedRoom.hotelId?._id || updatedRoom.hotelId,
-
         number: updatedRoom.number,
         type: updatedRoom.type,
         capacity: updatedRoom.capacity,
@@ -933,17 +881,11 @@ exports.deleteRoom = async (req, res) => {
 
     await logAudit({
       action: "DELETE",
-
       entity: "Room",
-
       entityId: room._id,
-
       userId: req.user.id,
-
       description: `تم حذف الغرفة رقم ${room.number}.`,
-
       oldData,
-
       newData: null,
     });
 

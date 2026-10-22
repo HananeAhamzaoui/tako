@@ -96,16 +96,6 @@ exports.getCustomersByTrip = async (req, res) => {
     // =================================================
     // GET CUSTOMERS
     // =================================================
-    //
-    // IMPORTANT:
-    // getTripCustomers() should populate:
-    //
-    // customer.sourceId
-    //
-    // because source belongs to Customer.
-    //
-    // It should NOT depend on account.sourceId.
-    // =================================================
 
     const customers = await getTripCustomers(tripId);
 
@@ -159,15 +149,12 @@ exports.getCustomersByTrip = async (req, res) => {
               note: room.note || "",
               hotelId: room.hotelId,
               tripId: room.tripId,
-
-              // Every customer here keeps its own sourceId.
               customers: roomCustomers,
             };
           });
 
         // =================================================
         // SORT ROOMS
-        // Most occupied first
         // =================================================
 
         hotelRooms.sort((a, b) => {

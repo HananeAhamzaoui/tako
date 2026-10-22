@@ -157,7 +157,6 @@ exports.downloadReceiptPdf = async (req, res) => {
       return res.redirect(receipt.pdfPath);
     }
 
-    // Old local paths are not handled by this Cloudinary route.
     return res.status(404).json({
       message:
         "Receipt PDF is not available on Cloudinary. Please regenerate the receipt.",
@@ -173,8 +172,6 @@ exports.downloadReceiptPdf = async (req, res) => {
 
 // =====================================================
 // DELETE RECEIPT
-// Deletes the MongoDB receipt record.
-// The Cloudinary PDF is retained.
 // =====================================================
 
 exports.deleteReceipt = async (req, res) => {
@@ -228,9 +225,6 @@ exports.deleteReceipt = async (req, res) => {
     // DELETE RECEIPT RECORD
     // =================================================
 
-    // Keep the Cloudinary PDF for now.
-    // Deleting a Cloudinary resource requires its public_id
-    // and the correct resource_type ("raw" for this PDF).
     await Receipt.findByIdAndDelete(receipt._id);
 
     // =================================================
@@ -280,34 +274,34 @@ function getPaymentMethod(method) {
   return methods[method] || method || "-";
 }
 
-// =====================================================
-// FORMAT MONEY
-// =====================================================
+// // =====================================================
+// // FORMAT MONEY
+// // =====================================================
 
-function formatMoney(amount) {
-  const number = Number(amount) || 0;
+// function formatMoney(amount) {
+//   const number = Number(amount) || 0;
 
-  return (
-    number
-      .toFixed(2)
-      .replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DH"
-  );
-}
+//   return (
+//     number
+//       .toFixed(2)
+//       .replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DH"
+//   );
+// }
 
-// =====================================================
-// FORMAT DATE
-// =====================================================
+// // =====================================================
+// // FORMAT DATE
+// // =====================================================
 
-function formatDate(date) {
-  if (!date) {
-    return "-";
-  }
+// function formatDate(date) {
+//   if (!date) {
+//     return "-";
+//   }
 
-  const parsed = new Date(date);
+//   const parsed = new Date(date);
 
-  if (Number.isNaN(parsed.getTime())) {
-    return "-";
-  }
+//   if (Number.isNaN(parsed.getTime())) {
+//     return "-";
+//   }
 
-  return parsed.toLocaleDateString("fr-FR");
-}
+//   return parsed.toLocaleDateString("fr-FR");
+// }

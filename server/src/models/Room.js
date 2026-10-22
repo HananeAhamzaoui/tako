@@ -45,10 +45,6 @@ const roomSchema = new mongoose.Schema(
   },
 );
 
-// =====================================================
-// UNIQUE ROOM NUMBER PER TRIP + HOTEL
-// =====================================================
-
 roomSchema.index(
   {
     tripId: 1,
@@ -59,10 +55,6 @@ roomSchema.index(
     unique: true,
   },
 );
-
-// =====================================================
-// FAST LOOKUPS
-// =====================================================
 
 roomSchema.index({
   tripId: 1,

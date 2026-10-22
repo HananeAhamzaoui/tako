@@ -96,11 +96,8 @@ exports.getReservation = async (req, res) => {
 
     res.json({
       ...reservation,
-
       customers,
-
       occupancy,
-
       remaining: Math.max(reservation.capacity - occupancy, 0),
     });
   } catch (error) {
@@ -213,25 +210,16 @@ exports.getReservationsByTrip = async (req, res) => {
 
       return {
         _id: reservation._id,
-
         tripId: reservation.tripId,
-
         hotel: reservation.hotelId,
-
         room: {
           number: reservation.number,
-
           type: reservation.type,
-
           capacity: reservation.capacity,
-
           note: reservation.note,
         },
-
         customers: reservationCustomers,
-
         occupancy,
-
         remaining: Math.max(
           reservation.capacity - occupancy,
           0,
@@ -399,17 +387,11 @@ exports.createReservation = async (req, res) => {
 
     await logAudit({
       userId: req.user.id,
-
       action: "CREATE",
-
       entity: "Reservation",
-
       entityId: reservation._id,
-
       description: `تم إنشاء الحجز رقم ${reservation.number} في فندق ${hotel.name}`,
-
       oldData: null,
-
       newData: reservation.toObject(),
     });
 
@@ -601,17 +583,11 @@ exports.updateReservation = async (req, res) => {
     // -------------------------------------------------
 
     reservation.tripId = tripId;
-
     reservation.hotelId = hotelId;
-
     reservation.number = parsedNumber;
-
     reservation.type = type;
-
     reservation.capacity = parsedCapacity;
-
     reservation.note = note?.trim() || "";
-
     await reservation.save();
 
     // -------------------------------------------------
@@ -620,17 +596,11 @@ exports.updateReservation = async (req, res) => {
 
     await logAudit({
       userId: req.user.id,
-
       action: "UPDATE",
-
       entity: "Reservation",
-
       entityId: reservation._id,
-
       description: `تم تعديل الحجز رقم ${reservation.number} في فندق ${hotel.name}`,
-
       oldData,
-
       newData: reservation.toObject(),
     });
 
@@ -720,17 +690,11 @@ exports.deleteReservation = async (req, res) => {
 
     await logAudit({
       userId: req.user.id,
-
       action: "DELETE",
-
       entity: "Reservation",
-
       entityId: reservation._id,
-
       description: `تم حذف الحجز رقم ${reservation.number}`,
-
       oldData: reservation,
-
       newData: null,
     });
 
@@ -866,20 +830,14 @@ exports.assignCustomerToReservation = async (req, res) => {
 
     await logAudit({
       userId: req.user.id,
-
       action: "UPDATE",
-
       entity: "Customer",
-
       entityId: customer._id,
-
       description: `تم إضافة المعتمر ${customerName} إلى الحجز رقم ${reservation.number
         } في فندق ${reservation.hotelId?.name || ""}`,
-
       oldData: {
         reservationId: null,
       },
-
       newData: {
         reservationId: reservation._id,
       },
@@ -992,20 +950,14 @@ exports.removeCustomerFromReservation = async (req, res) => {
 
     await logAudit({
       userId: req.user.id,
-
       action: "UPDATE",
-
       entity: "Customer",
-
       entityId: customer._id,
-
       description: `تم إزالة المعتمر ${customerName} من الحجز رقم ${reservation.number
         } في فندق ${reservation.hotelId?.name || ""}`,
-
       oldData: {
         reservationId: oldReservationId,
       },
-
       newData: {
         reservationId: null,
       },

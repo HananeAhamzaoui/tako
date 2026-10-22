@@ -438,21 +438,6 @@ exports.createHotelForTrip = async (req, res) => {
 // =====================================================
 // REMOVE HOTEL FROM ONE TRIP
 // =====================================================
-//
-// RULE:
-//
-// "Can I remove this hotel's rooms from THIS trip?"
-//
-// Customers in those rooms -> ❌ NO
-// No customers          -> ✅ YES
-//
-// IMPORTANT:
-// This does NOT delete the hotel from the system.
-// It only removes:
-//   1. Rooms belonging to this hotel in this trip
-//   2. The TripHotel relationship
-//
-// =====================================================
 
 exports.removeHotelFromTrip = async (req, res) => {
   try {
@@ -511,14 +496,6 @@ exports.removeHotelFromTrip = async (req, res) => {
     // =================================================
     // CHECK CUSTOMERS
     // =================================================
-    //
-    // We ONLY check customers assigned to rooms
-    // belonging to THIS hotel in THIS trip.
-    //
-    // Customers in other hotels or other trips
-    // do NOT block this operation.
-    //
-    // =================================================
 
     const customersCount =
       roomIds.length > 0
@@ -560,7 +537,6 @@ exports.removeHotelFromTrip = async (req, res) => {
     // AUDIT
     // =================================================
 
-    // REMOVE HOTEL FROM TRIP
     await logAudit({
       action: "DELETE",
       entity: "Trip",
@@ -698,24 +674,6 @@ exports.updateHotel = async (req, res) => {
 // =====================================================
 // DELETE HOTEL COMPLETELY
 // =====================================================
-//
-// RULE:
-//
-// "Can I remove this hotel and ALL its rooms
-//  from the whole system?"
-//
-// Customers in ANY of its rooms -> ❌ NO
-// No customers anywhere          -> ✅ YES
-//
-// If blocked:
-//   NOTHING is deleted.
-//
-// If allowed:
-//   1. Delete all TripHotel relationships
-//   2. Delete all Rooms of this hotel
-//   3. Delete the Hotel
-//
-// =====================================================
 
 exports.deleteHotel = async (req, res) => {
   try {
@@ -735,14 +693,6 @@ exports.deleteHotel = async (req, res) => {
 
     // =================================================
     // FIND ALL ROOMS BELONGING TO THIS HOTEL
-    // =================================================
-    //
-    // IMPORTANT:
-    // We intentionally do NOT filter by tripId.
-    //
-    // This checks every room of this hotel
-    // across the entire system.
-    //
     // =================================================
 
     const rooms = await Room.find({

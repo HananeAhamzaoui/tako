@@ -2,10 +2,6 @@ const mongoose = require("mongoose");
 
 const tripSchema = new mongoose.Schema(
   {
-    // =====================================================
-    // BASIC INFORMATION
-    // =====================================================
-
     name: {
       type: String,
       trim: true,
@@ -24,18 +20,10 @@ const tripSchema = new mongoose.Schema(
       default: 0,
     },
 
-    // =====================================================
-    // AIRLINE
-    // =====================================================
-
     airline: {
       type: String,
       trim: true,
     },
-
-    // =====================================================
-    // ROUTE
-    // =====================================================
 
     route: {
       outbound: [

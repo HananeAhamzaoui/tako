@@ -121,7 +121,7 @@ const recalculateAccountPrices = async (
       agreedPrice,
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );
@@ -179,52 +179,28 @@ const customerPopulate = [
   // SOURCE BELONGS TO CUSTOMER
   // ===================================================
 
-  {
-    path: "sourceId",
-  },
-
-  {
-    path: "programId",
-  },
-
-  {
-    path: "tripId",
-  },
-
+  { path: "sourceId", },
+  { path: "programId", },
+  { path: "tripId", },
   {
     path: "roomId",
-
     populate: {
       path: "hotelId",
     },
   },
-
   {
     path: "reservationId",
-
     select:
       "_id tripId hotelId number type capacity note",
-
     populate: {
       path: "hotelId",
-
       select:
         "_id name city type note",
     },
   },
-
-  {
-    path: "passportId",
-  },
-
-  {
-    path: "visaId",
-  },
-
-  {
-    path: "ticketId",
-  },
-
+  { path: "passportId", },
+  { path: "visaId", },
+  { path: "ticketId", },
   createdByPopulate,
 ];
 
@@ -253,35 +229,17 @@ const tripCustomerPopulate = [
   // SOURCE BELONGS TO CUSTOMER
   // ===================================================
 
-  {
-    path: "sourceId",
-  },
-
-  {
-    path: "programId",
-  },
-
-  {
-    path: "passportId",
-  },
-
-  {
-    path: "visaId",
-  },
-
-  {
-    path: "ticketId",
-  },
-
+  { path: "sourceId", },
+  { path: "programId", },
+  { path: "passportId", },
+  { path: "visaId", },
+  { path: "ticketId", },
   {
     path: "reservationId",
-
     select:
       "_id tripId hotelId number type capacity note",
-
     populate: {
       path: "hotelId",
-
       select:
         "_id name city type note",
     },
@@ -293,10 +251,6 @@ const tripCustomerPopulate = [
 // =====================================================
 // GET TRIP CUSTOMERS
 // =====================================================
-//
-// No .sort()
-// MongoDB returns its natural/default query order.
-//
 
 const getTripCustomers = async (
   tripId,
@@ -401,8 +355,8 @@ const moveCustomerToTrip = async (
   await customer.save(
     session
       ? {
-          session,
-        }
+        session,
+      }
       : undefined,
   );
 
@@ -435,8 +389,8 @@ const moveEntireAccountToTrip = async (
   await account.save(
     session
       ? {
-          session,
-        }
+        session,
+      }
       : undefined,
   );
 
@@ -476,10 +430,6 @@ const cleanupOldAccount = async (
   // ===================================================
   // GET REMAINING CUSTOMERS
   // ===================================================
-  //
-  // No .sort()
-  // Use MongoDB's normal/default order.
-  //
 
   const customersQuery = Customer.find({
     accountId: oldAccountId,
@@ -564,8 +514,8 @@ const cleanupOldAccount = async (
     await account.save(
       session
         ? {
-            session,
-          }
+          session,
+        }
         : undefined,
     );
   }
@@ -586,34 +536,19 @@ const cleanupOldAccount = async (
 
 module.exports = {
   isValidObjectId,
-
   normalizePrice,
-
   cleanString,
-
   cleanNotes,
-
   getCustomerName,
-
   recalculateAccountPrices,
-
   accountPopulate,
-
   createdByPopulate,
-
   customerPopulate,
-
   tripCustomerPopulate,
-
   getTripCustomers,
-
   populateCustomer,
-
   updateCustomerDocumentsTrip,
-
   moveCustomerToTrip,
-
   moveEntireAccountToTrip,
-
   cleanupOldAccount,
 };

@@ -136,13 +136,6 @@ exports.createVisa = async (req, res) => {
 
     await customer.save();
 
-    // ===================================================
-    // NO AUDIT HERE
-    //
-    // Document audits are handled exclusively by
-    // documentController.
-    // ===================================================
-
     res.status(201).json(visa);
   } catch (error) {
     console.error("CREATE VISA ERROR:", error);
@@ -208,13 +201,6 @@ exports.updateVisa = async (req, res) => {
       });
     }
 
-    // ===================================================
-    // NO AUDIT HERE
-    //
-    // Document audits are handled exclusively by
-    // documentController.
-    // ===================================================
-
     res.json(visa);
   } catch (error) {
     console.error("UPDATE VISA ERROR:", error);
@@ -244,12 +230,6 @@ exports.deleteVisa = async (req, res) => {
     await Customer.findByIdAndUpdate(visa.customerId, {
       visaId: null,
     });
-
-    // ===================================================
-    // NO AUDIT
-    //
-    // Actual DB document deletion is not audited.
-    // ===================================================
 
     res.json({
       message: "Visa deleted",

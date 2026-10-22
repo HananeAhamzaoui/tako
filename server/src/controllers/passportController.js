@@ -80,13 +80,6 @@ exports.createPassport = async (req, res) => {
       userId: req.user.id,
     });
 
-    // -------------------------------------------------
-    // NO AUDIT HERE
-    //
-    // Document audits are handled exclusively by
-    // documentController.
-    // -------------------------------------------------
-
     return res.status(201).json(passport);
   } catch (error) {
     console.error("CREATE PASSPORT ERROR:", error);
@@ -174,13 +167,6 @@ exports.updatePassport = async (req, res) => {
 
     await passport.save();
 
-    // -------------------------------------------------
-    // NO AUDIT HERE
-    //
-    // Document audits are handled exclusively by
-    // documentController.
-    // -------------------------------------------------
-
     res.json(passport);
   } catch (error) {
     console.error("UPDATE PASSPORT ERROR:", error);
@@ -205,11 +191,6 @@ exports.updatePassport = async (req, res) => {
 
 // =====================================================
 // UPLOAD PASSPORT IMAGE
-// =====================================================
-//
-// Kept for compatibility.
-// No audit here.
-// Document controller owns document audits.
 // =====================================================
 
 exports.uploadPassportImage = async (req, res) => {

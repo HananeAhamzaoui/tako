@@ -24,7 +24,7 @@ async function giveAdminAllPermissions() {
         permissions: allPermissions.map((permission) => permission._id),
       },
       {
-        new: true,
+        returnDocument: "after",
       },
     );
 

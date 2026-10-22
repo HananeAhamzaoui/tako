@@ -48,12 +48,14 @@ const customerSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
+      uppercase: true,
     },
 
     frLastName: {
       type: String,
       default: "",
       trim: true,
+      uppercase: true,
     },
 
     note: {

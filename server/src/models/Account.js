@@ -2,19 +2,11 @@ const mongoose = require("mongoose");
 
 const accountSchema = new mongoose.Schema(
   {
-    // =====================================================
-    // TYPE
-    // =====================================================
-
     type: {
       type: String,
       enum: ["family", "solo"],
       default: "family",
     },
-
-    // =====================================================
-    // TRIP
-    // =====================================================
 
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -22,29 +14,17 @@ const accountSchema = new mongoose.Schema(
       default: null,
     },
 
-    // =====================================================
-    // RESPONSIBLE CUSTOMER
-    // =====================================================
-
     responsibleCustomerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",
       default: null,
     },
 
-    // =====================================================
-    // CONTACT
-    // =====================================================
-
     phone: {
       type: String,
       default: "",
       trim: true,
     },
-
-    // =====================================================
-    // PRICES
-    // =====================================================
 
     programPrice: {
       type: Number,
@@ -57,10 +37,6 @@ const accountSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
-
-    // =====================================================
-    // NOTE
-    // =====================================================
 
     note: {
       type: [String],

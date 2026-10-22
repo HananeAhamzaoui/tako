@@ -48,9 +48,6 @@ const createTripFolders = (trip) => {
 
 // =====================================================
 // NORMALIZE ROUTE
-// No required-field or segment validation.
-// Empty segments are ignored.
-// Partially completed segments are preserved.
 // =====================================================
 
 const normalizeRoute = (route) => {
@@ -90,7 +87,6 @@ const normalizeRoute = (route) => {
 
     // -------------------------------------------------
     // DATE
-    // Preserve the calendar date without timezone shifts.
     // -------------------------------------------------
 
     let date = "";
@@ -332,7 +328,6 @@ exports.getTrip = async (req, res) => {
 
 // =====================================================
 // CREATE TRIP
-// No required-field or route validation.
 // =====================================================
 
 exports.createTrip = async (req, res) => {
@@ -539,7 +534,7 @@ exports.updateTrip = async (req, res) => {
       req.params.id,
       updateData,
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

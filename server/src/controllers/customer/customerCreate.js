@@ -28,8 +28,6 @@ const {
   auditSourceCreated,
   auditAccountCreated,
   auditCustomerCreated,
-  auditVisaCreated,
-  auditTicketCreated,
   auditHotelCreated,
   auditTripHotelCreated,
   auditRoomCreated,
@@ -408,28 +406,20 @@ exports.createCustomer = async (req, res) => {
             account?.type === "family"
             ? account.type
             : "family",
-
         tripId: finalTripId,
-
         responsibleCustomerId: null,
-
         phone: cleanString(
           account?.phone,
         ),
-
         programPrice: 0,
-
         agreedPrice: 0,
-
         note: cleanNotes(
           account?.note,
         ),
       };
-
       newAccount = await Account.create(
         accountData,
       );
-
       finalAccountId = newAccount._id;
     }
 
@@ -481,58 +471,37 @@ exports.createCustomer = async (req, res) => {
 
     const customerData = {
       accountId: finalAccountId,
-
-      // SOURCE BELONGS TO CUSTOMER
       sourceId: finalSourceId,
-
       programId: finalProgramId,
-
       programPrice: finalProgramPrice,
-
       agreedPrice: finalAgreedPrice,
-
       arFirstName: cleanString(
         arFirstName,
       ),
-
       arLastName: cleanString(
         arLastName,
       ),
-
       frFirstName: cleanString(
         frFirstName,
       ),
-
       frLastName: cleanString(
         frLastName,
       ),
-
       note: cleanNotes(note),
-
       confirmed: Boolean(confirmed),
-
       tripId: finalTripId,
-
       roomId: finalRoomId,
-
       needsHousing: finalNeedsHousing,
-
       reservationId: null,
-
       visaRequired: Boolean(
         visaRequired,
       ),
-
       ticketRequired: Boolean(
         ticketRequired,
       ),
-
       passportId: null,
-
       visaId: null,
-
       ticketId: null,
-
       createdBy: req.user.id,
     };
 
@@ -579,18 +548,12 @@ exports.createCustomer = async (req, res) => {
     const newPassport =
       await createPassport({
         customerId: customer._id,
-
         number: passportNumber,
-
         expiryDate:
           passportExpiryDate,
-
         image: passportImage,
-
         note: passport?.note || "",
-
         userId: req.user.id,
-
         auditDescription:
           `تم إنشاء بيانات جواز سفر للعميل ${getCustomerName(
             customer,
@@ -606,19 +569,13 @@ exports.createCustomer = async (req, res) => {
     if (Boolean(visaRequired)) {
       newVisa = await Visa.create({
         customerId: customer._id,
-
         passportId:
           newPassport._id,
-
         tripId: finalTripId,
-
         image: "",
-
         status: "pending",
-
         note: [],
       });
-
       customer.visaId =
         newVisa._id;
     }
@@ -632,14 +589,10 @@ exports.createCustomer = async (req, res) => {
     if (Boolean(ticketRequired)) {
       newTicket = await Ticket.create({
         customerId: customer._id,
-
         tripId: finalTripId,
-
         image: "",
-
         status: "pending",
       });
-
       customer.ticketId =
         newTicket._id;
     }
@@ -708,6 +661,13 @@ exports.createCustomer = async (req, res) => {
         : "غير محدد";
 
     // =====================================================
+    // TRIP NAME FOR AUDITS
+    // =====================================================
+
+    const tripName =
+      trip.name || trip._id;
+
+    // =====================================================
     // AUDIT - SOURCE
     // =====================================================
 
@@ -717,9 +677,9 @@ exports.createCustomer = async (req, res) => {
       userId: req.user.id,
 
       description:
-        `تم إنشاء مصدر جديد "${newSourceDocument?.name}" وإضافته إلى العميل ${getCustomerName(
+        `تم إنشاء عميل جديد "${newSourceDocument?.name}" للمعتمر ${getCustomerName(
           customer,
-        )}.`,
+        )} في رحلة "${tripName}".`,
     });
 
     // =====================================================
@@ -739,7 +699,7 @@ exports.createCustomer = async (req, res) => {
         userId: req.user.id,
 
         description:
-          `تم إنشاء حساب جديد من نوع ${accountType}. المسؤول: ${responsibleName}.`,
+          `تم إنشاء حساب جديد ${accountType} لـ${responsibleName} في رحلة "${tripName}".`,
       });
     }
 
@@ -749,48 +709,12 @@ exports.createCustomer = async (req, res) => {
 
     await auditCustomerCreated({
       customer,
-
       userId: req.user.id,
-
       description:
         `تم إنشاء المعتمر ${getCustomerName(
           customer,
-        )} وإضافته إلى الحساب. المسؤول عن الحساب: ${responsibleName}.`,
+        )} وإضافته إلى حساب ${responsibleName} في رحلة "${tripName}".`,
     });
-
-    // =====================================================
-    // AUDIT - VISA
-    // =====================================================
-
-    if (newVisa) {
-      await auditVisaCreated({
-        visa: newVisa,
-
-        userId: req.user.id,
-
-        description:
-          `تم إنشاء طلب تأشيرة للعميل ${getCustomerName(
-            customer,
-          )}. حالة التأشيرة: قيد الانتظار.`,
-      });
-    }
-
-    // =====================================================
-    // AUDIT - TICKET
-    // =====================================================
-
-    if (newTicket) {
-      await auditTicketCreated({
-        ticket: newTicket,
-
-        userId: req.user.id,
-
-        description:
-          `تم إنشاء طلب تذكرة للعميل ${getCustomerName(
-            customer,
-          )}. حالة التذكرة: قيد الانتظار.`,
-      });
-    }
 
     // =====================================================
     // RESPONSE
@@ -798,15 +722,10 @@ exports.createCustomer = async (req, res) => {
 
     return res.status(201).json({
       customer: populatedCustomer,
-
       account: populatedAccount,
-
       passport: newPassport,
-
       visa: newVisa,
-
       ticket: newTicket,
-
       accountTotals,
     });
   } catch (error) {
@@ -964,11 +883,8 @@ exports.reserveSeats = async (
       pendingHotel =
         await Hotel.create({
           name: "في الانتظار",
-
           city: "غير محدد",
-
           type: "اقتصادي",
-
           note:
             "فندق مؤقت للعملاء المحجوزين الذين لم يتم تسكينهم بعد.",
         });
@@ -979,11 +895,9 @@ exports.reserveSeats = async (
 
       await auditHotelCreated({
         hotel: pendingHotel,
-
         userId: req.user.id,
-
         description:
-          'تم إنشاء الفندق المؤقت "في الانتظار" للعملاء المحجوزين.',
+          `تم إنشاء الفندق المؤقت "في الانتظار" للعملاء المحجوزين في رحلة "${trip.name || trip._id}".`,
       });
     }
 
@@ -1017,13 +931,9 @@ exports.reserveSeats = async (
 
       await auditTripHotelCreated({
         tripHotel,
-
         userId: req.user.id,
-
         description:
-          `تم ربط الفندق "في الانتظار" بالرحلة ${trip.name ||
-          trip._id
-          }.`,
+          `تم ربط الفندق "في الانتظار" بالرحلة "${trip.name || trip._id}".`,
       });
     }
 
@@ -1034,7 +944,6 @@ exports.reserveSeats = async (
     const lastPendingRoom =
       await Room.findOne({
         tripId: trip._id,
-
         hotelId: pendingHotel._id,
       })
         .sort({
@@ -1057,16 +966,11 @@ exports.reserveSeats = async (
     const pendingRoom =
       await Room.create({
         tripId: trip._id,
-
         hotelId:
           pendingHotel._id,
-
         number: nextRoomNumber,
-
         type: "عائلة",
-
         capacity: 5,
-
         note: [
           `غرفة انتظار لحجز ${finalQuantity} مقعد.`,
         ],
@@ -1078,11 +982,9 @@ exports.reserveSeats = async (
 
     await auditRoomCreated({
       room: pendingRoom,
-
       userId: req.user.id,
-
       description:
-        `تم إنشاء غرفة انتظار رقم ${pendingRoom.number} للفندق "في الانتظار" لحجز ${finalQuantity} مقعد.`,
+        `تم إنشاء غرفة انتظار رقم ${pendingRoom.number} للفندق "في الانتظار" لحجز ${finalQuantity} مقاعد في رحلة "${trip.name || trip._id}".`,
     });
 
     // =====================================================
@@ -1092,17 +994,11 @@ exports.reserveSeats = async (
     const reservationAccount =
       await Account.create({
         type: "family",
-
         tripId: trip._id,
-
         responsibleCustomerId: null,
-
         phone: "",
-
         programPrice: 0,
-
         agreedPrice: 0,
-
         note: [
           `حساب تم إنشاؤه تلقائياً لحجز ${finalQuantity} مقاعد.`,
         ],
@@ -1114,13 +1010,9 @@ exports.reserveSeats = async (
 
     await auditAccountCreated({
       account: reservationAccount,
-
       userId: req.user.id,
-
       description:
-        `تم إنشاء حساب عائلي تلقائياً لحجز ${finalQuantity} مقاعد للرحلة ${trip.name ||
-        trip._id
-        }.`,
+        `تم إنشاء حساب عائلي تلقائياً لحجز ${finalQuantity} مقاعد للرحلة ${trip.name || trip._id}.`,
     });
 
     // =====================================================
@@ -1133,61 +1025,29 @@ exports.reserveSeats = async (
           length: finalQuantity,
         },
         () => ({
-          // =================================================
-          // ALL RESERVED CUSTOMERS USE THE SAME ACCOUNT
-          // =================================================
-
           accountId:
             reservationAccount._id,
-
-          // SOURCE BELONGS TO CUSTOMER
           sourceId:
             finalSourceId,
-
           programId: null,
-
           programPrice: null,
-
           agreedPrice: null,
-
-          // RESERVED CUSTOMER NAME
           arFirstName: "محجوز",
-
           arLastName: "",
-
           frFirstName: "Réservé",
-
           frLastName: "",
-
           note: [],
-
-          // DEFAULTS
           confirmed: true,
-
           tripId: trip._id,
-
-          // PENDING ROOM
           roomId:
             pendingRoom._id,
-
           reservationId: null,
-
-          // =================================================
-          // VISA / TICKET
-          // =================================================
-
           visaRequired: true,
-
           ticketRequired: true,
-
           needsHousing: true,
-
           passportId: null,
-
           visaId: null,
-
           ticketId: null,
-
           createdBy: req.user.id,
         }),
       );
@@ -1231,17 +1091,12 @@ exports.reserveSeats = async (
           await Visa.create({
             customerId:
               customer._id,
-
             passportId:
               customer.passportId,
-
             tripId:
               trip._id,
-
             image: "",
-
             status: "pending",
-
             note: [],
           });
 
@@ -1266,15 +1121,11 @@ exports.reserveSeats = async (
           await Ticket.create({
             customerId:
               customer._id,
-
             tripId:
               trip._id,
-
             image: "",
-
             status: "pending",
           });
-
         customer.ticketId =
           newTicket._id;
 
@@ -1320,12 +1171,10 @@ exports.reserveSeats = async (
       await auditSourceCreated({
         source:
           newSourceDocument,
-
         userId:
           req.user.id,
-
         description:
-          `تم إنشاء مصدر جديد "${newSourceDocument.name}" لحجز المقاعد.`,
+          `تم إنشاء عميل جديد "${newSourceDocument.name}" لحجز المقاعد في رحلة "${trip.name || trip._id}".`,
       });
     }
 
@@ -1336,26 +1185,11 @@ exports.reserveSeats = async (
     await auditCustomerCreated({
       customer:
         customers[0],
-
       userId:
         req.user.id,
-
       description:
-        `تم حجز ${customers.length} مقاعد لرحلة ${trip.name ||
-        trip._id
-        } للعميل ${sourceName}.`,
+        `تم حجز ${customers.length} مقاعد لرحلة ${trip.name || trip._id} للعميل ${sourceName}.`,
     });
-
-    // =====================================================
-    // NOTE:
-    // PASSPORT AUDITS ARE CREATED
-    // INSIDE passportService.createPassport()
-    //
-    // VISA/TICKET AUDITS ARE NOT CREATED
-    // INDIVIDUALLY HERE.
-    //
-    // CUSTOMER RESERVATION USES ONE AUDIT.
-    // =====================================================
 
     // =====================================================
     // POPULATED CUSTOMERS
@@ -1438,32 +1272,21 @@ exports.reserveSeats = async (
     return res.status(201).json({
       message:
         `تم حجز ${customers.length} مقعد بنجاح.`,
-
       count:
         customers.length,
-
       source:
         responseSource,
-
       account:
         populatedAccount,
-
       accountTotals,
-
       hotel:
         pendingHotel,
-
       tripHotel,
-
       room:
         pendingRoom,
-
       passports,
-
       visas,
-
       tickets,
-
       customers:
         populatedCustomers,
     });

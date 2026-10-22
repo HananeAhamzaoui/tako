@@ -111,13 +111,6 @@ exports.createTicket = async (req, res) => {
     customer.ticketId = ticket._id;
     await customer.save();
 
-    // -------------------------------------------------
-    // NO AUDIT HERE
-    //
-    // Document audits are handled exclusively by
-    // documentController.
-    // -------------------------------------------------
-
     res.status(201).json(ticket);
   } catch (error) {
     console.error("Error creating ticket:", error);
@@ -197,13 +190,6 @@ exports.updateTicket = async (req, res) => {
       await customer.save();
     }
 
-    // -------------------------------------------------
-    // NO AUDIT HERE
-    //
-    // Document audits are handled exclusively by
-    // documentController.
-    // -------------------------------------------------
-
     res.json(ticket);
   } catch (error) {
     console.error("Error updating ticket:", error);
@@ -237,11 +223,6 @@ exports.deleteTicket = async (req, res) => {
       customer.ticketId = null;
       await customer.save();
     }
-
-    // -------------------------------------------------
-    // NO AUDIT
-    // Actual DB document deletion is not audited.
-    // -------------------------------------------------
 
     res.json({
       message: "تم حذف التذكرة بنجاح.",

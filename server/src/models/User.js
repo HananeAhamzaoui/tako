@@ -2,10 +2,6 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
-    // =====================================================
-    // USERNAME
-    // =====================================================
-
     username: {
       type: String,
       unique: true,
@@ -13,29 +9,17 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // =====================================================
-    // PASSWORD
-    // =====================================================
-
     password: {
       type: String,
       required: true,
       select: false,
     },
 
-    // =====================================================
-    // ROLE
-    // =====================================================
-
     role: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Role",
       default: null,
     },
-
-    // =====================================================
-    // AGENCY
-    // =====================================================
 
     agencyId: {
       type: mongoose.Schema.Types.ObjectId,
