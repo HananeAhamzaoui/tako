@@ -11,8 +11,15 @@ export const swalSuccess = (title = "تمت العملية بنجاح") => {
     icon: "success",
     title,
     showConfirmButton: false,
-    timer: 2500,
+    timer: 1000,
     timerProgressBar: true,
+
+    showClass: {
+      popup: "",
+    },
+    hideClass: {
+      popup: "",
+    },
   });
 };
 
@@ -29,6 +36,13 @@ export const swalError = (
     title,
     text,
     confirmButtonText: "حسناً",
+
+    showClass: {
+      popup: "",
+    },
+    hideClass: {
+      popup: "",
+    },
   });
 };
 
@@ -45,6 +59,13 @@ export const swalWarning = (
     title,
     text,
     confirmButtonText: "حسناً",
+
+    showClass: {
+      popup: "",
+    },
+    hideClass: {
+      popup: "",
+    },
   });
 };
 
@@ -61,6 +82,13 @@ export const swalInfo = (
     title,
     text,
     confirmButtonText: "حسناً",
+
+    showClass: {
+      popup: "",
+    },
+    hideClass: {
+      popup: "",
+    },
   });
 };
 
@@ -80,5 +108,12 @@ export const swalConfirm = (
     confirmButtonText: "نعم",
     cancelButtonText: "إلغاء",
     reverseButtons: true,
+
+    showClass: {
+      popup: "",
+    },
+    hideClass: {
+      popup: "",
+    },
   });
 };

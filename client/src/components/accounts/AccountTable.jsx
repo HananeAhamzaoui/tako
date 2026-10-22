@@ -18,7 +18,6 @@ import {
   FileText,
   Home,
   Pencil,
-  Phone,
   Receipt,
   Trash2,
   User,
@@ -33,6 +32,7 @@ import {
 } from "lucide-react";
 
 import api from "../../api";
+import { formatDate } from "../../utils/date";
 import PaymentModal from "./PaymentModal";
 
 export default function AccountTable({
@@ -1483,16 +1483,10 @@ export default function AccountTable({
 
                                   {payment.paymentDate && (
                                     <>
-                                      <span>
-                                        •
-                                      </span>
+                                      <span>•</span>
 
                                       <span>
-                                        {new Date(
-                                          payment.paymentDate,
-                                        ).toLocaleDateString(
-                                          "fr-FR",
-                                        )}
+                                        {formatDate(payment.paymentDate)}
                                       </span>
                                     </>
                                   )}

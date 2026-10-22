@@ -35,3 +35,16 @@ select {
   font-family: "Readex Pro", sans-serif !important;
   border-radius: 1.5rem !important;
 }
+
+
+/* Smooth, constant-speed SweetAlert success progress bar */
+.swal2-timer-progress-bar {
+  animation-timing-function: linear !important;
+  will-change: width;
+}
+
+/* Remove SweetAlert popup animations */
+.swal2-show,
+.swal2-hide {
+  animation: none !important;
+}
