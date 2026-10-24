@@ -8,7 +8,11 @@ const Ticket = require("../models/Ticket");
 const Trip = require("../models/Trip");
 const Room = require("../models/Room");
 
-const logAudit = require("../utils/auditLogger");
+const {
+  auditAccountCreated,
+  auditAccountUpdated,
+  auditAccountDeleted,
+} = require("../audits");
 
 // =====================================================
 // HELPERS
@@ -28,10 +32,7 @@ const cleanNotes = (value) => {
       .filter(Boolean);
   }
 
-  if (
-    typeof value === "string" &&
-    value.trim()
-  ) {
+  if (typeof value === "string" && value.trim()) {
     return [value.trim()];
   }
 
@@ -39,56 +40,114 @@ const cleanNotes = (value) => {
 };
 
 // =====================================================
-// ACCOUNT AUDIT HELPERS
+// AUDIT HELPERS
 // =====================================================
 
-const getAccountTypeName = (type) => {
-  return type === "solo" ? "الفردي" : "العائلي";
-};
+const getUserId = (req) =>
+  req.user?._id || req.user?.id || null;
 
 const getCustomerName = (customer) => {
-  if (!customer) {
-    return "غير محدد";
-  }
+  if (!customer) return "";
 
-  const frName = [
-    cleanString(customer.frFirstName),
-    cleanString(customer.frLastName),
+  const arabicName = [
+    customer.arFirstName,
+    customer.arLastName,
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" ")
+    .trim();
 
-  if (frName) {
-    return frName;
-  }
-
-  const arName = [
-    cleanString(customer.arFirstName),
-    cleanString(customer.arLastName),
+  const frenchName = [
+    customer.frFirstName,
+    customer.frLastName,
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" ")
+    .trim();
 
-  if (arName) {
-    return arName;
-  }
-
-  return "غير محدد";
+  return arabicName || frenchName || "";
 };
 
-const getAccountAuditName = (
+const getTripName = (trip) =>
+  trip?.name || trip?.title || "";
+
+const getAccountAuditContext = async (
   account,
-  responsibleCustomer = null,
+  tripOverride = null,
 ) => {
-  const accountType = getAccountTypeName(
-    account.type,
-  );
+  if (!account) {
+    return {
+      responsibleName: "",
+      tripName: "",
+    };
+  }
 
-  const responsibleName = responsibleCustomer
-    ? getCustomerName(responsibleCustomer)
-    : "غير محدد";
+  let responsibleCustomer = account.responsibleCustomerId;
 
-  return `الحساب ${accountType}، المسؤول عنه ${responsibleName}`;
+  if (
+    responsibleCustomer &&
+    typeof responsibleCustomer === "object" &&
+    !responsibleCustomer._id
+  ) {
+    responsibleCustomer = null;
+  }
+
+  if (
+    responsibleCustomer &&
+    (
+      typeof responsibleCustomer !== "object" ||
+      !responsibleCustomer.arFirstName &&
+      !responsibleCustomer.frFirstName
+    )
+  ) {
+    responsibleCustomer = null;
+  }
+
+  if (!responsibleCustomer) {
+    const responsibleCustomerId =
+      account.responsibleCustomerId?._id ||
+      account.responsibleCustomerId;
+
+    if (responsibleCustomerId) {
+      responsibleCustomer =
+        await Customer.findById(responsibleCustomerId);
+    }
+  }
+
+  let trip = tripOverride || account.tripId;
+
+  if (
+    trip &&
+    typeof trip !== "object"
+  ) {
+    trip = await Trip.findById(trip);
+  } else if (
+    trip &&
+    !trip.name &&
+    !trip.title
+  ) {
+    trip = await Trip.findById(trip._id);
+  }
+
+  return {
+    responsibleName: getCustomerName(responsibleCustomer),
+    tripName: getTripName(trip),
+    customer: responsibleCustomer,
+    trip,
+  };
+};
+
+// Keep audit failures from breaking successful account operations.
+const runAccountAudit = async (
+  auditFunction,
+  payload,
+) => {
+  try {
+    return await auditFunction(payload);
+  } catch (error) {
+    console.error("ACCOUNT AUDIT ERROR:", error);
+    return null;
+  }
 };
 
 // =====================================================
@@ -109,15 +168,13 @@ async function recalculateAccountPrices(accountId) {
 
   const programPrice = customers.reduce(
     (total, customer) =>
-      total +
-      (Number(customer.programPrice) || 0),
+      total + (Number(customer.programPrice) || 0),
     0,
   );
 
   const agreedPrice = customers.reduce(
     (total, customer) =>
-      total +
-      (Number(customer.agreedPrice) || 0),
+      total + (Number(customer.agreedPrice) || 0),
     0,
   );
 
@@ -142,10 +199,7 @@ async function recalculateAccountPrices(accountId) {
 // BUILD ACCOUNTS RESULT
 // =====================================================
 
-async function buildAccountsResult(
-  accounts,
-  tripId = null,
-) {
+async function buildAccountsResult(accounts, tripId = null) {
   const result = [];
 
   for (const account of accounts) {
@@ -166,21 +220,17 @@ async function buildAccountsResult(
         createdAt: 1,
       });
 
-    const totalCustomers =
-      customers.length;
+    const totalCustomers = customers.length;
 
-    const customersWithRoom =
-      customers.filter(
-        (customer) => customer.roomId,
-      ).length;
+    const customersWithRoom = customers.filter(
+      (customer) => customer.roomId,
+    ).length;
 
     let accommodationStatus = "none";
 
     if (customersWithRoom === 0) {
       accommodationStatus = "none";
-    } else if (
-      customersWithRoom < totalCustomers
-    ) {
+    } else if (customersWithRoom < totalCustomers) {
       accommodationStatus = "partial";
     } else {
       accommodationStatus = "complete";
@@ -196,8 +246,7 @@ async function buildAccountsResult(
 
     const totalPaid = payments.reduce(
       (total, payment) =>
-        total +
-        (Number(payment.amount) || 0),
+        total + (Number(payment.amount) || 0),
       0,
     );
 
@@ -205,24 +254,19 @@ async function buildAccountsResult(
     // PRICES
     // =================================================
 
-    const totalProgramPrice =
-      customers.reduce(
-        (total, customer) =>
-          total +
-          (Number(customer.programPrice) || 0),
-        0,
-      );
+    const totalProgramPrice = customers.reduce(
+      (total, customer) =>
+        total + (Number(customer.programPrice) || 0),
+      0,
+    );
 
-    const totalAgreedPrice =
-      customers.reduce(
-        (total, customer) =>
-          total +
-          (Number(customer.agreedPrice) || 0),
-        0,
-      );
+    const totalAgreedPrice = customers.reduce(
+      (total, customer) =>
+        total + (Number(customer.agreedPrice) || 0),
+      0,
+    );
 
-    const remaining =
-      totalAgreedPrice - totalPaid;
+    const remaining = totalAgreedPrice - totalPaid;
 
     const paymentStatus =
       remaining < 0
@@ -259,11 +303,7 @@ exports.getAccounts = async (req, res) => {
     const filter = {};
 
     if (req.query.tripId) {
-      if (
-        !isValidObjectId(
-          req.query.tripId,
-        )
-      ) {
+      if (!isValidObjectId(req.query.tripId)) {
         return res.status(400).json({
           message: "معرف الرحلة غير صالح.",
         });
@@ -272,31 +312,24 @@ exports.getAccounts = async (req, res) => {
       filter.tripId = req.query.tripId;
     }
 
-    const accounts = await Account.find(
-      filter,
-    )
+    const accounts = await Account.find(filter)
       .populate("responsibleCustomerId")
       .populate("tripId")
       .sort({
         createdAt: -1,
       });
 
-    const result =
-      await buildAccountsResult(
-        accounts,
-        req.query.tripId || null,
-      );
+    const result = await buildAccountsResult(
+      accounts,
+      req.query.tripId || null,
+    );
 
     res.json(result);
   } catch (error) {
-    console.error(
-      "GET ACCOUNTS ERROR:",
-      error,
-    );
+    console.error("GET ACCOUNTS ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء تحميل الحسابات.",
+      message: "حدث خطأ أثناء تحميل الحسابات.",
     });
   }
 };
@@ -305,10 +338,7 @@ exports.getAccounts = async (req, res) => {
 // GET ACCOUNTS BY TRIP
 // =====================================================
 
-exports.getAccountsByTrip = async (
-  req,
-  res,
-) => {
+exports.getAccountsByTrip = async (req, res) => {
   try {
     const { tripId } = req.params;
 
@@ -318,8 +348,7 @@ exports.getAccountsByTrip = async (
       });
     }
 
-    const trip =
-      await Trip.findById(tripId);
+    const trip = await Trip.findById(tripId);
 
     if (!trip) {
       return res.status(404).json({
@@ -327,32 +356,26 @@ exports.getAccountsByTrip = async (
       });
     }
 
-    const accounts =
-      await Account.find({
-        tripId,
-      })
-        .populate("responsibleCustomerId")
-        .populate("tripId")
-        .sort({
-          createdAt: -1,
-        });
+    const accounts = await Account.find({
+      tripId,
+    })
+      .populate("responsibleCustomerId")
+      .populate("tripId")
+      .sort({
+        createdAt: -1,
+      });
 
-    const result =
-      await buildAccountsResult(
-        accounts,
-        tripId,
-      );
+    const result = await buildAccountsResult(
+      accounts,
+      tripId,
+    );
 
     res.json(result);
   } catch (error) {
-    console.error(
-      "GET ACCOUNTS BY TRIP ERROR:",
-      error,
-    );
+    console.error("GET ACCOUNTS BY TRIP ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء تحميل حسابات الرحلة.",
+      message: "حدث خطأ أثناء تحميل حسابات الرحلة.",
     });
   }
 };
@@ -361,10 +384,7 @@ exports.getAccountsByTrip = async (
 // GET ONE ACCOUNT
 // =====================================================
 
-exports.getAccount = async (
-  req,
-  res,
-) => {
+exports.getAccount = async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -374,10 +394,9 @@ exports.getAccount = async (
       });
     }
 
-    const account =
-      await Account.findById(id)
-        .populate("responsibleCustomerId")
-        .populate("tripId");
+    const account = await Account.findById(id)
+      .populate("responsibleCustomerId")
+      .populate("tripId");
 
     if (!account) {
       return res.status(404).json({
@@ -385,21 +404,14 @@ exports.getAccount = async (
       });
     }
 
-    const result =
-      await buildAccountsResult([
-        account,
-      ]);
+    const result = await buildAccountsResult([account]);
 
     res.json(result[0]);
   } catch (error) {
-    console.error(
-      "GET ACCOUNT ERROR:",
-      error,
-    );
+    console.error("GET ACCOUNT ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء تحميل الحساب.",
+      message: "حدث خطأ أثناء تحميل الحساب.",
     });
   }
 };
@@ -408,10 +420,7 @@ exports.getAccount = async (
 // CREATE ACCOUNT
 // =====================================================
 
-exports.createAccount = async (
-  req,
-  res,
-) => {
+exports.createAccount = async (req, res) => {
   try {
     const {
       type,
@@ -425,10 +434,7 @@ exports.createAccount = async (
     // TRIP
     // =================================================
 
-    if (
-      tripId &&
-      !isValidObjectId(tripId)
-    ) {
+    if (tripId && !isValidObjectId(tripId)) {
       return res.status(400).json({
         message: "معرف الرحلة غير صالح.",
       });
@@ -450,39 +456,29 @@ exports.createAccount = async (
     // =================================================
 
     if (responsibleCustomerId) {
-      if (
-        !isValidObjectId(
-          responsibleCustomerId,
-        )
-      ) {
+      if (!isValidObjectId(responsibleCustomerId)) {
         return res.status(400).json({
-          message:
-            "معرف العميل المسؤول غير صالح.",
+          message: "معرف العميل المسؤول غير صالح.",
         });
       }
 
-      const responsibleCustomer =
-        await Customer.findById(
-          responsibleCustomerId,
-        );
+      const responsibleCustomer = await Customer.findById(
+        responsibleCustomerId,
+      );
 
       if (!responsibleCustomer) {
         return res.status(404).json({
-          message:
-            "العميل المسؤول غير موجود.",
+          message: "العميل المسؤول غير موجود.",
         });
       }
 
       if (
         tripId &&
         responsibleCustomer.tripId &&
-        String(
-          responsibleCustomer.tripId,
-        ) !== String(tripId)
+        String(responsibleCustomer.tripId) !== String(tripId)
       ) {
         return res.status(400).json({
-          message:
-            "العميل المسؤول لا ينتمي إلى هذه الرحلة.",
+          message: "العميل المسؤول لا ينتمي إلى هذه الرحلة.",
         });
       }
     }
@@ -491,82 +487,46 @@ exports.createAccount = async (
     // CREATE ACCOUNT
     // =================================================
 
-    const account =
-      await Account.create({
-        type:
-          type === "solo"
-            ? "solo"
-            : "family",
-
-        tripId: tripId || null,
-
-        responsibleCustomerId:
-          responsibleCustomerId || null,
-
-        phone: cleanString(phone),
-
-        note: cleanNotes(note),
-      });
-
-    // =================================================
-    // AUDIT DATA
-    // =================================================
-
-    const responsibleCustomer =
-      account.responsibleCustomerId
-        ? await Customer.findById(
-          account.responsibleCustomerId,
-        )
-        : null;
-
-    const accountAuditName =
-      getAccountAuditName(
-        account,
-        responsibleCustomer,
-      );
-
-    // =================================================
-    // AUDIT
-    // =================================================
-
-    await logAudit({
-      action: "CREATE",
-      entity: "Account",
-      entityId: account._id,
-      userId: req.user.id,
-      description: `تم إنشاء ${accountAuditName}.`,
-      oldData: null,
-      newData: account.toObject(),
+    const account = await Account.create({
+      type: type === "solo" ? "solo" : "family",
+      tripId: tripId || null,
+      responsibleCustomerId: responsibleCustomerId || null,
+      phone: cleanString(phone),
+      note: cleanNotes(note),
     });
 
     // =================================================
     // POPULATE
     // =================================================
 
-    const populated =
-      await Account.findById(
-        account._id,
-      )
-        .populate(
-          "responsibleCustomerId",
-        )
-        .populate("tripId");
+    const populated = await Account.findById(account._id)
+      .populate("responsibleCustomerId")
+      .populate("tripId");
 
-    const result =
-      await buildAccountsResult([
-        populated,
-      ]);
+    // =================================================
+    // AUDIT: ACCOUNT CREATED
+    // =================================================
+
+    const auditContext = await getAccountAuditContext(populated);
+
+    await runAccountAudit(auditAccountCreated, {
+      account: populated,
+      userId: getUserId(req),
+      context: auditContext,
+    });
+
+    // =================================================
+    // RESPONSE
+    // =================================================
+
+    const result = await buildAccountsResult([populated]);
 
     res.status(201).json(result[0]);
   } catch (error) {
-    console.error(
-      "CREATE ACCOUNT ERROR:",
-      error,
-    );
+    console.error("CREATE ACCOUNT ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء إنشاء الحساب.",
+      message: "حدث خطأ أثناء إنشاء الحساب.",
     });
   }
 };
@@ -575,10 +535,7 @@ exports.createAccount = async (
 // MOVE ACCOUNT TRIP
 // =====================================================
 
-exports.moveAccountTrip = async (
-  req,
-  res,
-) => {
+exports.moveAccountTrip = async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -604,18 +561,15 @@ exports.moveAccountTrip = async (
 
     if (!isValidObjectId(tripId)) {
       return res.status(400).json({
-        message:
-          "معرف الرحلة الجديدة غير صالح.",
+        message: "معرف الرحلة الجديدة غير صالح.",
       });
     }
 
-    const destinationTrip =
-      await Trip.findById(tripId);
+    const destinationTrip = await Trip.findById(tripId);
 
     if (!destinationTrip) {
       return res.status(404).json({
-        message:
-          "الرحلة الجديدة غير موجودة.",
+        message: "الرحلة الجديدة غير موجودة.",
       });
     }
 
@@ -623,8 +577,7 @@ exports.moveAccountTrip = async (
     // FIND ACCOUNT
     // =================================================
 
-    const account =
-      await Account.findById(id);
+    const account = await Account.findById(id);
 
     if (!account) {
       return res.status(404).json({
@@ -632,18 +585,21 @@ exports.moveAccountTrip = async (
       });
     }
 
+    // Snapshot the original account before changing it.
+    const oldAccount = account.toObject();
+
+    const oldAuditContext = await getAccountAuditContext(account);
+
     // =================================================
     // CHECK SAME TRIP
     // =================================================
 
     if (
       account.tripId &&
-      String(account.tripId) ===
-      String(tripId)
+      String(account.tripId) === String(tripId)
     ) {
       return res.status(400).json({
-        message:
-          "الحساب موجود بالفعل في هذه الرحلة.",
+        message: "الحساب موجود بالفعل في هذه الرحلة.",
       });
     }
 
@@ -651,15 +607,13 @@ exports.moveAccountTrip = async (
     // GET ACCOUNT CUSTOMERS
     // =================================================
 
-    const customers =
-      await Customer.find({
-        accountId: account._id,
-      });
+    const customers = await Customer.find({
+      accountId: account._id,
+    });
 
     if (customers.length === 0) {
       return res.status(400).json({
-        message:
-          "لا يمكن نقل حساب لا يحتوي على عملاء.",
+        message: "لا يمكن نقل حساب لا يحتوي على عملاء.",
       });
     }
 
@@ -672,35 +626,26 @@ exports.moveAccountTrip = async (
     if (customerId) {
       if (!isValidObjectId(customerId)) {
         return res.status(400).json({
-          message:
-            "معرف العميل غير صالح.",
+          message: "معرف العميل غير صالح.",
         });
       }
 
-      selectedCustomer =
-        customers.find(
-          (customer) =>
-            String(customer._id) ===
-            String(customerId),
-        );
+      selectedCustomer = customers.find(
+        (customer) =>
+          String(customer._id) === String(customerId),
+      );
 
       if (!selectedCustomer) {
         return res.status(400).json({
-          message:
-            "العميل لا ينتمي إلى هذا الحساب.",
+          message: "العميل لا ينتمي إلى هذا الحساب.",
         });
       }
-    } else if (
-      account.responsibleCustomerId
-    ) {
-      selectedCustomer =
-        customers.find(
-          (customer) =>
-            String(customer._id) ===
-            String(
-              account.responsibleCustomerId,
-            ),
-        );
+    } else if (account.responsibleCustomerId) {
+      selectedCustomer = customers.find(
+        (customer) =>
+          String(customer._id) ===
+          String(account.responsibleCustomerId),
+      );
     }
 
     // =================================================
@@ -712,46 +657,27 @@ exports.moveAccountTrip = async (
     if (roomId) {
       if (!isValidObjectId(roomId)) {
         return res.status(400).json({
-          message:
-            "معرف الغرفة غير صالح.",
+          message: "معرف الغرفة غير صالح.",
         });
       }
 
-      destinationRoom =
-        await Room.findById(roomId);
+      destinationRoom = await Room.findById(roomId);
 
       if (!destinationRoom) {
         return res.status(404).json({
-          message:
-            "الغرفة الجديدة غير موجودة.",
+          message: "الغرفة الجديدة غير موجودة.",
         });
       }
 
       if (
         !destinationRoom.tripId ||
-        String(
-          destinationRoom.tripId,
-        ) !== String(tripId)
+        String(destinationRoom.tripId) !== String(tripId)
       ) {
         return res.status(400).json({
-          message:
-            "الغرفة لا تنتمي إلى الرحلة الجديدة.",
+          message: "الغرفة لا تنتمي إلى الرحلة الجديدة.",
         });
       }
     }
-
-    // =================================================
-    // OLD DATA FOR AUDIT
-    // =================================================
-
-    const oldData = {
-      account: account.toObject(),
-
-      customers: customers.map(
-        (customer) =>
-          customer.toObject(),
-      ),
-    };
 
     // =================================================
     // MOVE ACCOUNT
@@ -768,16 +694,11 @@ exports.moveAccountTrip = async (
     for (const customer of customers) {
       customer.tripId = tripId;
 
-      customer.roomId =
-        destinationRoom
-          ? destinationRoom._id
-          : null;
+      customer.roomId = destinationRoom
+        ? destinationRoom._id
+        : null;
 
       customer.reservationId = null;
-
-      // =================================================
-      // SOURCE
-      // =================================================
 
       await customer.save();
 
@@ -812,77 +733,39 @@ exports.moveAccountTrip = async (
     // RECALCULATE ACCOUNT PRICES
     // =================================================
 
-    await recalculateAccountPrices(
-      account._id,
-    );
-
-    // =================================================
-    // NEW DATA FOR AUDIT
-    // =================================================
-
-    const updatedCustomers =
-      await Customer.find({
-        accountId: account._id,
-      });
-
-    const newData = {
-      account: account.toObject(),
-
-      customers:
-        updatedCustomers.map(
-          (customer) =>
-            customer.toObject(),
-        ),
-    };
-
-    // =================================================
-    // AUDIT
-    // =================================================
-
-    const responsibleCustomer =
-      account.responsibleCustomerId
-        ? await Customer.findById(
-          account.responsibleCustomerId,
-        )
-        : null;
-
-    const accountAuditName =
-      getAccountAuditName(
-        account,
-        responsibleCustomer,
-      );
-
-    const tripName =
-      cleanString(destinationTrip.name) ||
-      "رحلة غير محددة";
-
-    await logAudit({
-      action: "UPDATE",
-      entity: "Account",
-      entityId: account._id,
-      userId: req.user.id,
-      description: `تم نقل ${accountAuditName} إلى رحلة ${tripName}.`,
-      oldData,
-      newData,
-    });
+    await recalculateAccountPrices(account._id);
 
     // =================================================
     // POPULATE RESULT
     // =================================================
 
-    const populated =
-      await Account.findById(
-        account._id,
-      )
-        .populate(
-          "responsibleCustomerId",
-        )
-        .populate("tripId");
+    const populated = await Account.findById(account._id)
+      .populate("responsibleCustomerId")
+      .populate("tripId");
 
-    const result =
-      await buildAccountsResult([
-        populated,
-      ]);
+    const result = await buildAccountsResult([populated]);
+
+    // =================================================
+    // AUDIT: ACCOUNT MOVED TO ANOTHER TRIP
+    // =================================================
+
+    const newAuditContext = await getAccountAuditContext(
+      populated,
+      destinationTrip,
+    );
+
+    await runAccountAudit(auditAccountUpdated, {
+      oldRecord: oldAccount,
+      newRecord: populated,
+      userId: getUserId(req),
+      context: {
+        ...newAuditContext,
+        responsibleName:
+          newAuditContext.responsibleName ||
+          oldAuditContext.responsibleName,
+        tripName: getTripName(destinationTrip),
+      },
+    });
 
     // =================================================
     // RESPONSE
@@ -892,27 +775,16 @@ exports.moveAccountTrip = async (
       ...result[0],
 
       move: {
-        customerId:
-          selectedCustomer?._id ||
-          null,
-
-        roomId:
-          destinationRoom?._id ||
-          null,
-
-        allCustomersAssignedToRoom:
-          Boolean(destinationRoom),
+        customerId: selectedCustomer?._id || null,
+        roomId: destinationRoom?._id || null,
+        allCustomersAssignedToRoom: Boolean(destinationRoom),
       },
     });
   } catch (error) {
-    console.error(
-      "MOVE ACCOUNT ERROR:",
-      error,
-    );
+    console.error("MOVE ACCOUNT ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء نقل الحساب إلى الرحلة.",
+      message: "حدث خطأ أثناء نقل الحساب إلى الرحلة.",
     });
   }
 };
@@ -921,10 +793,7 @@ exports.moveAccountTrip = async (
 // UPDATE ACCOUNT
 // =====================================================
 
-exports.updateAccount = async (
-  req,
-  res,
-) => {
+exports.updateAccount = async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -934,8 +803,7 @@ exports.updateAccount = async (
       });
     }
 
-    const account =
-      await Account.findById(id);
+    const account = await Account.findById(id);
 
     if (!account) {
       return res.status(404).json({
@@ -943,23 +811,24 @@ exports.updateAccount = async (
       });
     }
 
+    // Keep a snapshot before any modifications.
+    const oldAccount = account.toObject();
+
+    const oldAuditContext = await getAccountAuditContext(account);
+
     // =================================================
     // TRIP CANNOT BE CHANGED HERE
     // =================================================
 
     if (
       req.body.tripId !== undefined &&
-      String(req.body.tripId) !==
-      String(account.tripId)
+      String(req.body.tripId) !== String(account.tripId)
     ) {
       return res.status(400).json({
         message:
           "لا يمكن تغيير الرحلة من هنا. استخدم خيار نقل الحساب إلى رحلة أخرى.",
       });
     }
-
-    const oldData =
-      account.toObject();
 
     // =================================================
     // FIELDS
@@ -979,12 +848,9 @@ exports.updateAccount = async (
     // =================================================
 
     if (type !== undefined) {
-      if (
-        !["family", "solo"].includes(type)
-      ) {
+      if (!["family", "solo"].includes(type)) {
         return res.status(400).json({
-          message:
-            "نوع الحساب غير صالح.",
+          message: "نوع الحساب غير صالح.",
         });
       }
 
@@ -996,8 +862,7 @@ exports.updateAccount = async (
     // =================================================
 
     if (phone !== undefined) {
-      account.phone =
-        cleanString(phone);
+      account.phone = cleanString(phone);
     }
 
     // =================================================
@@ -1005,49 +870,35 @@ exports.updateAccount = async (
     // =================================================
 
     if (note !== undefined) {
-      account.note =
-        cleanNotes(note);
+      account.note = cleanNotes(note);
     }
 
     // =================================================
     // RESPONSIBLE CUSTOMER
     // =================================================
 
-    if (
-      responsibleCustomerId !==
-      undefined
-    ) {
+    if (responsibleCustomerId !== undefined) {
       if (responsibleCustomerId) {
-        if (
-          !isValidObjectId(
-            responsibleCustomerId,
-          )
-        ) {
+        if (!isValidObjectId(responsibleCustomerId)) {
           return res.status(400).json({
-            message:
-              "معرف العميل المسؤول غير صالح.",
+            message: "معرف العميل المسؤول غير صالح.",
           });
         }
 
-        const customer =
-          await Customer.findOne({
-            _id: responsibleCustomerId,
-
-            accountId: account._id,
-          });
+        const customer = await Customer.findOne({
+          _id: responsibleCustomerId,
+          accountId: account._id,
+        });
 
         if (!customer) {
           return res.status(400).json({
-            message:
-              "العميل المسؤول لا ينتمي إلى هذا الحساب.",
+            message: "العميل المسؤول لا ينتمي إلى هذا الحساب.",
           });
         }
 
-        account.responsibleCustomerId =
-          customer._id;
+        account.responsibleCustomerId = customer._id;
       } else {
-        account.responsibleCustomerId =
-          null;
+        account.responsibleCustomerId = null;
       }
     }
 
@@ -1055,15 +906,11 @@ exports.updateAccount = async (
     // PROGRAM PRICE
     // =================================================
 
-    if (
-      programPrice !== undefined
-    ) {
-      const price =
-        Number(programPrice);
+    if (programPrice !== undefined) {
+      const price = Number(programPrice);
 
       account.programPrice =
-        Number.isFinite(price) &&
-          price >= 0
+        Number.isFinite(price) && price >= 0
           ? price
           : 0;
     }
@@ -1072,15 +919,11 @@ exports.updateAccount = async (
     // AGREED PRICE
     // =================================================
 
-    if (
-      agreedPrice !== undefined
-    ) {
-      const price =
-        Number(agreedPrice);
+    if (agreedPrice !== undefined) {
+      const price = Number(agreedPrice);
 
       account.agreedPrice =
-        Number.isFinite(price) &&
-          price >= 0
+        Number.isFinite(price) && price >= 0
           ? price
           : 0;
     }
@@ -1092,60 +935,46 @@ exports.updateAccount = async (
     await account.save();
 
     // =================================================
-    // AUDIT
-    // =================================================
-
-    const responsibleCustomer =
-      account.responsibleCustomerId
-        ? await Customer.findById(
-          account.responsibleCustomerId,
-        )
-        : null;
-
-    const accountAuditName =
-      getAccountAuditName(
-        account,
-        responsibleCustomer,
-      );
-
-    await logAudit({
-      action: "UPDATE",
-      entity: "Account",
-      entityId: account._id,
-      userId: req.user.id,
-      description: `تم تحديث ${accountAuditName}.`,
-      oldData,
-      newData: account.toObject(),
-    });
-
-    // =================================================
     // POPULATE
     // =================================================
 
-    const populated =
-      await Account.findById(
-        account._id,
-      )
-        .populate(
-          "responsibleCustomerId",
-        )
-        .populate("tripId");
+    const populated = await Account.findById(account._id)
+      .populate("responsibleCustomerId")
+      .populate("tripId");
 
-    const result =
-      await buildAccountsResult([
-        populated,
-      ]);
+    // =================================================
+    // AUDIT: ACCOUNT UPDATED
+    // =================================================
+
+    const newAuditContext = await getAccountAuditContext(populated);
+
+    await runAccountAudit(auditAccountUpdated, {
+      oldRecord: oldAccount,
+      newRecord: populated,
+      userId: getUserId(req),
+      context: {
+        ...newAuditContext,
+        responsibleName:
+          newAuditContext.responsibleName ||
+          oldAuditContext.responsibleName,
+        tripName:
+          newAuditContext.tripName ||
+          oldAuditContext.tripName,
+      },
+    });
+
+    // =================================================
+    // RESPONSE
+    // =================================================
+
+    const result = await buildAccountsResult([populated]);
 
     res.json(result[0]);
   } catch (error) {
-    console.error(
-      "UPDATE ACCOUNT ERROR:",
-      error,
-    );
+    console.error("UPDATE ACCOUNT ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء تحديث الحساب.",
+      message: "حدث خطأ أثناء تحديث الحساب.",
     });
   }
 };
@@ -1154,10 +983,7 @@ exports.updateAccount = async (
 // DELETE ACCOUNT
 // =====================================================
 
-exports.deleteAccount = async (
-  req,
-  res,
-) => {
+exports.deleteAccount = async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -1167,8 +993,9 @@ exports.deleteAccount = async (
       });
     }
 
-    const account =
-      await Account.findById(id);
+    const account = await Account.findById(id)
+      .populate("responsibleCustomerId")
+      .populate("tripId");
 
     if (!account) {
       return res.status(404).json({
@@ -1177,35 +1004,16 @@ exports.deleteAccount = async (
     }
 
     // =================================================
-    // GET RESPONSIBLE CUSTOMER
-    // =================================================
-
-    const responsibleCustomer =
-      account.responsibleCustomerId
-        ? await Customer.findById(
-          account.responsibleCustomerId,
-        )
-        : null;
-
-    const accountAuditName =
-      getAccountAuditName(
-        account,
-        responsibleCustomer,
-      );
-
-    // =================================================
     // CHECK CUSTOMERS
     // =================================================
 
-    const customerCount =
-      await Customer.countDocuments({
-        accountId: account._id,
-      });
+    const customerCount = await Customer.countDocuments({
+      accountId: account._id,
+    });
 
     if (customerCount > 0) {
       return res.status(400).json({
-        message:
-          "لا يمكن حذف حساب يحتوي على عملاء.",
+        message: "لا يمكن حذف حساب يحتوي على عملاء.",
       });
     }
 
@@ -1213,46 +1021,33 @@ exports.deleteAccount = async (
     // CHECK PAYMENTS
     // =================================================
 
-    const paymentCount =
-      await Payment.countDocuments({
-        accountId: account._id,
-      });
+    const paymentCount = await Payment.countDocuments({
+      accountId: account._id,
+    });
 
     if (paymentCount > 0) {
       return res.status(400).json({
-        message:
-          "لا يمكن حذف حساب يحتوي على دفعات.",
+        message: "لا يمكن حذف حساب يحتوي على دفعات.",
       });
     }
 
     // =================================================
-    // OLD DATA
+    // AUDIT: ACCOUNT DELETED
     // =================================================
 
-    const oldData =
-      account.toObject();
+    const auditContext = await getAccountAuditContext(account);
+
+    await runAccountAudit(auditAccountDeleted, {
+      account,
+      userId: getUserId(req),
+      context: auditContext,
+    });
 
     // =================================================
     // DELETE
     // =================================================
 
-    await Account.findByIdAndDelete(
-      account._id,
-    );
-
-    // =================================================
-    // AUDIT
-    // =================================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Account",
-      entityId: account._id,
-      userId: req.user.id,
-      description: `تم حذف ${accountAuditName}.`,
-      oldData,
-      newData: null,
-    });
+    await Account.findByIdAndDelete(account._id);
 
     // =================================================
     // RESPONSE
@@ -1262,14 +1057,10 @@ exports.deleteAccount = async (
       message: "تم حذف الحساب بنجاح.",
     });
   } catch (error) {
-    console.error(
-      "DELETE ACCOUNT ERROR:",
-      error,
-    );
+    console.error("DELETE ACCOUNT ERROR:", error);
 
     res.status(500).json({
-      message:
-        "حدث خطأ أثناء حذف الحساب.",
+      message: "حدث خطأ أثناء حذف الحساب.",
     });
   }
 };

@@ -1,6 +1,5 @@
 const Trip = require("../models/Trip");
 const Customer = require("../models/Customer");
-const AuditLog = require("../models/AuditLog");
 
 // ============================================================
 // GET DASHBOARD
@@ -124,123 +123,6 @@ const getDashboard = async (req, res) => {
 
     const formattedUpcomingTrips = upcomingTrips.map(formatTrip);
 
-    // ========================================================
-    // ACTIVITY PAGINATION
-    // ========================================================
-
-    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-
-    const activityLimit = 10;
-
-    const maxActivities = 100;
-
-    const skip = (page - 1) * activityLimit;
-
-    // --------------------------------------------------------
-    // ACTIVITY FILTER
-    // --------------------------------------------------------
-    //
-    // Customer:
-    // CREATE = add customer
-    // UPDATE = edit customer
-    // DELETE = delete customer
-    // MOVE   = move customer
-    //
-    // Documents:
-    // UPLOAD = uploaded and approved document
-    //
-    // No Account / Trip / Room / Program activity.
-    // No document CREATE / UPDATE / DELETE.
-    //
-
-    const activityFilter = {
-      $or: [
-        {
-          entity: "Customer",
-
-          action: {
-            $in: ["CREATE", "UPDATE", "DELETE", "MOVE"],
-          },
-        },
-
-        {
-          entity: {
-            $in: ["Passport", "Visa", "Ticket"],
-          },
-
-          action: "UPLOAD",
-        },
-      ],
-    };
-
-    // --------------------------------------------------------
-    // COUNT ACTIVITIES
-    // --------------------------------------------------------
-    //
-    // We only care about the first 100 activities.
-    //
-
-    const totalMatchingActivities =
-      await AuditLog.countDocuments(activityFilter);
-
-    const totalActivities = Math.min(totalMatchingActivities, maxActivities);
-
-    const totalPages = Math.ceil(totalActivities / activityLimit);
-
-    // --------------------------------------------------------
-    // IF PAGE IS OUTSIDE THE 100-ACTIVITY RANGE
-    // --------------------------------------------------------
-
-    let activities = [];
-
-    if (skip < maxActivities && skip < totalMatchingActivities) {
-      const remainingActivities = maxActivities - skip;
-
-      const currentLimit = Math.min(activityLimit, remainingActivities);
-
-      activities = await AuditLog.find(activityFilter)
-        .populate({
-          path: "userId",
-          select: "_id name username firstName lastName",
-        })
-        .sort({
-          createdAt: -1,
-        })
-        .skip(skip)
-        .limit(currentLimit)
-        .lean();
-    }
-
-    // --------------------------------------------------------
-    // CLEAN ACTIVITY RESPONSE
-    // --------------------------------------------------------
-
-    const formattedActivities = activities.map((activity) => ({
-      _id: activity._id,
-
-      action: activity.action,
-
-      entity: activity.entity,
-
-      description: activity.description || "",
-
-      createdAt: activity.createdAt,
-
-      userId: activity.userId
-        ? {
-            _id: activity.userId._id,
-
-            name:
-              activity.userId.name ||
-              activity.userId.username ||
-              [activity.userId.firstName, activity.userId.lastName]
-                .filter(Boolean)
-                .join(" ") ||
-              "",
-          }
-        : null,
-    }));
-
     // --------------------------------------------------------
     // RESPONSE
     // --------------------------------------------------------
@@ -252,20 +134,20 @@ const getDashboard = async (req, res) => {
 
       upcomingTrips: formattedUpcomingTrips,
 
-      activities: formattedActivities,
+      activities: [],
 
       activityPagination: {
-        page,
+        page: 1,
 
-        limit: activityLimit,
+        limit: 10,
 
-        total: totalActivities,
+        total: 0,
 
-        totalPages,
+        totalPages: 0,
 
-        hasNextPage: page < totalPages,
+        hasNextPage: false,
 
-        hasPreviousPage: page > 1,
+        hasPreviousPage: false,
       },
     });
   } catch (error) {

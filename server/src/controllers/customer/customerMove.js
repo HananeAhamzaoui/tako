@@ -5,27 +5,100 @@ const Room = require("../../models/Room");
 const Visa = require("../../models/Visa");
 const Ticket = require("../../models/Ticket");
 const Passport = require("../../models/Passport");
+const Hotel = require("../../models/Hotel");
 
 const {
   isValidObjectId,
+  getCustomerName,
   recalculateAccountPrices,
   populateCustomer,
 } = require("./customerHelpers");
 
 const {
   auditCustomerMoved,
-} = require("./customerAudit");
+  auditAccountUpdated,
+} = require("../../audits");
 
 // =====================================================
-// MOVE ONE CUSTOMER / CHANGE ROOM
+// AUDIT HELPER
+// =====================================================
+
+const runAudit = async (auditFunction, data) => {
+  try {
+    return await auditFunction(data);
+  } catch (error) {
+    console.error("AUDIT ERROR:", error);
+    return null;
+  }
+};
+
+// =====================================================
+// ROOM / HOTEL HELPERS
+// =====================================================
+
+const getRoomNumber = (room) => {
+  return (
+    room?.roomNumber ??
+    room?.number ??
+    room?.roomNo ??
+    ""
+  );
+};
+
+const getHotelName = (room) => {
+  if (!room) return "";
+
+  const hotel = room.hotelId || room.hotel || null;
+
+  return hotel?.name || room.hotelName || "";
+};
+
+const loadRoomWithHotel = async (roomId) => {
+  if (!roomId || !isValidObjectId(roomId)) {
+    return null;
+  }
+
+  const room = await Room.findById(roomId).lean();
+
+  if (!room) return null;
+
+  const hotelId = room.hotelId || room.hotel;
+  let hotel = null;
+
+  if (hotelId) {
+    if (
+      typeof hotelId === "object" &&
+      hotelId.name
+    ) {
+      hotel = hotelId;
+    } else {
+      const normalizedHotelId =
+        hotelId._id || hotelId;
+
+      if (isValidObjectId(normalizedHotelId)) {
+        hotel = await Hotel.findById(
+          normalizedHotelId,
+        )
+          .select("_id name")
+          .lean();
+      }
+    }
+  }
+
+  return {
+    ...room,
+    hotelId: hotel || room.hotelId || null,
+    hotel: hotel || room.hotel || null,
+  };
+};
+
+// =====================================================
+// MOVE CUSTOMER / CHANGE ROOM
 // =====================================================
 
 exports.moveCustomerTrip = async (req, res) => {
   try {
-    const {
-      tripId,
-      roomId,
-    } = req.body;
+    const { tripId, roomId } = req.body;
 
     // =================================================
     // AUTH
@@ -37,11 +110,12 @@ exports.moveCustomerTrip = async (req, res) => {
       });
     }
 
-    // =================================================
-    // CUSTOMER ID
-    // =================================================
-
+    const userId = req.user.id;
     const customerId = req.params.id;
+
+    // =================================================
+    // VALIDATE CUSTOMER ID
+    // =================================================
 
     if (!isValidObjectId(customerId)) {
       return res.status(400).json({
@@ -61,6 +135,9 @@ exports.moveCustomerTrip = async (req, res) => {
       });
     }
 
+    const originalCustomer = customer.toObject();
+    const customerName = getCustomerName(customer);
+
     // =================================================
     // VALIDATE DESTINATION TRIP
     // =================================================
@@ -79,8 +156,11 @@ exports.moveCustomerTrip = async (req, res) => {
       });
     }
 
+    const newTripName =
+      newTrip.name || newTrip.title || "";
+
     // =================================================
-    // VALIDATE ROOM
+    // VALIDATE DESTINATION ROOM
     // =================================================
 
     if (!roomId || !isValidObjectId(roomId)) {
@@ -98,13 +178,13 @@ exports.moveCustomerTrip = async (req, res) => {
     }
 
     // =================================================
-    // ROOM MUST BELONG TO DESTINATION TRIP
+    // VALIDATE ROOM'S TRIP
     // =================================================
 
     if (
       !destinationRoom.tripId ||
       String(destinationRoom.tripId) !==
-      String(newTrip._id)
+        String(newTrip._id)
     ) {
       return res.status(400).json({
         message:
@@ -113,42 +193,74 @@ exports.moveCustomerTrip = async (req, res) => {
     }
 
     // =================================================
-    // SAME TRIP = CHANGE ROOM ONLY
+    // SAME TRIP: CHANGE ROOM ONLY
     // =================================================
 
     if (
       customer.tripId &&
       String(customer.tripId) ===
-      String(newTrip._id)
+        String(newTrip._id)
     ) {
+      const oldRoom = await loadRoomWithHotel(
+        customer.roomId,
+      );
+
+      const newRoom = await loadRoomWithHotel(
+        destinationRoom._id,
+      );
+
+      // Preserve the original room and hotel details
+      // before changing the customer's room.
+      const oldRoomNumber = getRoomNumber(oldRoom);
+      const oldHotelName = getHotelName(oldRoom);
+
+      const newRoomNumber = getRoomNumber(newRoom);
+      const newHotelName = getHotelName(newRoom);
+
       customer.roomId = destinationRoom._id;
 
       await customer.save();
 
-      const populatedCustomer =
-        await populateCustomer(customer._id);
+      // =================================================
+      // AUDIT: ROOM CHANGE ONLY
+      // No auditCustomerUpdated call here.
+      // =================================================
+
+      await runAudit(auditCustomerMoved, {
+        oldCustomer: originalCustomer,
+        newCustomer: customer,
+        userId,
+        customerName,
+        tripName: newTripName,
+        oldRoomNumber,
+        oldHotelName,
+        newRoomNumber,
+        newHotelName,
+        tripChanged: false,
+      });
+
+      const populatedCustomer = await populateCustomer(
+        customer._id,
+      );
 
       return res.status(200).json({
-        message:
-          "Customer room updated successfully",
+        message: "Customer room updated successfully",
         customer: populatedCustomer,
         movedEntireAccount: false,
         roomChangedOnly: true,
-        accountId:
-          customer.accountId || null,
+        accountId: customer.accountId || null,
         tripId: newTrip._id,
         roomId: destinationRoom._id,
       });
     }
 
     // =================================================
-    // CUSTOMER MUST HAVE ACCOUNT
+    // DIFFERENT TRIP: ACCOUNT REQUIRED
     // =================================================
 
     if (!customer.accountId) {
       return res.status(400).json({
-        message:
-          "Customer does not have an account",
+        message: "Customer does not have an account",
       });
     }
 
@@ -162,29 +274,64 @@ exports.moveCustomerTrip = async (req, res) => {
 
     if (!account) {
       return res.status(400).json({
-        message:
-          "Customer account not found",
+        message: "Customer account not found",
       });
     }
 
+    const oldAccountData = account.toObject();
+
     // =================================================
-    // LOAD ALL ACCOUNT CUSTOMERS
+    // LOAD ALL CUSTOMERS IN ACCOUNT
     // =================================================
 
-    const customersBeforeMove =
-      await Customer.find({
-        accountId: account._id,
-      });
+    const customersBeforeMove = await Customer.find({
+      accountId: account._id,
+    });
 
     if (!customersBeforeMove.length) {
       return res.status(400).json({
-        message:
-          "This account has no customers",
+        message: "This account has no customers",
       });
     }
 
+    const originalCustomerById = new Map(
+      customersBeforeMove.map((accountCustomer) => [
+        String(accountCustomer._id),
+        accountCustomer.toObject(),
+      ]),
+    );
+
     // =================================================
-    // CHECK PASSPORT DUPLICATES IN DESTINATION TRIP
+    // LOAD PREVIOUS TRIP NAMES
+    // =================================================
+
+    const oldTripIds = [
+      ...new Set(
+        customersBeforeMove
+          .map((accountCustomer) =>
+            accountCustomer.tripId
+              ? String(accountCustomer.tripId)
+              : null,
+          )
+          .filter(Boolean),
+      ),
+    ];
+
+    const oldTrips = oldTripIds.length
+      ? await Trip.find({
+          _id: { $in: oldTripIds },
+        }).select("_id name title")
+      : [];
+
+    const oldTripNameById = new Map(
+      oldTrips.map((trip) => [
+        String(trip._id),
+        trip.name || trip.title || "",
+      ]),
+    );
+
+    // =================================================
+    // CHECK PASSPORT DUPLICATES
     // =================================================
 
     const passportIds = customersBeforeMove
@@ -195,16 +342,8 @@ exports.moveCustomerTrip = async (req, res) => {
 
     if (passportIds.length > 0) {
       const passports = await Passport.find({
-        _id: {
-          $in: passportIds,
-        },
-      }).select(
-        "_id number customerId",
-      );
-
-      // =================================================
-      // GET NON-EMPTY PASSPORT NUMBERS
-      // =================================================
+        _id: { $in: passportIds },
+      }).select("_id number customerId");
 
       const passportNumbers = passports
         .map((passport) => ({
@@ -221,20 +360,16 @@ exports.moveCustomerTrip = async (req, res) => {
             String(passport.number).trim() !== "",
         );
 
-      // =================================================
-      // CHECK DUPLICATES BETWEEN CUSTOMERS BEING MOVED
-      // =================================================
-
+      // Check duplicates among customers being moved.
       const movingPassportNumbers = new Set();
 
       for (const passport of passportNumbers) {
-        const normalizedNumber =
-          String(passport.number).trim();
+        const normalizedNumber = String(
+          passport.number,
+        ).trim();
 
         if (
-          movingPassportNumbers.has(
-            normalizedNumber,
-          )
+          movingPassportNumbers.has(normalizedNumber)
         ) {
           return res.status(409).json({
             message:
@@ -242,73 +377,54 @@ exports.moveCustomerTrip = async (req, res) => {
           });
         }
 
-        movingPassportNumbers.add(
-          normalizedNumber,
-        );
+        movingPassportNumbers.add(normalizedNumber);
       }
 
-      // =================================================
-      // CHECK PASSPORTS ALREADY IN DESTINATION TRIP
-      // =================================================
-
+      // Check passports already assigned to customers
+      // in the destination trip, excluding this account.
       const existingCustomersInDestination =
         await Customer.find({
           tripId: newTrip._id,
-
           passportId: {
             $nin: passportIds,
             $ne: null,
           },
-        }).select(
-          "_id passportId",
-        );
+        }).select("_id passportId");
 
       const existingPassportIds =
         existingCustomersInDestination
-          .map(
-            (destinationCustomer) =>
-              destinationCustomer.passportId,
+          .map((destinationCustomer) =>
+            destinationCustomer.passportId,
           )
           .filter(Boolean);
 
       if (existingPassportIds.length > 0) {
-        const existingPassports =
-          await Passport.find({
-            _id: {
-              $in: existingPassportIds,
-            },
-          }).select(
-            "_id number",
-          );
+        const existingPassports = await Passport.find({
+          _id: { $in: existingPassportIds },
+        }).select("_id number");
 
-        const existingNumbers =
-          new Set(
-            existingPassports
-              .map((passport) =>
-                typeof passport.number === "string"
-                  ? passport.number.trim()
-                  : passport.number,
-              )
-              .filter(
-                (number) =>
-                  number !== undefined &&
-                  number !== null &&
-                  String(number).trim() !== "",
-              )
-              .map((number) =>
-                String(number).trim(),
-              ),
-          );
+        const existingNumbers = new Set(
+          existingPassports
+            .map((passport) =>
+              typeof passport.number === "string"
+                ? passport.number.trim()
+                : passport.number,
+            )
+            .filter(
+              (number) =>
+                number !== undefined &&
+                number !== null &&
+                String(number).trim() !== "",
+            )
+            .map((number) => String(number).trim()),
+        );
 
         for (const passport of passportNumbers) {
-          const normalizedNumber =
-            String(passport.number).trim();
+          const normalizedNumber = String(
+            passport.number,
+          ).trim();
 
-          if (
-            existingNumbers.has(
-              normalizedNumber,
-            )
-          ) {
+          if (existingNumbers.has(normalizedNumber)) {
             return res.status(409).json({
               message:
                 "رقم جواز السفر مستخدم بالفعل في هذه الرحلة.",
@@ -319,14 +435,27 @@ exports.moveCustomerTrip = async (req, res) => {
     }
 
     // =================================================
-    // SAVE OLD TRIP
+    // RESOLVE RESPONSIBLE CUSTOMER NAME
     // =================================================
 
-    const oldTripId =
-      customer.tripId || null;
+    const responsibleCustomer = customersBeforeMove.find(
+      (accountCustomer) =>
+        String(accountCustomer._id) ===
+        String(account.responsibleCustomerId),
+    );
+
+    const responsibleName = responsibleCustomer
+      ? getCustomerName(responsibleCustomer)
+      : customerName;
 
     // =================================================
-    // MOVE ACCOUNT
+    // SAVE OLD TRIP ID
+    // =================================================
+
+    const oldTripId = customer.tripId || null;
+
+    // =================================================
+    // UPDATE ACCOUNT TRIP
     // =================================================
 
     account.tripId = newTrip._id;
@@ -334,153 +463,129 @@ exports.moveCustomerTrip = async (req, res) => {
     await account.save();
 
     // =================================================
-    // MOVE ALL CUSTOMERS IN ACCOUNT
+    // MOVE ALL CUSTOMERS IN THE ACCOUNT
     // =================================================
 
-    for (
-      const accountCustomer of
-      customersBeforeMove
-    ) {
-      accountCustomer.tripId =
-        newTrip._id;
+    for (const accountCustomer of customersBeforeMove) {
+      const originalData =
+        originalCustomerById.get(
+          String(accountCustomer._id),
+        );
 
-      accountCustomer.roomId =
-        destinationRoom._id;
+      const previousTripId =
+        originalData?.tripId || null;
 
-      accountCustomer.reservationId =
-        null;
+      const previousTripName = previousTripId
+        ? oldTripNameById.get(
+            String(previousTripId),
+          ) || ""
+        : "";
+
+      // Update the customer.
+      accountCustomer.tripId = newTrip._id;
+      accountCustomer.roomId = destinationRoom._id;
+      accountCustomer.reservationId = null;
 
       await accountCustomer.save();
 
-      // =================================================
-      // MOVE VISA
-      // =================================================
-
+      // Update associated visa.
       if (accountCustomer.visaId) {
         await Visa.findByIdAndUpdate(
           accountCustomer.visaId,
-          {
-            tripId: newTrip._id,
-          },
+          { tripId: newTrip._id },
         );
       }
 
-      // =================================================
-      // MOVE TICKET
-      // =================================================
-
+      // Update associated ticket.
       if (accountCustomer.ticketId) {
         await Ticket.findByIdAndUpdate(
           accountCustomer.ticketId,
-          {
-            tripId: newTrip._id,
-          },
+          { tripId: newTrip._id },
         );
       }
+
+      // =================================================
+      // AUDIT: CUSTOMER AND ACCOUNT MOVED TO ANOTHER TRIP
+      // Replaces auditCustomerUpdated for this operation.
+      // =================================================
+
+      await runAudit(auditCustomerMoved, {
+        oldCustomer: originalData,
+        newCustomer: accountCustomer,
+        userId,
+        customerName: getCustomerName(accountCustomer),
+        oldTripName: previousTripName,
+        newTripName,
+        tripName: newTripName,
+        tripChanged: true,
+      });
     }
 
     // =================================================
-    // RECALCULATE ACCOUNT
+    // RECALCULATE ACCOUNT PRICES
     // =================================================
 
-    await recalculateAccountPrices(
+    await recalculateAccountPrices(account._id);
+
+    // =================================================
+    // AUDIT ACCOUNT UPDATE
+    // This is separate from the customer movement audit.
+    // =================================================
+
+    const updatedAccount = await Account.findById(
       account._id,
     );
+
+    if (updatedAccount) {
+      await runAudit(auditAccountUpdated, {
+        oldRecord: oldAccountData,
+        newRecord: updatedAccount,
+        userId,
+        context: {
+          responsibleName,
+          tripName: newTripName,
+        },
+      });
+    }
 
     // =================================================
     // RELOAD MOVED CUSTOMERS
     // =================================================
 
-    const movedCustomers =
-      await Customer.find({
-        accountId: account._id,
-        tripId: newTrip._id,
-      });
-
-    // =================================================
-    // AUDIT EVERY MOVED CUSTOMER
-    // =================================================
-
-    for (
-      const movedCustomer of
-      movedCustomers
-    ) {
-      const oldCustomer =
-        customersBeforeMove.find(
-          (item) =>
-            String(item._id) ===
-            String(movedCustomer._id),
-        );
-
-      if (!oldCustomer) {
-        continue;
-      }
-
-      const newCustomer =
-        await Customer.findById(
-          movedCustomer._id,
-        );
-
-      if (!newCustomer) {
-        continue;
-      }
-
-      await auditCustomerMoved({
-        oldCustomer,
-
-        newCustomer,
-
-        userId: req.user.id,
-
-        description:
-          `تم نقل العميل إلى رحلة ${newTrip.name ||
-          newTrip._id
-          }`,
-      });
-    }
+    const movedCustomers = await Customer.find({
+      accountId: account._id,
+      tripId: newTrip._id,
+    });
 
     // =================================================
     // POPULATE INITIATING CUSTOMER
     // =================================================
 
-    const populatedCustomer =
-      await populateCustomer(
-        customer._id,
-      );
+    const populatedCustomer = await populateCustomer(
+      customer._id,
+    );
 
     // =================================================
     // RESPONSE
     // =================================================
 
     return res.status(200).json({
-      message:
-        "Customer account moved successfully",
-      customer:
-        populatedCustomer,
+      message: "Customer account moved successfully",
+      customer: populatedCustomer,
       movedEntireAccount: true,
       roomChangedOnly: false,
-      accountId:
-        account._id,
+      accountId: account._id,
       oldTripId,
-      newTripId:
-        newTrip._id,
-      roomId:
-        destinationRoom._id,
-      movedCustomersCount:
-        movedCustomers.length,
+      newTripId: newTrip._id,
+      roomId: destinationRoom._id,
+      movedCustomersCount: movedCustomers.length,
     });
   } catch (error) {
-    console.error(
-      "MOVE CUSTOMER TRIP ERROR:",
-      error,
-    );
+    console.error("MOVE CUSTOMER TRIP ERROR:", error);
 
-    return res.status(
-      error.statusCode || 500,
-    ).json({
+    return res.status(error.statusCode || 500).json({
       message:
-        error.message ||
-        "Failed to move customer",
+        error.message || "Failed to move customer",
     });
   }
 };

@@ -2,10 +2,6 @@ const express = require("express");
 
 const router = express.Router();
 
-// =====================================================
-// CONTROLLER
-// =====================================================
-
 const {
   getPassports,
   getPassport,
@@ -15,15 +11,7 @@ const {
   uploadPassportImage,
 } = require("../controllers/passportController");
 
-// =====================================================
-// UPLOAD
-// =====================================================
-
 const { passportUpload } = require("../middleware/upload");
-
-// =====================================================
-// AUTH
-// =====================================================
 
 const auth = require("../middleware/auth");
 const permission = require("../middleware/permission");
@@ -39,10 +27,6 @@ router.get("/:id", auth, permission("passports.read"), getPassport);
 router.post("/", auth, permission("passports.create"), createPassport);
 
 router.put("/:id", auth, permission("passports.update"), updatePassport);
-
-// =====================================================
-// PASSPORT IMAGE UPLOAD
-// =====================================================
 
 router.post(
   "/:id/upload",

@@ -3,49 +3,6 @@ const TripProgram = require("../models/TripProgram");
 const TripHotel = require("../models/TripHotel");
 const Room = require("../models/Room");
 
-const fs = require("fs");
-const path = require("path");
-
-const logAudit = require("../utils/auditLogger");
-
-// =====================================================
-// UPLOADS FOLDER
-// =====================================================
-
-const uploadRoot = path.join(__dirname, "..", "uploads");
-
-// =====================================================
-// CLEAN NAME
-// =====================================================
-
-const cleanTripName = (name) => {
-  return String(name || "trip")
-    .trim()
-    .replace(/[<>:"/\\|?*]/g, "")
-    .replace(/\s+/g, "_");
-};
-
-// =====================================================
-// CREATE TRIP FOLDERS
-// =====================================================
-
-const createTripFolders = (trip) => {
-  const tripFolder = `${ cleanTripName(trip.name) }_${ trip._id } `;
-  const tripPath = path.join(uploadRoot, tripFolder);
-
-  fs.mkdirSync(path.join(tripPath, "passports"), {
-    recursive: true,
-  });
-
-  fs.mkdirSync(path.join(tripPath, "visas"), {
-    recursive: true,
-  });
-
-  fs.mkdirSync(path.join(tripPath, "tickets"), {
-    recursive: true,
-  });
-};
-
 // =====================================================
 // NORMALIZE ROUTE
 // =====================================================
@@ -370,12 +327,6 @@ exports.createTrip = async (req, res) => {
     });
 
     // =================================================
-    // CREATE FOLDERS
-    // =================================================
-
-    createTripFolders(trip);
-
-    // =================================================
     // CREATE TRIP-PROGRAM RELATIONSHIPS
     // =================================================
 
@@ -419,20 +370,6 @@ exports.createTrip = async (req, res) => {
     };
 
     // =================================================
-    // AUDIT LOG
-    // =================================================
-
-    await logAudit({
-      action: "CREATE",
-      entity: "Trip",
-      entityId: trip._id,
-      userId: req.user.id,
-      description: `تم إنشاء الرحلة ${ trip.name || "غير محددة" }.`,
-      oldData: null,
-      newData: result,
-    });
-
-    // =================================================
     // RESPONSE
     // =================================================
 
@@ -472,24 +409,6 @@ exports.updateTrip = async (req, res) => {
         message: "Trip not found",
       });
     }
-
-    // =================================================
-    // GET OLD PROGRAMS
-    // =================================================
-
-    const oldTripPrograms = await TripProgram.find({
-      trip: oldTrip._id,
-    }).populate("program");
-
-    const oldTripObject = oldTrip.toObject();
-
-    const oldData = {
-      ...oldTripObject,
-      notes: normalizeNotes(oldTripObject.notes),
-      programs: oldTripPrograms
-        .map((item) => item.program)
-        .filter(Boolean),
-    };
 
     // =================================================
     // PREPARE UPDATE DATA
@@ -587,20 +506,6 @@ exports.updateTrip = async (req, res) => {
     };
 
     // =================================================
-    // AUDIT LOG
-    // =================================================
-
-    await logAudit({
-      action: "UPDATE",
-      entity: "Trip",
-      entityId: trip._id,
-      userId: req.user.id,
-      description: `تم تحديث الرحلة ${ trip.name || "غير محددة" }.`,
-      oldData,
-      newData: result,
-    });
-
-    // =================================================
     // RESPONSE
     // =================================================
 
@@ -633,48 +538,6 @@ exports.deleteTrip = async (req, res) => {
     }
 
     // =================================================
-    // GET PROGRAMS BEFORE DELETE
-    // =================================================
-
-    const tripPrograms = await TripProgram.find({
-      trip: trip._id,
-    }).populate("program");
-
-    // =================================================
-    // GET HOTELS BEFORE DELETE
-    // =================================================
-
-    const tripHotels = await TripHotel.find({
-      tripId: trip._id,
-    }).populate("hotelId");
-
-    // =================================================
-    // GET ROOMS BEFORE DELETE
-    // =================================================
-
-    const rooms = await Room.find({
-      tripId: trip._id,
-    });
-
-    // =================================================
-    // AUDIT DATA
-    // =================================================
-
-    const tripObject = trip.toObject();
-
-    const oldData = {
-      ...tripObject,
-      notes: normalizeNotes(tripObject.notes),
-      programs: tripPrograms
-        .map((item) => item.program)
-        .filter(Boolean),
-      hotels: tripHotels
-        .map((item) => item.hotelId)
-        .filter(Boolean),
-      rooms,
-    };
-
-    // =================================================
     // DELETE TRIP-PROGRAM RELATIONSHIPS
     // =================================================
 
@@ -703,20 +566,6 @@ exports.deleteTrip = async (req, res) => {
     // =================================================
 
     await Trip.findByIdAndDelete(trip._id);
-
-    // =================================================
-    // AUDIT LOG
-    // =================================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Trip",
-      entityId: trip._id,
-      userId: req.user.id,
-      description: `تم حذف الرحلة ${ trip.name || "غير محددة" }.`,
-      oldData,
-      newData: null,
-    });
 
     // =================================================
     // RESPONSE

@@ -21,6 +21,6 @@ router.post("/", auth, permission("tickets.create"), createTicket);
 
 router.put("/:id", auth, permission("tickets.update"), updateTicket);
 
-router.delete("/:id", auth, permission("tickets.delete"), deleteTicket);
+// router.delete("/:id", auth, permission("tickets.delete"), deleteTicket);
 
 module.exports = router;

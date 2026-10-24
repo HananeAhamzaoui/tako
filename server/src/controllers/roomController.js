@@ -6,7 +6,12 @@ const Trip = require("../models/Trip");
 const TripHotel = require("../models/TripHotel");
 const Customer = require("../models/Customer");
 
-const logAudit = require("../utils/auditLogger");
+const {
+  auditRoomCreated,
+  auditRoomUpdated,
+  auditRoomDeleted,
+  snapshotData,
+} = require("../audits");
 
 // =====================================================
 // HELPERS
@@ -17,6 +22,17 @@ const isValidObjectId = (id) => {
 };
 
 const allowedRoomTypes = ["عائلة", "رجال", "نساء"];
+
+const getUserId = (req) =>
+  req.user?._id || req.user?.id || null;
+
+const safeAudit = async (auditName, auditAction) => {
+  try {
+    await auditAction();
+  } catch (error) {
+    console.error(`${ auditName } ERROR: `, error);
+  }
+};
 
 // =====================================================
 // NORMALIZE NOTES
@@ -32,6 +48,20 @@ const normalizeNotes = (note) => {
     .map((item) => item.trim())
     .filter(Boolean);
 };
+
+// =====================================================
+// BUILD ROOM AUDIT CONTEXT
+// =====================================================
+
+const buildRoomAuditContext = ({
+  roomNumber,
+  hotel,
+  trip,
+}) => ({
+  roomNumber,
+  hotelName: hotel?.name || "",
+  tripName: trip?.name || trip?.title || "",
+});
 
 // =====================================================
 // CHECK HOTEL BELONGS TO TRIP
@@ -89,7 +119,10 @@ exports.getRooms = async (req, res) => {
     // =================================================
 
     const occupancyMap = new Map(
-      occupancy.map((item) => [String(item._id), item.count]),
+      occupancy.map((item) => [
+        String(item._id),
+        item.count,
+      ]),
     );
 
     // =================================================
@@ -98,7 +131,8 @@ exports.getRooms = async (req, res) => {
 
     const roomsWithOccupancy = rooms.map((room) => ({
       ...room,
-      currentOccupancy: occupancyMap.get(String(room._id)) || 0,
+      currentOccupancy:
+        occupancyMap.get(String(room._id)) || 0,
     }));
 
     // =================================================
@@ -137,7 +171,9 @@ exports.getRoom = async (req, res) => {
     // FIND ROOM
     // =================================================
 
-    const room = await Room.findById(id).populate("tripId").populate("hotelId");
+    const room = await Room.findById(id)
+      .populate("tripId")
+      .populate("hotelId");
 
     if (!room) {
       return res.status(404).json({
@@ -212,7 +248,8 @@ exports.getRoomsByHotel = async (req, res) => {
     // CHECK TRIP + HOTEL RELATION
     // =================================================
 
-    const hotelAttachedToTrip = await isHotelAttachedToTrip(tripId, hotelId);
+    const hotelAttachedToTrip =
+      await isHotelAttachedToTrip(tripId, hotelId);
 
     if (!hotelAttachedToTrip) {
       return res.status(400).json({
@@ -355,7 +392,8 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
     // CHECK TRIP + HOTEL RELATION
     // =================================================
 
-    const hotelAttachedToTrip = await isHotelAttachedToTrip(tripId, hotelId);
+    const hotelAttachedToTrip =
+      await isHotelAttachedToTrip(tripId, hotelId);
 
     if (!hotelAttachedToTrip) {
       return res.status(400).json({
@@ -380,7 +418,10 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
 
     res.json(rooms);
   } catch (error) {
-    console.error("GET ROOMS BY TRIP AND HOTEL ERROR:", error);
+    console.error(
+      "GET ROOMS BY TRIP AND HOTEL ERROR:",
+      error,
+    );
 
     res.status(500).json({
       message: error.message || "Server error",
@@ -394,7 +435,13 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
 
 exports.createRoom = async (req, res) => {
   try {
-    const { tripId, hotelId, type, capacity, note } = req.body;
+    const {
+      tripId,
+      hotelId,
+      type,
+      capacity,
+      note,
+    } = req.body;
 
     // =================================================
     // VALIDATE TRIP ID
@@ -494,7 +541,8 @@ exports.createRoom = async (req, res) => {
     // CHECK TRIP + HOTEL RELATION
     // =================================================
 
-    const hotelAttachedToTrip = await isHotelAttachedToTrip(tripId, hotelId);
+    const hotelAttachedToTrip =
+      await isHotelAttachedToTrip(tripId, hotelId);
 
     if (!hotelAttachedToTrip) {
       return res.status(400).json({
@@ -518,7 +566,9 @@ exports.createRoom = async (req, res) => {
     // AUTO ROOM NUMBER
     // =================================================
 
-    const number = lastRoom ? Number(lastRoom.number) + 1 : 1;
+    const number = lastRoom
+      ? Number(lastRoom.number) + 1
+      : 1;
 
     // =================================================
     // CREATE ROOM
@@ -534,35 +584,28 @@ exports.createRoom = async (req, res) => {
     });
 
     // =================================================
-    // AUDIT LOG
-    // =================================================
-
-    await logAudit({
-      action: "CREATE",
-      entity: "Room",
-      entityId: room._id,
-      userId: req.user.id,
-      description: `تم إنشاء الغرفة رقم ${room.number} في فندق ${
-        hotel.name || "غير محدد"
-      } للرحلة ${trip.name || "غير محددة"}.`,
-      oldData: null,
-      newData: {
-        tripId: room.tripId,
-        hotelId: room.hotelId,
-        number: room.number,
-        type: room.type,
-        capacity: room.capacity,
-        note: room.note,
-      },
-    });
-
-    // =================================================
     // POPULATE RESULT
     // =================================================
 
     const populatedRoom = await Room.findById(room._id)
       .populate("tripId")
       .populate("hotelId");
+
+    // =================================================
+    // AUDIT: ROOM CREATED
+    // =================================================
+
+    await safeAudit("AUDIT ROOM CREATED", () =>
+      auditRoomCreated({
+        room: populatedRoom,
+        userId: getUserId(req),
+        context: buildRoomAuditContext({
+          roomNumber: populatedRoom?.number,
+          hotel: populatedRoom?.hotelId,
+          trip: populatedRoom?.tripId,
+        }),
+      }),
+    );
 
     // =================================================
     // RESPONSE
@@ -578,7 +621,8 @@ exports.createRoom = async (req, res) => {
 
     if (error.code === 11000) {
       return res.status(409).json({
-        message: "رقم الغرفة موجود بالفعل في هذا الفندق وهذه الرحلة",
+        message:
+          "رقم الغرفة موجود بالفعل في هذا الفندق وهذه الرحلة",
       });
     }
 
@@ -591,10 +635,12 @@ exports.createRoom = async (req, res) => {
         message: "Validation failed",
 
         errors: Object.fromEntries(
-          Object.entries(error.errors).map(([field, value]) => [
-            field,
-            value.message,
-          ]),
+          Object.entries(error.errors).map(
+            ([field, value]) => [
+              field,
+              value.message,
+            ],
+          ),
         ),
       });
     }
@@ -636,17 +682,25 @@ exports.updateRoom = async (req, res) => {
     }
 
     // =================================================
-    // OLD DATA
+    // SAVE ORIGINAL DATA FOR AUDIT
     // =================================================
 
-    const oldData = {
-      tripId: room.tripId,
-      hotelId: room.hotelId,
-      number: room.number,
-      type: room.type,
-      capacity: room.capacity,
-      note: room.note,
-    };
+    const oldRecord = snapshotData(room);
+
+    // =================================================
+    // GET TRIP AND HOTEL FOR AUDIT CONTEXT
+    // =================================================
+
+    const [trip, hotel] = await Promise.all([
+      Trip.findById(room.tripId),
+      Hotel.findById(room.hotelId),
+    ]);
+
+    const auditContext = buildRoomAuditContext({
+      roomNumber: room.number,
+      hotel,
+      trip,
+    });
 
     // =================================================
     // ONLY ACCEPT EDITABLE FIELDS
@@ -744,25 +798,21 @@ exports.updateRoom = async (req, res) => {
     }
 
     // =================================================
-    // AUDIT LOG
+    // AUDIT: ROOM UPDATED
     // =================================================
 
-    await logAudit({
-      action: "UPDATE",
-      entity: "Room",
-      entityId: updatedRoom._id,
-      userId: req.user.id,
-      description: `تم تحديث الغرفة رقم ${updatedRoom.number}.`,
-      oldData,
-      newData: {
-        tripId: updatedRoom.tripId?._id || updatedRoom.tripId,
-        hotelId: updatedRoom.hotelId?._id || updatedRoom.hotelId,
-        number: updatedRoom.number,
-        type: updatedRoom.type,
-        capacity: updatedRoom.capacity,
-        note: updatedRoom.note,
-      },
-    });
+    await safeAudit("AUDIT ROOM UPDATED", () =>
+      auditRoomUpdated({
+        oldRecord,
+        newRecord: updatedRoom,
+        userId: getUserId(req),
+        context: buildRoomAuditContext({
+          roomNumber: updatedRoom.number,
+          hotel: updatedRoom.hotelId,
+          trip: updatedRoom.tripId,
+        }),
+      }),
+    );
 
     // =================================================
     // RESPONSE
@@ -778,7 +828,8 @@ exports.updateRoom = async (req, res) => {
 
     if (error.code === 11000) {
       return res.status(409).json({
-        message: "رقم الغرفة موجود بالفعل في هذا الفندق وهذه الرحلة",
+        message:
+          "رقم الغرفة موجود بالفعل في هذا الفندق وهذه الرحلة",
       });
     }
 
@@ -791,10 +842,12 @@ exports.updateRoom = async (req, res) => {
         message: "Validation failed",
 
         errors: Object.fromEntries(
-          Object.entries(error.errors).map(([field, value]) => [
-            field,
-            value.message,
-          ]),
+          Object.entries(error.errors).map(
+            ([field, value]) => [
+              field,
+              value.message,
+            ],
+          ),
         ),
       });
     }
@@ -857,17 +910,25 @@ exports.deleteRoom = async (req, res) => {
     }
 
     // =================================================
-    // OLD DATA
+    // SAVE ORIGINAL DATA FOR AUDIT
     // =================================================
 
-    const oldData = {
-      tripId: room.tripId,
-      hotelId: room.hotelId,
-      number: room.number,
-      type: room.type,
-      capacity: room.capacity,
-      note: room.note,
-    };
+    const deletedRoomSnapshot = snapshotData(room);
+
+    // =================================================
+    // GET TRIP AND HOTEL FOR AUDIT CONTEXT
+    // =================================================
+
+    const [trip, hotel] = await Promise.all([
+      Trip.findById(room.tripId),
+      Hotel.findById(room.hotelId),
+    ]);
+
+    const auditContext = buildRoomAuditContext({
+      roomNumber: room.number,
+      hotel,
+      trip,
+    });
 
     // =================================================
     // DELETE
@@ -876,18 +937,16 @@ exports.deleteRoom = async (req, res) => {
     await Room.findByIdAndDelete(id);
 
     // =================================================
-    // AUDIT LOG
+    // AUDIT: ROOM DELETED
     // =================================================
 
-    await logAudit({
-      action: "DELETE",
-      entity: "Room",
-      entityId: room._id,
-      userId: req.user.id,
-      description: `تم حذف الغرفة رقم ${room.number}.`,
-      oldData,
-      newData: null,
-    });
+    await safeAudit("AUDIT ROOM DELETED", () =>
+      auditRoomDeleted({
+        room: deletedRoomSnapshot,
+        userId: getUserId(req),
+        context: auditContext,
+      }),
+    );
 
     // =================================================
     // RESPONSE

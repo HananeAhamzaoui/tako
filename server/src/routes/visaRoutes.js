@@ -21,6 +21,6 @@ router.post("/", auth, permission("visas.create"), createVisa);
 
 router.put("/:id", auth, permission("visas.update"), updateVisa);
 
-router.delete("/:id", auth, permission("visas.delete"), deleteVisa);
+// router.delete("/:id", auth, permission("visas.delete"), deleteVisa);
 
 module.exports = router;

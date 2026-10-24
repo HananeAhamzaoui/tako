@@ -7,8 +7,6 @@ const Program = require("../models/Program");
 const Trip = require("../models/Trip");
 const Customer = require("../models/Customer");
 
-const logAudit = require("../utils/auditLogger");
-
 const { uploadBuffer } = require("../utils/cloudinaryFiles");
 
 const {
@@ -19,32 +17,6 @@ const {
 // HELPERS
 // =====================================================
 
-const getCustomerName = (customer) => {
-  if (!customer) {
-    return "";
-  }
-
-  const frName = [
-    customer.frFirstName,
-    customer.frLastName,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  if (frName) {
-    return frName;
-  }
-
-  return [
-    customer.arFirstName,
-    customer.arLastName,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-};
-
 const getCustomerTrip = async (customer) => {
   if (!customer?.tripId) {
     return null;
@@ -54,13 +26,14 @@ const getCustomerTrip = async (customer) => {
 };
 
 const makeCloudinaryPublicId = (file) => {
-  const originalName = path
-    .parse(file?.originalname || "document")
-    .name
-    .replace(/[^a-zA-Z0-9_-]/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 80) || "document";
+  const originalName =
+    path
+      .parse(file?.originalname || "document")
+      .name
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 80) || "document";
 
   return `${originalName}_${Date.now()}_${Math.floor(
     Math.random() * 100000,
@@ -112,6 +85,7 @@ const uploadDocumentToCloudinary = async (
   if (!folder) {
     throw new Error("Cloudinary folder could not be determined.");
   }
+
   const result = await uploadBuffer(file.buffer, {
     folder,
     publicId: makeCloudinaryPublicId(file),
@@ -154,7 +128,6 @@ exports.uploadPassportFile = async (req, res) => {
       });
     }
 
-    const customerName = getCustomerName(customer);
     const trip = await getCustomerTrip(customer);
 
     if (!trip) {
@@ -163,60 +136,16 @@ exports.uploadPassportFile = async (req, res) => {
       });
     }
 
-    const oldImage = passport.image || "";
-    const oldStatus = passport.status;
-
     const newImage = await uploadDocumentToCloudinary(
       "passport",
       passport._id,
       req.file,
     );
 
-    const imageWasAdded = !oldImage && !!newImage;
-    const imageWasReplaced =
-      !!oldImage && !!newImage && oldImage !== newImage;
-
-    const oldData = {
-      image: oldImage,
-      status: oldStatus,
-    };
-
     passport.image = newImage;
     passport.status = "approved";
 
     await passport.save();
-
-    if (imageWasAdded) {
-      await logAudit({
-        action: "CREATE",
-        entity: "Passport",
-        entityId: passport._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم إضافة جواز سفر المعتمر ${customerName} في رحلة ${trip.name || ""}.`
-          : `تم إضافة جواز سفر المعتمر في رحلة ${trip.name || ""}.`,
-        oldData,
-        newData: {
-          image: passport.image,
-          status: passport.status,
-        },
-      });
-    } else if (imageWasReplaced) {
-      await logAudit({
-        action: "UPDATE",
-        entity: "Passport",
-        entityId: passport._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم تحديث جواز سفر المعتمر ${customerName} في رحلة ${trip.name || ""}.`
-          : `تم تحديث جواز سفر المعتمر في رحلة ${trip.name || ""}.`,
-        oldData,
-        newData: {
-          image: passport.image,
-          status: passport.status,
-        },
-      });
-    }
 
     return res.json(passport);
   } catch (error) {
@@ -242,70 +171,12 @@ exports.clearPassportFile = async (req, res) => {
       });
     }
 
-    // =====================================================
-    // SAVE OLD DATA FOR AUDIT
-    // =====================================================
-
-    const oldData = {
-      image: passport.image || "",
-      number: passport.number || "",
-      expiryDate: passport.expiryDate || null,
-      status: passport.status,
-    };
-
-    // =====================================================
-    // CHECK IF PASSPORT HAS DATA
-    // =====================================================
-
-    const hasData =
-      !!passport.image ||
-      !!passport.number ||
-      !!passport.expiryDate;
-
-    // =====================================================
-    // GET CUSTOMER AND TRIP
-    // =====================================================
-
-    const customer = await Customer.findById(
-      passport.customerId
-    );
-
-    const customerName = getCustomerName(customer);
-    const trip = await getCustomerTrip(customer);
-
-    // =====================================================
-    // CLEAR ALL PASSPORT DATA
-    // =====================================================
-
     passport.image = "";
     passport.number = "";
     passport.expiryDate = null;
     passport.status = "pending";
 
     await passport.save();
-
-    // =====================================================
-    // AUDIT LOG
-    // =====================================================
-
-    if (hasData) {
-      await logAudit({
-        action: "DELETE",
-        entity: "Passport",
-        entityId: passport._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم حذف بيانات جواز سفر المعتمر ${customerName} في رحلة ${trip?.name || ""}.`
-          : `تم حذف بيانات جواز سفر المعتمر في رحلة ${trip?.name || ""}.`,
-        oldData,
-        newData: {
-          image: passport.image,
-          number: passport.number,
-          expiryDate: passport.expiryDate,
-          status: passport.status,
-        },
-      });
-    }
 
     return res.json(passport);
   } catch (error) {
@@ -318,7 +189,7 @@ exports.clearPassportFile = async (req, res) => {
           Object.entries(error.errors).map(([field, value]) => [
             field,
             value.message,
-          ])
+          ]),
         ),
       });
     }
@@ -357,7 +228,6 @@ exports.uploadVisaFile = async (req, res) => {
       });
     }
 
-    const customerName = getCustomerName(customer);
     const trip = await getCustomerTrip(customer);
 
     if (!trip) {
@@ -366,60 +236,16 @@ exports.uploadVisaFile = async (req, res) => {
       });
     }
 
-    const oldImage = visa.image || "";
-    const oldStatus = visa.status;
-
     const newImage = await uploadDocumentToCloudinary(
       "visa",
       visa._id,
       req.file,
     );
 
-    const imageWasAdded = !oldImage && !!newImage;
-    const imageWasReplaced =
-      !!oldImage && !!newImage && oldImage !== newImage;
-
-    const oldData = {
-      image: oldImage,
-      status: oldStatus,
-    };
-
     visa.image = newImage;
     visa.status = "approved";
 
     await visa.save();
-
-    if (imageWasAdded) {
-      await logAudit({
-        action: "CREATE",
-        entity: "Visa",
-        entityId: visa._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم إضافة تأشيرة المعتمر ${customerName} في رحلة ${trip.name || ""}.`
-          : `تم إضافة تأشيرة المعتمر في رحلة ${trip.name || ""}.`,
-        oldData,
-        newData: {
-          image: visa.image,
-          status: visa.status,
-        },
-      });
-    } else if (imageWasReplaced) {
-      await logAudit({
-        action: "UPDATE",
-        entity: "Visa",
-        entityId: visa._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم تحديث تأشيرة المعتمر ${customerName} في رحلة ${trip.name || ""}.`
-          : `تم تحديث تأشيرة المعتمر في رحلة ${trip.name || ""}.`,
-        oldData,
-        newData: {
-          image: visa.image,
-          status: visa.status,
-        },
-      });
-    }
 
     return res.json(visa);
   } catch (error) {
@@ -454,34 +280,10 @@ exports.clearVisaFile = async (req, res) => {
       return res.json(visa);
     }
 
-    const oldData = {
-      image: oldImage,
-      status: visa.status,
-    };
-
-    const customer = await Customer.findById(visa.customerId);
-    const customerName = getCustomerName(customer);
-    const trip = await getCustomerTrip(customer);
-
     visa.image = "";
     visa.status = "pending";
 
     await visa.save();
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Visa",
-      entityId: visa._id,
-      userId: req.user.id,
-      description: customerName
-        ? `تم حذف تأشيرة المعتمر ${customerName} في رحلة ${trip?.name || ""}.`
-        : `تم حذف تأشيرة المعتمر في رحلة ${trip?.name || ""}.`,
-      oldData,
-      newData: {
-        image: visa.image,
-        status: visa.status,
-      },
-    });
 
     return res.json(visa);
   } catch (error) {
@@ -521,7 +323,6 @@ exports.uploadTicketFile = async (req, res) => {
       });
     }
 
-    const customerName = getCustomerName(customer);
     const trip = await getCustomerTrip(customer);
 
     if (!trip) {
@@ -530,60 +331,16 @@ exports.uploadTicketFile = async (req, res) => {
       });
     }
 
-    const oldImage = ticket.image || "";
-    const oldStatus = ticket.status;
-
     const newImage = await uploadDocumentToCloudinary(
       "ticket",
       ticket._id,
       req.file,
     );
 
-    const imageWasAdded = !oldImage && !!newImage;
-    const imageWasReplaced =
-      !!oldImage && !!newImage && oldImage !== newImage;
-
-    const oldData = {
-      image: oldImage,
-      status: oldStatus,
-    };
-
     ticket.image = newImage;
     ticket.status = "approved";
 
     await ticket.save();
-
-    if (imageWasAdded) {
-      await logAudit({
-        action: "CREATE",
-        entity: "Ticket",
-        entityId: ticket._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم إضافة تذكرة المعتمر ${customerName} في رحلة ${trip.name || ""}.`
-          : `تم إضافة تذكرة المعتمر في رحلة ${trip.name || ""}.`,
-        oldData,
-        newData: {
-          image: ticket.image,
-          status: ticket.status,
-        },
-      });
-    } else if (imageWasReplaced) {
-      await logAudit({
-        action: "UPDATE",
-        entity: "Ticket",
-        entityId: ticket._id,
-        userId: req.user.id,
-        description: customerName
-          ? `تم تحديث تذكرة المعتمر ${customerName} في رحلة ${trip.name || ""}.`
-          : `تم تحديث تذكرة المعتمر في رحلة ${trip.name || ""}.`,
-        oldData,
-        newData: {
-          image: ticket.image,
-          status: ticket.status,
-        },
-      });
-    }
 
     return res.json(ticket);
   } catch (error) {
@@ -618,34 +375,10 @@ exports.clearTicketFile = async (req, res) => {
       return res.json(ticket);
     }
 
-    const oldData = {
-      image: oldImage,
-      status: ticket.status,
-    };
-
-    const customer = await Customer.findById(ticket.customerId);
-    const customerName = getCustomerName(customer);
-    const trip = await getCustomerTrip(customer);
-
     ticket.image = "";
     ticket.status = "pending";
 
     await ticket.save();
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Ticket",
-      entityId: ticket._id,
-      userId: req.user.id,
-      description: customerName
-        ? `تم حذف تذكرة المعتمر ${customerName} في رحلة ${trip?.name || ""}.`
-        : `تم حذف تذكرة المعتمر في رحلة ${trip?.name || ""}.`,
-      oldData,
-      newData: {
-        image: ticket.image,
-        status: ticket.status,
-      },
-    });
 
     return res.json(ticket);
   } catch (error) {
@@ -686,43 +419,9 @@ exports.uploadProgramFile = async (req, res) => {
       req.query.tripId,
     );
 
-    const imageWasAdded = !oldImage && !!newImage;
-    const imageWasReplaced =
-      !!oldImage && !!newImage && oldImage !== newImage;
-
     program.image = newImage;
 
     await program.save();
-
-    if (imageWasAdded) {
-      await logAudit({
-        action: "CREATE",
-        entity: "Program",
-        entityId: program._id,
-        userId: req.user.id,
-        description: `تم إضافة ملف البرنامج ${program.name || "البرنامج"}.`,
-        oldData: {
-          image: oldImage,
-        },
-        newData: {
-          image: program.image,
-        },
-      });
-    } else if (imageWasReplaced) {
-      await logAudit({
-        action: "UPDATE",
-        entity: "Program",
-        entityId: program._id,
-        userId: req.user.id,
-        description: `تم تحديث ملف البرنامج ${program.name || "البرنامج"}.`,
-        oldData: {
-          image: oldImage,
-        },
-        newData: {
-          image: program.image,
-        },
-      });
-    }
 
     return res.json(program);
   } catch (error) {

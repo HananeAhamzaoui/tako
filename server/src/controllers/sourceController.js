@@ -1,7 +1,29 @@
 const Source = require("../models/Source");
 const Customer = require("../models/Customer");
 
-const logAudit = require("../utils/auditLogger");
+const {
+  auditSourceCreated,
+  auditSourceUpdated,
+  auditSourceDeleted,
+} = require("../audits");
+
+// =====================================================
+// AUDIT HELPER
+// Audit failures should not prevent the main operation.
+// =====================================================
+
+const runAudit = async (auditFunction, data) => {
+  try {
+    return await auditFunction(data);
+  } catch (error) {
+    console.error(
+      `AUDIT ERROR(${ auditFunction.name }): `,
+      error,
+    );
+
+    return null;
+  }
+};
 
 // =====================================================
 // GET ALL
@@ -9,7 +31,9 @@ const logAudit = require("../utils/auditLogger");
 
 exports.getSources = async (req, res) => {
   try {
-    const sources = await Source.find().sort({ name: 1 }).lean();
+    const sources = await Source.find()
+      .sort({ name: 1 })
+      .lean();
 
     res.json(sources);
   } catch (error) {
@@ -86,17 +110,12 @@ exports.createSource = async (req, res) => {
     });
 
     // ===================================================
-    // AUDIT LOG
+    // AUDIT SOURCE CREATED
     // ===================================================
 
-    await logAudit({
-      action: "CREATE",
-      entity: "Source",
-      entityId: source._id,
-      userId: req.user.id,
-      description: `تم إنشاء العميل ${source.name}.`,
-      oldData: null,
-      newData: source.toObject(),
+    await runAudit(auditSourceCreated, {
+      source,
+      userId: req.user?._id || req.user?.id,
     });
 
     // ===================================================
@@ -148,11 +167,8 @@ exports.updateSource = async (req, res) => {
       });
     }
 
-    // ===================================================
-    // SAVE OLD DATA
-    // ===================================================
-
-    const oldData = oldSource.toObject();
+    // Preserve the original values for the audit snapshot.
+    const oldSourceData = oldSource.toObject();
 
     // ===================================================
     // BUILD UPDATE DATA
@@ -208,19 +224,13 @@ exports.updateSource = async (req, res) => {
     }
 
     // ===================================================
-    // AUDIT LOG
+    // AUDIT SOURCE UPDATED
     // ===================================================
 
-    await logAudit({
-      action: "UPDATE",
-      entity: "Source",
-      entityId: source._id,
-      userId: req.user.id,
-      description: `تم تحديث العميل ${
-        source.name || oldSource.name || "غير محدد"
-      }. `,
-      oldData,
-      newData: source.toObject(),
+    await runAudit(auditSourceUpdated, {
+      oldRecord: oldSourceData,
+      newRecord: source,
+      userId: req.user?._id || req.user?.id,
     });
 
     // ===================================================
@@ -273,12 +283,6 @@ exports.deleteSource = async (req, res) => {
     }
 
     // ===================================================
-    // SAVE OLD SOURCE DATA
-    // ===================================================
-
-    const oldData = source.toObject();
-
-    // ===================================================
     // FIND CUSTOMERS USING THIS SOURCE
     // ===================================================
 
@@ -288,7 +292,9 @@ exports.deleteSource = async (req, res) => {
       .select("_id")
       .lean();
 
-    const customerIds = customersUsingSource.map((customer) => customer._id);
+    const customerIds = customersUsingSource.map(
+      (customer) => customer._id,
+    );
 
     // ===================================================
     // CLEAR SOURCE FROM CUSTOMERS
@@ -312,30 +318,20 @@ exports.deleteSource = async (req, res) => {
     }
 
     // ===================================================
+    // AUDIT SOURCE DELETED
+    // Record the source before deleting it.
+    // ===================================================
+
+    await runAudit(auditSourceDeleted, {
+      source,
+      userId: req.user?._id || req.user?.id,
+    });
+
+    // ===================================================
     // DELETE SOURCE
     // ===================================================
 
     await Source.findByIdAndDelete(source._id);
-
-    // ===================================================
-    // AUDIT LOG
-    // ===================================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Source",
-      entityId: source._id,
-      userId: req.user.id,
-      description: `تم حذف العميل ${
-        source.name || "غير محدد"
-      } وإزالة ارتباطه من ${updatedCustomers} عميل.`,
-      oldData: {
-        source: oldData,
-        affectedCustomers: customerIds,
-        affectedCustomersCount: customerIds.length,
-      },
-      newData: null,
-    });
 
     // ===================================================
     // RESPONSE
@@ -343,7 +339,6 @@ exports.deleteSource = async (req, res) => {
 
     res.json({
       message: "Source deleted",
-
       updatedCustomers,
     });
   } catch (error) {

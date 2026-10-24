@@ -104,7 +104,7 @@ exports.createVisa = async (req, res) => {
     let image = "";
 
     if (req.file) {
-      image = `/uploads/visas/${req.file.filename}`;
+      image = req.file.path;
     }
 
     if (!image && req.body.image) {
@@ -167,7 +167,7 @@ exports.updateVisa = async (req, res) => {
     // ===================================================
 
     if (req.file) {
-      updateData.image = `/uploads/visas/${req.file.filename}`;
+      updateData.image = req.file.path;
       updateData.status = "approved";
     }
 

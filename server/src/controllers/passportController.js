@@ -2,7 +2,6 @@ const Passport = require("../models/Passport");
 const Customer = require("../models/Customer");
 
 const {
-  getCustomerName,
   createPassport,
   checkDuplicatePassportNumber,
   normalizePassportData,
@@ -211,11 +210,7 @@ exports.uploadPassportImage = async (req, res) => {
       });
     }
 
-    const imagePath = `/uploads/${req.file.path
-      .split("uploads")
-      .pop()
-      .replace(/\\/g, "/")
-      .replace(/^\/+/, "")}`;
+    const imagePath = req.file.path;
 
     passport.image = imagePath;
     passport.status = "approved";

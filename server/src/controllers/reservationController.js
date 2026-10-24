@@ -6,8 +6,6 @@ const Trip = require("../models/Trip");
 const TripHotel = require("../models/TripHotel");
 const Customer = require("../models/Customer");
 
-const logAudit = require("../utils/auditLogger");
-
 // =====================================================
 // CUSTOMER CONTROLLER
 // =====================================================
@@ -382,20 +380,6 @@ exports.createReservation = async (req, res) => {
     });
 
     // -------------------------------------------------
-    // AUDIT
-    // -------------------------------------------------
-
-    await logAudit({
-      userId: req.user.id,
-      action: "CREATE",
-      entity: "Reservation",
-      entityId: reservation._id,
-      description: `تم إنشاء الحجز رقم ${reservation.number} في فندق ${hotel.name}`,
-      oldData: null,
-      newData: reservation.toObject(),
-    });
-
-    // -------------------------------------------------
     // RESPONSE
     // -------------------------------------------------
 
@@ -457,12 +441,6 @@ exports.updateReservation = async (req, res) => {
         message: "الحجز غير موجود",
       });
     }
-
-    // -------------------------------------------------
-    // OLD DATA
-    // -------------------------------------------------
-
-    const oldData = reservation.toObject();
 
     // -------------------------------------------------
     // VALIDATE TRIP
@@ -591,20 +569,6 @@ exports.updateReservation = async (req, res) => {
     await reservation.save();
 
     // -------------------------------------------------
-    // AUDIT
-    // -------------------------------------------------
-
-    await logAudit({
-      userId: req.user.id,
-      action: "UPDATE",
-      entity: "Reservation",
-      entityId: reservation._id,
-      description: `تم تعديل الحجز رقم ${reservation.number} في فندق ${hotel.name}`,
-      oldData,
-      newData: reservation.toObject(),
-    });
-
-    // -------------------------------------------------
     // RESPONSE
     // -------------------------------------------------
 
@@ -683,20 +647,6 @@ exports.deleteReservation = async (req, res) => {
     // -------------------------------------------------
 
     await Reservation.findByIdAndDelete(id);
-
-    // -------------------------------------------------
-    // AUDIT
-    // -------------------------------------------------
-
-    await logAudit({
-      userId: req.user.id,
-      action: "DELETE",
-      entity: "Reservation",
-      entityId: reservation._id,
-      description: `تم حذف الحجز رقم ${reservation.number}`,
-      oldData: reservation,
-      newData: null,
-    });
 
     // -------------------------------------------------
     // RESPONSE
@@ -821,29 +771,6 @@ exports.assignCustomerToReservation = async (req, res) => {
     await customer.save();
 
     // -------------------------------------------------
-    // AUDIT
-    // -------------------------------------------------
-
-    const customerName =
-      `${customer.arFirstName || ""} ${customer.arLastName || ""
-        }`.trim();
-
-    await logAudit({
-      userId: req.user.id,
-      action: "UPDATE",
-      entity: "Customer",
-      entityId: customer._id,
-      description: `تم إضافة المعتمر ${customerName} إلى الحجز رقم ${reservation.number
-        } في فندق ${reservation.hotelId?.name || ""}`,
-      oldData: {
-        reservationId: null,
-      },
-      newData: {
-        reservationId: reservation._id,
-      },
-    });
-
-    // -------------------------------------------------
     // RESPONSE
     // -------------------------------------------------
 
@@ -934,34 +861,9 @@ exports.removeCustomerFromReservation = async (req, res) => {
     // REMOVE
     // -------------------------------------------------
 
-    const oldReservationId = customer.reservationId;
-
     customer.reservationId = null;
 
     await customer.save();
-
-    // -------------------------------------------------
-    // AUDIT
-    // -------------------------------------------------
-
-    const customerName =
-      `${customer.arFirstName || ""} ${customer.arLastName || ""
-        }`.trim();
-
-    await logAudit({
-      userId: req.user.id,
-      action: "UPDATE",
-      entity: "Customer",
-      entityId: customer._id,
-      description: `تم إزالة المعتمر ${customerName} من الحجز رقم ${reservation.number
-        } في فندق ${reservation.hotelId?.name || ""}`,
-      oldData: {
-        reservationId: oldReservationId,
-      },
-      newData: {
-        reservationId: null,
-      },
-    });
 
     // -------------------------------------------------
     // RESPONSE

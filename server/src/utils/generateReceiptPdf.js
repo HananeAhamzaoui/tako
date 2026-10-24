@@ -8,8 +8,6 @@ const PDFDocument = require("pdfkit");
 
 const { uploadBuffer } = require("./cloudinaryFiles");
 const { getTripCloudinaryFolder } = require("./tripCloudinaryFolders");
-const logAudit = require("./auditLogger");
-
 // =====================================================
 // HELPERS
 // =====================================================
@@ -428,12 +426,6 @@ const generateReceiptPdf = async (receiptId, userId) => {
   const fileName = `${safeReceiptNumber}.pdf`;
 
   // ===================================================
-  // OLD PATH
-  // ===================================================
-
-  const oldPdfPath = receipt.pdfPath || null;
-
-  // ===================================================
   // PDF DOCUMENT
   // A4 LANDSCAPE, BLACK AND WHITE
   // ===================================================
@@ -754,27 +746,6 @@ const generateReceiptPdf = async (receiptId, userId) => {
   receipt.pdfPath = newPdfPath;
 
   await receipt.save();
-
-  // ===================================================
-  // AUDIT
-  // ===================================================
-
-  await logAudit({
-    action: "UPDATE",
-    entity: "Receipt",
-    entityId: receipt._id,
-    userId,
-    description:
-      `تم إنشاء ملف PDF للوصول رقم ${receipt.receiptNumber}.`,
-    oldData: {
-      pdfPath: oldPdfPath,
-    },
-    newData: {
-      pdfPath: newPdfPath,
-    },
-  });
-
-  return newPdfPath;
 };
 
 module.exports = generateReceiptPdf;

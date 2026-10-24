@@ -92,7 +92,7 @@ exports.createTicket = async (req, res) => {
     // -------------------------------------------------
 
     const image = req.file
-      ? `/uploads/tickets/${req.file.filename}`
+      ? req.file.path
       : req.body.image || "";
 
     const status = image ? "approved" : "pending";
@@ -151,7 +151,7 @@ exports.updateTicket = async (req, res) => {
     // -------------------------------------------------
 
     if (req.file) {
-      updateData.image = `/uploads/tickets/${req.file.filename}`;
+      updateData.image = req.file.path;
       updateData.status = "approved";
     } else if (req.body.image !== undefined) {
       updateData.image = req.body.image || "";

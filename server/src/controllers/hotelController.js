@@ -4,7 +4,26 @@ const TripHotel = require("../models/TripHotel");
 const Room = require("../models/Room");
 const Customer = require("../models/Customer");
 
-const logAudit = require("../utils/auditLogger");
+const {
+  auditHotelCreated,
+  auditHotelUpdated,
+  auditHotelDeleted,
+  snapshotData,
+} = require("../audits");
+
+// =====================================================
+// AUDIT HELPERS
+// =====================================================
+
+const getUserId = (req) => req.user?._id || req.user?.id || null;
+
+const safeAudit = async (auditName, auditAction) => {
+  try {
+    await auditAction();
+  } catch (error) {
+    console.error(`${ auditName } ERROR: `, error);
+  }
+};
 
 // =====================================================
 // GET ALL HOTELS
@@ -169,19 +188,19 @@ exports.createHotel = async (req, res) => {
     });
 
     // =================================================
-    // AUDIT
+    // AUDIT: HOTEL CREATED
     // =================================================
 
-    // CREATE HOTEL
-    await logAudit({
-      action: "CREATE",
-      entity: "Hotel",
-      entityId: hotel._id,
-      userId: req.user.id,
-      description: `تم إضافة الفندق ${hotel.name}.`,
-      oldData: null,
-      newData: hotel.toObject(),
-    });
+    await safeAudit("AUDIT HOTEL CREATED", () =>
+      auditHotelCreated({
+        hotel,
+        userId: getUserId(req),
+      }),
+    );
+
+    // =================================================
+    // RESPONSE
+    // =================================================
 
     res.status(201).json(hotel);
   } catch (error) {
@@ -281,23 +300,6 @@ exports.attachHotelToTrip = async (req, res) => {
     });
 
     // =================================================
-    // AUDIT
-    // =================================================
-
-    // ATTACH HOTEL TO TRIP
-    await logAudit({
-      action: "CREATE",
-      entity: "Trip",
-      entityId: tripHotel._id,
-      userId: req.user.id,
-      description: `تم إضافة الفندق ${hotel.name} إلى الرحلة ${
-        trip.name || "غير محددة"
-      }.`,
-      oldData: null,
-      newData: tripHotel.toObject(),
-    });
-
-    // =================================================
     // RESPONSE
     // =================================================
 
@@ -385,24 +387,16 @@ exports.createHotelForTrip = async (req, res) => {
     });
 
     // =================================================
-    // AUDIT
+    // AUDIT: HOTEL CREATED
+    // Only after both operations succeed
     // =================================================
 
-    // CREATE HOTEL + ATTACH TO TRIP
-    await logAudit({
-      action: "CREATE",
-      entity: "Trip",
-      entityId: tripHotel._id,
-      userId: req.user.id,
-      description: `تم إضافة الفندق ${hotel.name} وربطه بالرحلة ${
-        trip.name || "غير محددة"
-      }.`,
-      oldData: null,
-      newData: {
-        hotel: hotel.toObject(),
-        tripHotel: tripHotel.toObject(),
-      },
-    });
+    await safeAudit("AUDIT HOTEL CREATED FOR TRIP", () =>
+      auditHotelCreated({
+        hotel,
+        userId: getUserId(req),
+      }),
+    );
 
     // =================================================
     // RESPONSE
@@ -534,25 +528,6 @@ exports.removeHotelFromTrip = async (req, res) => {
     await TripHotel.findByIdAndDelete(tripHotel._id);
 
     // =================================================
-    // AUDIT
-    // =================================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Trip",
-      entityId: tripHotel._id,
-      userId: req.user.id,
-      description: `تم حذف الفندق ${hotel.name} من الرحلة ${
-        trip.name || "غير محددة"
-      }.`,
-      oldData: {
-        tripHotel: tripHotel.toObject(),
-        deletedRooms: deletedRooms.deletedCount,
-      },
-      newData: null,
-    });
-
-    // =================================================
     // RESPONSE
     // =================================================
 
@@ -583,7 +558,11 @@ exports.updateHotel = async (req, res) => {
       });
     }
 
-    const oldData = hotel.toObject();
+    // =================================================
+    // SAVE ORIGINAL DATA FOR AUDIT
+    // =================================================
+
+    const oldRecord = snapshotData(hotel);
 
     // =================================================
     // NAME
@@ -638,22 +617,21 @@ exports.updateHotel = async (req, res) => {
 
     await hotel.save();
 
-    const newData = hotel.toObject();
-
     // =================================================
-    // AUDIT
+    // AUDIT: HOTEL UPDATED
     // =================================================
 
-    // UPDATE HOTEL
-    await logAudit({
-      action: "UPDATE",
-      entity: "Hotel",
-      entityId: hotel._id,
-      userId: req.user.id,
-      description: `تم تحديث الفندق ${hotel.name}.`,
-      oldData,
-      newData,
-    });
+    await safeAudit("AUDIT HOTEL UPDATED", () =>
+      auditHotelUpdated({
+        oldRecord,
+        newRecord: hotel,
+        userId: getUserId(req),
+      }),
+    );
+
+    // =================================================
+    // RESPONSE
+    // =================================================
 
     res.json(hotel);
   } catch (error) {
@@ -727,14 +705,10 @@ exports.deleteHotel = async (req, res) => {
     }
 
     // =================================================
-    // SAVE OLD DATA FOR AUDIT
+    // SAVE ORIGINAL DATA FOR AUDIT
     // =================================================
 
-    const oldData = {
-      hotel: hotel.toObject(),
-      roomsCount: rooms.length,
-      roomIds,
-    };
+    const deletedHotelSnapshot = snapshotData(hotel);
 
     // =================================================
     // DELETE ALL TRIP RELATIONSHIPS
@@ -759,23 +733,15 @@ exports.deleteHotel = async (req, res) => {
     await Hotel.findByIdAndDelete(hotel._id);
 
     // =================================================
-    // AUDIT
+    // AUDIT: HOTEL DELETED
     // =================================================
 
-    // DELETE HOTEL COMPLETELY
-    await logAudit({
-      action: "DELETE",
-      entity: "Hotel",
-      entityId: hotel._id,
-      userId: req.user.id,
-      description: `تم حذف الفندق ${hotel.name} بالكامل.`,
-      oldData: {
-        ...oldData,
-        deletedTripHotels: deletedTripHotels.deletedCount,
-        deletedRooms: deletedRooms.deletedCount,
-      },
-      newData: null,
-    });
+    await safeAudit("AUDIT HOTEL DELETED", () =>
+      auditHotelDeleted({
+        hotel: deletedHotelSnapshot,
+        userId: getUserId(req),
+      }),
+    );
 
     // =================================================
     // RESPONSE

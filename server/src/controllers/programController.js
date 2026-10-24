@@ -3,8 +3,6 @@ const TripProgram = require("../models/TripProgram");
 const Customer = require("../models/Customer");
 const Trip = require("../models/Trip");
 
-const logAudit = require("../utils/auditLogger");
-
 // =====================================================
 // GET ALL PROGRAMS
 // =====================================================
@@ -159,33 +157,6 @@ exports.createProgram = async (req, res) => {
     }
 
     // ===============================================
-    // AUDIT LOG
-    // ===============================================
-
-    let description = `تم إضافة البرنامج ${name || "غير محدد"}.`;
-
-    if (tripId) {
-      const trip = await Trip.findById(tripId).select("name");
-
-      description = `تم إضافة البرنامج ${
-        name || "غير محدد"
-      } وربطه بالرحلة ${trip?.name || tripId}.`;
-    }
-
-    await logAudit({
-      action: "CREATE",
-      entity: "Program",
-      entityId: program._id,
-      userId: req.user.id,
-      description,
-      oldData: null,
-      newData: {
-        program: program.toObject(),
-        tripProgram: tripProgram ? tripProgram.toObject() : null,
-      },
-    });
-
-    // ===============================================
     // RESPONSE
     // ===============================================
 
@@ -224,12 +195,6 @@ exports.updateProgram = async (req, res) => {
     }
 
     // ===============================================
-    // OLD DATA
-    // ===============================================
-
-    const oldData = program.toObject();
-
-    // ===============================================
     // UPDATE ONLY PROGRAM INFORMATION
     // ===============================================
 
@@ -242,26 +207,6 @@ exports.updateProgram = async (req, res) => {
     }
 
     await program.save();
-
-    // ===============================================
-    // NEW DATA
-    // ===============================================
-
-    const newData = program.toObject();
-
-    // ===============================================
-    // AUDIT LOG
-    // ===============================================
-
-    await logAudit({
-      action: "UPDATE",
-      entity: "Program",
-      entityId: program._id,
-      userId: req.user.id,
-      description: `تم تحديث البرنامج ${program.name || "غير محدد"}.`,
-      oldData,
-      newData,
-    });
 
     // ===============================================
     // RESPONSE
@@ -301,48 +246,12 @@ exports.updateProgramNumber = async (req, res) => {
     }
 
     // ===============================================
-    // OLD DATA
-    // ===============================================
-
-    const oldData = tripProgram.toObject();
-
-    // ===============================================
     // UPDATE NUMBER
     // ===============================================
 
     tripProgram.number = number;
 
     await tripProgram.save();
-
-    // ===============================================
-    // NEW DATA
-    // ===============================================
-
-    const newData = tripProgram.toObject();
-
-    // ===============================================
-    // GET PROGRAM + TRIP
-    // ===============================================
-
-    const program = await Program.findById(req.params.id).select("name");
-
-    const trip = await Trip.findById(tripId).select("name");
-
-    // ===============================================
-    // AUDIT LOG
-    // ===============================================
-
-    await logAudit({
-      action: "UPDATE",
-      entity: "Program",
-      entityId: program?._id || req.params.id,
-      userId: req.user.id,
-      description: `تم تحديث رقم البرنامج ${
-        program?.name || req.params.id
-      } إلى ${number} في الرحلة ${trip?.name || tripId}.`,
-      oldData,
-      newData,
-    });
 
     // ===============================================
     // RESPONSE
@@ -379,26 +288,12 @@ exports.deleteProgram = async (req, res) => {
     }
 
     // ===============================================
-    // SAVE OLD PROGRAM DATA
-    // ===============================================
-
-    const oldData = program.toObject();
-
-    // ===============================================
     // SAVE TRIP RELATIONSHIPS
     // ===============================================
 
     const tripPrograms = await TripProgram.find({
       program: program._id,
     });
-
-    // ===============================================
-    // FIND CUSTOMERS USING THIS PROGRAM
-    // ===============================================
-
-    const customers = await Customer.find({
-      programId: program._id,
-    }).select("_id programId");
 
     // ===============================================
     // SET CUSTOMER PROGRAM ID TO NULL
@@ -428,24 +323,6 @@ exports.deleteProgram = async (req, res) => {
     // ===============================================
 
     await Program.findByIdAndDelete(program._id);
-
-    // ===============================================
-    // AUDIT LOG
-    // ===============================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Program",
-      entityId: program._id,
-      userId: req.user.id,
-      description: `تم حذف البرنامج ${program.name || "غير محدد"}.`,
-      oldData: {
-        program: oldData,
-        tripPrograms: tripPrograms.map((item) => item.toObject()),
-        customersAffected: customers.map((customer) => customer.toObject()),
-      },
-      newData: null,
-    });
 
     // ===============================================
     // RESPONSE
@@ -509,34 +386,6 @@ exports.attachProgramToTrip = async (req, res) => {
     });
 
     // ===============================================
-    // GET TRIP
-    // ===============================================
-
-    const trip = await Trip.findById(tripId).select("name");
-
-    // ===============================================
-    // AUDIT LOG
-    // ===============================================
-
-    await logAudit({
-      action: "CREATE",
-      entity: "Program",
-      entityId: program._id,
-      userId: req.user.id,
-      description: `تم إضافة البرنامج ${program.name || "غير محدد"} إلى الرحلة ${
-        trip?.name || tripId
-      }.`,
-      oldData: null,
-      newData: {
-        tripProgram: tripProgram.toObject(),
-        program: {
-          _id: program._id,
-          name: program.name,
-        },
-      },
-    });
-
-    // ===============================================
     // RESPONSE
     // ===============================================
 
@@ -579,40 +428,10 @@ exports.detachProgramFromTrip = async (req, res) => {
     }
 
     // ===============================================
-    // SAVE OLD DATA
-    // ===============================================
-
-    const oldData = tripProgram.toObject();
-
-    // ===============================================
-    // GET PROGRAM + TRIP
-    // ===============================================
-
-    const program = await Program.findById(req.params.id).select("name");
-
-    const trip = await Trip.findById(tripId).select("name");
-
-    // ===============================================
     // DELETE RELATIONSHIP
     // ===============================================
 
     await TripProgram.findByIdAndDelete(tripProgram._id);
-
-    // ===============================================
-    // AUDIT LOG
-    // ===============================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Program",
-      entityId: program?._id || req.params.id,
-      userId: req.user.id,
-      description: `تم حذف البرنامج ${
-        program?.name || req.params.id
-      } من الرحلة ${trip?.name || tripId}.`,
-      oldData,
-      newData: null,
-    });
 
     // ===============================================
     // RESPONSE

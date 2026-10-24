@@ -1,9 +1,4 @@
 const Receipt = require("../models/Receipt");
-const Payment = require("../models/Payment");
-const Account = require("../models/Account");
-const Customer = require("../models/Customer");
-
-const logAudit = require("../utils/auditLogger");
 
 // =====================================================
 // GET ALL RECEIPTS
@@ -185,63 +180,10 @@ exports.deleteReceipt = async (req, res) => {
     }
 
     // =================================================
-    // GET CUSTOMER NAME
-    // =================================================
-
-    const account = await Account.findById(
-      receipt.accountId
-    );
-
-    let customerName = "";
-
-    if (account?.responsibleCustomerId) {
-      const customer = await Customer.findById(
-        account.responsibleCustomerId
-      );
-
-      if (customer) {
-        customerName = `${customer.frFirstName || ""} ${customer.frLastName || ""
-          }`.trim();
-
-        if (!customerName) {
-          customerName = `${customer.arFirstName || ""} ${customer.arLastName || ""
-            }`.trim();
-        }
-      }
-    }
-
-    // =================================================
-    // OLD DATA
-    // =================================================
-
-    const oldData = {
-      receiptNumber: receipt.receiptNumber,
-      paymentId: receipt.paymentId,
-      accountId: receipt.accountId,
-      pdfPath: receipt.pdfPath || "",
-    };
-
-    // =================================================
     // DELETE RECEIPT RECORD
     // =================================================
 
     await Receipt.findByIdAndDelete(receipt._id);
-
-    // =================================================
-    // AUDIT LOG
-    // =================================================
-
-    await logAudit({
-      action: "DELETE",
-      entity: "Receipt",
-      entityId: receipt._id,
-      userId: req.user.id,
-      description: customerName
-        ? `تم حذف الإيصال رقم ${receipt.receiptNumber} للعميل ${customerName}.`
-        : `تم حذف الإيصال رقم ${receipt.receiptNumber}.`,
-      oldData,
-      newData: null,
-    });
 
     // =================================================
     // RESPONSE

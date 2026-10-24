@@ -1,36 +1,5 @@
 const Passport = require("../models/Passport");
 const Customer = require("../models/Customer");
-const logAudit = require("../utils/auditLogger");
-
-// =====================================================
-// CUSTOMER NAME
-// =====================================================
-
-const getCustomerName = (customer) => {
-  if (!customer) {
-    return "غير محدد";
-  }
-
-  const frName = [customer.frFirstName, customer.frLastName]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  if (frName) {
-    return frName;
-  }
-
-  const arName = [customer.arFirstName, customer.arLastName]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  if (arName) {
-    return arName;
-  }
-
-  return "غير محدد";
-};
 
 // =====================================================
 // NORMALIZE PASSPORT DATA
@@ -72,15 +41,10 @@ const checkDuplicatePassportNumber = async ({
   excludePassportId = null,
 }) => {
   // Empty passport numbers are allowed.
-  if (!number) {
+  if (!number || !tripId) {
     return;
   }
 
-  if (!tripId) {
-    return;
-  }
-
-  // Find customers belonging to this trip.
   const customers = await Customer.find({
     tripId,
   })
@@ -95,8 +59,6 @@ const checkDuplicatePassportNumber = async ({
     (customer) => customer._id,
   );
 
-  // Look for a passport with the same number
-  // belonging to one of the customers in this trip.
   const query = {
     number,
     customerId: {
@@ -104,18 +66,15 @@ const checkDuplicatePassportNumber = async ({
     },
   };
 
-  // When updating an existing passport, don't compare
-  // it against itself.
   if (excludePassportId) {
     query._id = {
       $ne: excludePassportId,
     };
   }
 
-  const existingPassport =
-    await Passport.findOne(query)
-      .select("_id customerId number")
-      .lean();
+  const existingPassport = await Passport.findOne(query)
+    .select("_id customerId number")
+    .lean();
 
   if (existingPassport) {
     const error = new Error(
@@ -138,23 +97,7 @@ const createPassport = async ({
   expiryDate = "",
   image = "",
   note = "",
-  userId,
-  auditDescription,
 }) => {
-  // ===================================================
-  // AUTH
-  // ===================================================
-
-  if (!userId) {
-    const error = new Error(
-      "Authenticated user not found",
-    );
-
-    error.statusCode = 401;
-
-    throw error;
-  }
-
   // ===================================================
   // CUSTOMER
   // ===================================================
@@ -163,13 +106,10 @@ const createPassport = async ({
     throw new Error("Customer ID is required");
   }
 
-  const customer =
-    await Customer.findById(customerId);
+  const customer = await Customer.findById(customerId);
 
   if (!customer) {
-    const error = new Error(
-      "Customer not found",
-    );
+    const error = new Error("Customer not found");
 
     error.statusCode = 404;
 
@@ -180,13 +120,12 @@ const createPassport = async ({
   // NORMALIZE
   // ===================================================
 
-  const passportData =
-    normalizePassportData({
-      number,
-      expiryDate,
-      image,
-      note,
-    });
+  const passportData = normalizePassportData({
+    number,
+    expiryDate,
+    image,
+    note,
+  });
 
   // ===================================================
   // CHECK DUPLICATE
@@ -194,7 +133,6 @@ const createPassport = async ({
 
   await checkDuplicatePassportNumber({
     number: passportData.number,
-
     tripId: customer.tripId,
   });
 
@@ -210,56 +148,22 @@ const createPassport = async ({
   // CREATE PASSPORT
   // ===================================================
 
-  const passport =
-    await Passport.create({
-      customerId: customer._id,
-
-      number: passportData.number,
-
-      expiryDate:
-        passportData.expiryDate,
-
-      image: passportData.image,
-
-      note: passportData.note,
-
-      status,
-    });
+  const passport = await Passport.create({
+    customerId: customer._id,
+    number: passportData.number,
+    expiryDate: passportData.expiryDate,
+    image: passportData.image,
+    note: passportData.note,
+    status,
+  });
 
   // ===================================================
   // LINK PASSPORT TO CUSTOMER
   // ===================================================
 
-  customer.passportId =
-    passport._id;
+  customer.passportId = passport._id;
 
   await customer.save();
-
-  // ===================================================
-  // AUDIT
-  // ===================================================
-
-  await logAudit({
-    action: "CREATE",
-
-    entity: "Passport",
-
-    entityId: passport._id,
-
-    userId,
-
-    description:
-      auditDescription ||
-      `تم إنشاء بيانات جواز سفر للعميل ${getCustomerName(
-        customer,
-      )
-      }.`,
-
-    oldData: null,
-
-    newData:
-      passport.toObject(),
-  });
 
   // ===================================================
   // RETURN
@@ -274,25 +178,13 @@ const createPassport = async ({
 
 const createEmptyPassport = async ({
   customerId,
-  userId,
-  auditDescription,
 }) => {
   return createPassport({
     customerId,
-
     number: "",
-
     expiryDate: "",
-
     image: "",
-
     note: "",
-
-    userId,
-
-    auditDescription:
-      auditDescription ||
-      "تم إنشاء جواز سفر فارغ.",
   });
 };
 
@@ -302,8 +194,6 @@ const createEmptyPassport = async ({
 
 const createManyEmptyPassports = async ({
   customers,
-  userId,
-  auditDescription,
 }) => {
   if (
     !Array.isArray(customers) ||
@@ -315,25 +205,9 @@ const createManyEmptyPassports = async ({
   const passports = [];
 
   for (const customer of customers) {
-    const description =
-      typeof auditDescription === "function"
-        ? auditDescription(customer)
-        : auditDescription;
-
-    const passport =
-      await createEmptyPassport({
-        customerId:
-          customer._id,
-
-        userId,
-
-        auditDescription:
-          description ||
-          `تم إنشاء جواز سفر فارغ للعميل المحجوز ${getCustomerName(
-            customer,
-          )
-          }. حالة الجواز: قيد الانتظار.`,
-      });
+    const passport = await createEmptyPassport({
+      customerId: customer._id,
+    });
 
     passports.push(passport);
   }
@@ -346,15 +220,9 @@ const createManyEmptyPassports = async ({
 // =====================================================
 
 module.exports = {
-  getCustomerName,
-
   normalizePassportData,
-
   checkDuplicatePassportNumber,
-
   createPassport,
-
   createEmptyPassport,
-
   createManyEmptyPassports,
 };
