@@ -6,7 +6,6 @@ import {
   Hotel,
   Plus,
   RefreshCw,
-  Search,
   Sparkles,
   Check,
   Trash2,
@@ -40,6 +39,12 @@ import useCustomers from "../components/customers/hooks/useCustomers";
 
 import { exportCustomersToExcel } from "../components/customers/utils/customerTableExport";
 
+import NotFound from "./NotFound";
+
+// =====================================================
+// SECTION TITLE
+// =====================================================
+
 function SectionTitle({ icon: Icon, eyebrow, title, description }) {
   return (
     <div className="mb-5 flex items-center gap-3">
@@ -68,6 +73,10 @@ function SectionTitle({ icon: Icon, eyebrow, title, description }) {
   );
 }
 
+// =====================================================
+// CUSTOMERS PAGE
+// =====================================================
+
 export default function Customers() {
   // =====================================================
   // UI MODALS
@@ -86,6 +95,10 @@ export default function Customers() {
 
   const {
     tripId,
+    trip,
+    isTripLoading,
+    isTripError,
+    tripError,
 
     data,
     filteredHotels,
@@ -142,6 +155,79 @@ export default function Customers() {
 
     handleTripChange,
   } = useCustomers();
+
+  // =====================================================
+  // INVALID TRIP
+  // =====================================================
+
+  // Wait for the trip request to finish before deciding
+  // whether the requested trip exists.
+  if (tripId && isTripLoading) {
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-[60vh] items-center justify-center bg-[#F5F7FA] px-4"
+      >
+        <div className="flex flex-col items-center gap-4 text-center">
+          <Loader2
+            size={38}
+            className="animate-spin text-[#2E72A8]"
+          />
+
+          <p className="text-sm font-bold text-gray-600">
+            جاري التحقق من بيانات الرحلة...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // A 404 response means the requested trip does not exist.
+  if (
+    tripId &&
+    isTripError &&
+    tripError?.response?.status === 404
+  ) {
+    return <NotFound />;
+  }
+
+  // Handle network errors and server errors separately from 404.
+  if (tripId && isTripError) {
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-[60vh] flex-col items-center justify-center bg-[#F5F7FA] px-4 text-center"
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+          <RefreshCw size={28} />
+        </div>
+
+        <h2 className="mt-5 text-lg font-extrabold text-gray-900">
+          تعذر تحميل بيانات الرحلة
+        </h2>
+
+        <p className="mt-2 max-w-md text-sm leading-6 text-gray-500">
+          حدث خطأ أثناء الاتصال بالخادم. تحقق من اتصالك بالإنترنت
+          ثم حاول مرة أخرى.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2E72A8] px-5 text-sm font-bold text-white transition hover:opacity-90"
+        >
+          <RefreshCw size={16} />
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
+
+  // If the request succeeded but returned no trip, show NotFound.
+  // This also supports APIs that return null instead of throwing 404.
+  if (tripId && !isTripLoading && !isTripError && !trip) {
+    return <NotFound />;
+  }
 
   // =====================================================
   // ADD HOTEL
@@ -363,14 +449,13 @@ export default function Customers() {
       className="min-h-full bg-[#F5F7FA] px-3 py-4 sm:px-5 sm:py-6 lg:px-8"
     >
       <div className="mx-auto w-full max-w-[1600px]">
-        {/* =================================================
-            PAGE HEADER
-        ================================================= */}
+        {/* PAGE HEADER */}
 
         <header className="relative z-20 mb-6 overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] text-white shadow-lg shadow-[#245D87]/10">
-          {/* Decorative shapes */}
           <div className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full bg-white/[0.06]" />
+
           <div className="pointer-events-none absolute -bottom-32 left-[35%] h-72 w-72 rounded-full border-[35px] border-white/[0.05]" />
+
           <div className="pointer-events-none absolute -right-12 -top-10 h-44 w-44 rounded-full bg-white/[0.05]" />
 
           <div className="relative p-5 sm:p-7 lg:p-8">
@@ -432,7 +517,8 @@ export default function Customers() {
               </div>
             </div>
 
-            {/* Trip controls */}
+            {/* TRIP CONTROLS */}
+
             <div className="relative z-50 mt-6 border-t border-white/15 pt-5">
               <CustomersHeader
                 tripId={tripId}
@@ -453,13 +539,12 @@ export default function Customers() {
           </div>
         </header>
 
-        {/* =================================================
-            NO TRIP
-        ================================================= */}
+        {/* NO TRIP SELECTED */}
 
         {!tripId && (
           <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white px-5 py-14 text-center shadow-sm sm:px-8 sm:py-16">
             <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#2E72A8]/[0.05]" />
+
             <div className="pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full bg-[#D17146]/[0.06]" />
 
             <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#2E72A8]/10 text-[#2E72A8]">
@@ -477,13 +562,12 @@ export default function Customers() {
           </section>
         )}
 
-        {/* =================================================
-            TRIP CONTENT
-        ================================================= */}
+        {/* TRIP CONTENT */}
 
         {tripId && (
           <div className="relative z-10 space-y-5">
             {/* STATISTICS */}
+
             {!isLoading && (
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5">
                 <SectionTitle
@@ -501,13 +585,14 @@ export default function Customers() {
             )}
 
             {/* BULK SELECTION + TABLE EXPORT */}
+
             {!isLoading && selectableCustomerIds.length > 0 && (
               <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
                 <div className="pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-[#2E72A8]/[0.04] blur-3xl" />
+
                 <div className="pointer-events-none absolute -bottom-28 -right-20 h-64 w-64 rounded-full bg-[#D17146]/[0.05] blur-3xl" />
 
                 <div className="relative flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-                  {/* Selection info */}
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${selectedCount > 0
@@ -545,7 +630,6 @@ export default function Customers() {
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -607,6 +691,7 @@ export default function Customers() {
             )}
 
             {/* LOADING */}
+
             {isLoading && (
               <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
                 <CustomersLoading />
@@ -614,6 +699,7 @@ export default function Customers() {
             )}
 
             {/* FETCHING */}
+
             {isFetching && !isLoading && (
               <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#2E72A8]/15 bg-[#2E72A8]/[0.05] px-4 py-3 text-[10px] font-bold text-[#2E72A8]">
                 <RefreshCw size={14} className="animate-spin" />
@@ -622,6 +708,7 @@ export default function Customers() {
             )}
 
             {/* HOTELS / TABLE */}
+
             {!isLoading && filteredHotels.length > 0 && (
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-3 shadow-sm sm:p-5">
                 <SectionTitle
@@ -653,9 +740,7 @@ export default function Customers() {
                     canDeleteRoom={hasPermission("rooms.delete")}
                     selectedCustomerIds={selectedCustomerIds}
                     isCustomerSelected={(customer) =>
-                      selectedCustomerIds.includes(
-                        String(customer?._id),
-                      )
+                      selectedCustomerIds.includes(String(customer?._id))
                     }
                     onToggleCustomer={handleToggleCustomerSelection}
                     canSelectCustomers={
@@ -680,6 +765,7 @@ export default function Customers() {
             )}
 
             {/* FILTER EMPTY */}
+
             {!isLoading &&
               data.length > 0 &&
               filteredHotels.length === 0 && (
@@ -692,6 +778,7 @@ export default function Customers() {
               )}
 
             {/* NO HOTELS */}
+
             {!isLoading && data.length === 0 && (
               <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
                 <CustomersEmpty
@@ -708,9 +795,7 @@ export default function Customers() {
         )}
       </div>
 
-      {/* =====================================================
-          HOTEL MODAL
-      ===================================================== */}
+      {/* HOTEL MODAL */}
 
       {hotelModal && tripId && (
         <HotelModal
@@ -720,9 +805,7 @@ export default function Customers() {
         />
       )}
 
-      {/* =====================================================
-          ROOM MODAL
-      ===================================================== */}
+      {/* ROOM MODAL */}
 
       {roomModal && (
         <RoomModal
@@ -735,9 +818,7 @@ export default function Customers() {
         />
       )}
 
-      {/* =====================================================
-          CUSTOMER MODAL
-      ===================================================== */}
+      {/* CUSTOMER MODAL */}
 
       {tripId && customerModal && (
         <CustomerModal
@@ -748,9 +829,7 @@ export default function Customers() {
         />
       )}
 
-      {/* =====================================================
-          CUSTOMER INFO MODAL
-      ===================================================== */}
+      {/* CUSTOMER INFO MODAL */}
 
       {infoCustomer && (
         <CustomerInfoModal
@@ -759,9 +838,7 @@ export default function Customers() {
         />
       )}
 
-      {/* =====================================================
-          CHANGE TRIP / ROOM MODAL
-      ===================================================== */}
+      {/* CHANGE TRIP / ROOM MODAL */}
 
       {tripRoomCustomer && (
         <CustomerTripRoomModal
@@ -770,9 +847,7 @@ export default function Customers() {
         />
       )}
 
-      {/* =====================================================
-          RESERVE SEATS MODAL
-      ===================================================== */}
+      {/* RESERVE SEATS MODAL */}
 
       {reserveSeatsModal && tripId && (
         <ReserveSeatsModal

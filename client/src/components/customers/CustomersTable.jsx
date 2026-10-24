@@ -770,9 +770,7 @@ export default function CustomersTable({
                           )
                         }
 
-                        onTripRoom={() =>
-                          openTripRoom(rowData)
-                        }
+                        onTripRoom={() => openTripRoom(rowData.customer)}
 
                         onDelete={() =>
                           deleteCustomer(

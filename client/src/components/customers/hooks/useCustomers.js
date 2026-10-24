@@ -1,3 +1,4 @@
+
 import { useCallback, useState } from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
@@ -85,9 +86,9 @@ export default function useCustomers() {
   const {
     trip,
     isTripLoading,
-
+    isTripError,
+    tripError,
     data,
-
     isLoading,
     isFetching,
   } = useCustomerData(tripId);
@@ -99,20 +100,14 @@ export default function useCustomers() {
   const {
     search,
     setSearch,
-
     statusFilter,
     setStatusFilter,
-
     hotelFilter,
     setHotelFilter,
-
     resetFilters,
-
     statistics,
-
     filteredHotels,
     filterHotels,
-
     tableCustomers,
     cardCustomers,
   } = useCustomerFilters(data);
@@ -124,15 +119,10 @@ export default function useCustomers() {
   const {
     selectedCustomerIds,
     setSelectedCustomerIds,
-
     selectedCount,
-
     cardCustomerIds,
-
     selectableCustomerIds,
-
     allVisibleSelected,
-
     handleToggleCustomerSelection,
     handleSelectAllCustomers,
     handleClearSelection,
@@ -156,11 +146,9 @@ export default function useCustomers() {
   const {
     handleAddHotel,
     handleHotelAdded,
-
     handleOpenRoom,
     handleOpenRoomEdit,
     handleDeleteRoom,
-
     handleOpenCustomer,
   } = useCustomerHotels(tripId, refreshCustomers);
 
@@ -170,13 +158,9 @@ export default function useCustomers() {
 
   const bulk = useCustomerBulk({
     tripId,
-
     selectedCustomerIds,
-
     setSelectedCustomerIds,
-
     hasPermission,
-
     refreshCustomers,
   });
 
@@ -211,12 +195,10 @@ export default function useCustomers() {
     setSearch("");
     setStatusFilter("all");
     setHotelFilter("all");
-
     setSelectedCustomerIds([]);
 
     if (!nextTripId) {
       navigate("/customers");
-
       return;
     }
 
@@ -232,6 +214,8 @@ export default function useCustomers() {
 
     trip,
     isTripLoading,
+    isTripError,
+    tripError,
 
     handleTripChange,
 
@@ -250,7 +234,6 @@ export default function useCustomers() {
     isFetching,
 
     statistics,
-
     seatStatistics,
 
     search,
