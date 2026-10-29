@@ -13,11 +13,10 @@ export default function YearCard({ year, tripCount, selected, onClick }) {
       type="button"
       onClick={onClick}
       dir="rtl"
-      className={`w-full rounded-2xl border p-5 text-right transition ${
-        selected
+      className={`w-full rounded-2xl border p-5 text-right transition ${selected
           ? "border-[#D4A017] bg-[#D4A017]/10 shadow-sm"
           : "border-gray-200 bg-white hover:border-[#D4A017] hover:shadow-md"
-      }`}
+        }`}
     >
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -29,9 +28,8 @@ export default function YearCard({ year, tripCount, selected, onClick }) {
         </div>
 
         <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-            selected ? "bg-[#D4A017] text-white" : "bg-gray-100 text-gray-500"
-          }`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${selected ? "bg-[#D4A017] text-white" : "bg-gray-100 text-gray-500"
+            }`}
         >
           📅
         </div>

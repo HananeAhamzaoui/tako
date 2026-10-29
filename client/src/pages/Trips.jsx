@@ -17,7 +17,11 @@ import {
   Plane,
 } from "lucide-react";
 
-import { swalConfirm } from "../utils/swal";
+import {
+  swalConfirm,
+  swalSuccess,
+  swalError,
+} from "../utils/swal";
 import api from "../api";
 
 import YearCard from "../components/trips/YearCard";
@@ -235,17 +239,27 @@ export default function Trips() {
   const createTripMutation = useMutation({
     mutationFn: async (data) => {
       const response = await api.post("/trips", data);
-
       return response.data;
     },
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
         queryKey: ["trips"],
       });
 
       setShowTripModal(false);
       setEditingTrip(null);
+
+      await swalSuccess("تم إنشاء الرحلة بنجاح");
+    },
+
+    onError: (error) => {
+      swalError(
+        "تعذر إنشاء الرحلة",
+        error?.response?.data?.message ||
+        error?.message ||
+        "حدث خطأ أثناء إنشاء الرحلة.",
+      );
     },
   });
 
@@ -255,18 +269,28 @@ export default function Trips() {
 
   const updateTripMutation = useMutation({
     mutationFn: async ({ id, data }) => {
-      const response = await api.put(`/trips/${ id }`, data);
-
+      const response = await api.put(`/trips/${id}`, data);
       return response.data;
     },
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
         queryKey: ["trips"],
       });
 
       setShowTripModal(false);
       setEditingTrip(null);
+
+      await swalSuccess("تم تحديث الرحلة بنجاح");
+    },
+
+    onError: (error) => {
+      swalError(
+        "تعذر تحديث الرحلة",
+        error?.response?.data?.message ||
+        error?.message ||
+        "حدث خطأ أثناء تحديث الرحلة.",
+      );
     },
   });
 
@@ -276,19 +300,29 @@ export default function Trips() {
 
   const deleteTripMutation = useMutation({
     mutationFn: async (id) => {
-      const response = await api.delete(`/trips/${ id }`);
-
+      const response = await api.delete(`/trips/${id}`);
       return response.data;
     },
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
         queryKey: ["trips"],
       });
 
       if (tripId) {
         navigate("/trips");
       }
+
+      await swalSuccess("تم حذف الرحلة بنجاح");
+    },
+
+    onError: (error) => {
+      swalError(
+        "تعذر حذف الرحلة",
+        error?.response?.data?.message ||
+        error?.message ||
+        "حدث خطأ أثناء حذف الرحلة.",
+      );
     },
   });
 
@@ -373,7 +407,7 @@ export default function Trips() {
       return;
     }
 
-    navigate(`/trips/${ trip._id }`);
+    navigate(`/trips/${trip._id}`);
   };
 
   // =====================================================
@@ -536,18 +570,18 @@ export default function Trips() {
         {(createTripMutation.isError ||
           updateTripMutation.isError ||
           deleteTripMutation.isError) && (
-          <div
-            dir="rtl"
-            className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-600 shadow-xl"
-          >
-            <AlertCircle
-              size={19}
-              className="mt-0.5 shrink-0"
-            />
+            <div
+              dir="rtl"
+              className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-600 shadow-xl"
+            >
+              <AlertCircle
+                size={19}
+                className="mt-0.5 shrink-0"
+              />
 
-            <span>{mutationError}</span>
-          </div>
-        )}
+              <span>{mutationError}</span>
+            </div>
+          )}
       </>
     );
   }
@@ -866,18 +900,18 @@ export default function Trips() {
         {(createTripMutation.isError ||
           updateTripMutation.isError ||
           deleteTripMutation.isError) && (
-          <div
-            dir="rtl"
-            className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-600 shadow-xl"
-          >
-            <AlertCircle
-              size={19}
-              className="mt-0.5 shrink-0"
-            />
+            <div
+              dir="rtl"
+              className="fixed bottom-5 left-5 z-[60] flex max-w-sm items-start gap-3 rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-600 shadow-xl"
+            >
+              <AlertCircle
+                size={19}
+                className="mt-0.5 shrink-0"
+              />
 
-            <span>{mutationError}</span>
-          </div>
-        )}
+              <span>{mutationError}</span>
+            </div>
+          )}
       </div>
     </div>
   );

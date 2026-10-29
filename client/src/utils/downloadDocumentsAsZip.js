@@ -46,8 +46,6 @@ export async function downloadDocumentsAsZip({
       const response = await fetch(fileUrl);
 
       if (!response.ok) {
-        console.error("ZIP DOWNLOAD FAILED:", response.status, item?._id);
-
         continue;
       }
 
@@ -56,11 +54,11 @@ export async function downloadDocumentsAsZip({
       let filename =
         String(
           item.image ||
-            item.file ||
-            item.fileUrl ||
-            item.url ||
-            item.path ||
-            "",
+          item.file ||
+          item.fileUrl ||
+          item.url ||
+          item.path ||
+          "",
         )
           .split("/")
           .pop()
@@ -95,9 +93,7 @@ export async function downloadDocumentsAsZip({
       zip.file(finalName, blob);
 
       addedFiles++;
-    } catch (error) {
-      console.error("ZIP FILE ERROR:", item, error);
-    }
+    } catch (error) { }
   }
 
   if (!addedFiles) {

@@ -53,11 +53,10 @@ export default function Footer({
               return (
                 <div
                   key={page}
-                  className={`h-2 rounded-full transition-all ${
-                    page === currentPage
+                  className={`h-2 rounded-full transition-all ${page === currentPage
                       ? "w-6 bg-blue-600"
                       : "w-2 bg-slate-200"
-                  }`}
+                    }`}
                 />
               );
             })}

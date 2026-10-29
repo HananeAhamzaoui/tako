@@ -1,11 +1,32 @@
+
 import { useEffect, useState } from "react";
-import { Loader2, Upload, X, UserRound } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  FileCheck2,
+  FileImage,
+  FileText,
+  Loader2,
+  ShieldCheck,
+  Ticket,
+  Upload,
+  UserRound,
+  X,
+} from "lucide-react";
 
 import api from "../../api";
 
-/* =====================================================
-   DATE HELPERS
-===================================================== */
+// =====================================================
+// BRAND COLORS
+// =====================================================
+
+const ORANGE = "#d17146";
+const BLUE = "#2e72a8";
+
+// =====================================================
+// DATE HELPERS
+// =====================================================
 
 const parseDateInput = (value) => {
   if (!value) return null;
@@ -19,7 +40,6 @@ const parseDateInput = (value) => {
 
 const addMonths = (date, months) => {
   const result = new Date(date);
-
   const originalDay = result.getDate();
 
   result.setDate(1);
@@ -41,69 +61,48 @@ const getPassportExpiryStatus = (expiryDate) => {
 
   const expiry = parseDateInput(expiryDate);
 
-  if (!expiry) {
-    return null;
-  }
+  if (!expiry) return null;
 
   const today = new Date();
-
   today.setHours(0, 0, 0, 0);
 
   const sixMonthsFromToday = addMonths(today, 6);
   const oneYearFromToday = addMonths(today, 12);
 
-  /* =====================================================
-     EXPIRED
-  ===================================================== */
-
   if (expiry < today) {
     return {
       type: "expired",
       message: "جواز السفر منتهي الصلاحية",
-      className:
-        "border-red-200 bg-red-50 text-red-600",
+      className: "border-red-200 bg-red-50 text-red-600",
     };
   }
-
-  /* =====================================================
-     LESS THAN 6 MONTHS
-  ===================================================== */
 
   if (expiry < sixMonthsFromToday) {
     return {
       type: "danger",
-      message:
-        "تنبيه: جواز السفر سينتهي خلال أقل من 6 أشهر",
-      className:
-        "border-red-200 bg-red-50 text-red-600",
+      message: "تنبيه: جواز السفر سينتهي خلال أقل من 6 أشهر",
+      className: "border-red-200 bg-red-50 text-red-600",
     };
   }
-
-  /* =====================================================
-     6 MONTHS TO LESS THAN 1 YEAR
-  ===================================================== */
 
   if (expiry < oneYearFromToday) {
     return {
       type: "warning",
-      message:
-        "جواز السفر ساري، لكن تنتهي صلاحيته خلال أقل من سنة",
-      className:
-        "border-amber-200 bg-amber-50 text-amber-700",
+      message: "جواز السفر ساري، لكن تنتهي صلاحيته خلال أقل من سنة",
+      className: "border-amber-200 bg-amber-50 text-amber-700",
     };
   }
-
-  /* =====================================================
-     1 YEAR OR MORE
-  ===================================================== */
 
   return {
     type: "valid",
     message: "جواز السفر ساري الصلاحية",
-    className:
-      "border-emerald-200 bg-emerald-50 text-emerald-600",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-600",
   };
 };
+
+// =====================================================
+// COMPONENT
+// =====================================================
 
 export default function AddDocumentModal({
   type,
@@ -117,22 +116,18 @@ export default function AddDocumentModal({
   const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [customerId, setCustomerId] =
-    useState(selectedCustomerId || "");
+  const [customerId, setCustomerId] = useState(
+    selectedCustomerId || "",
+  );
 
-  const [passportNumber, setPassportNumber] =
-    useState("");
-
-  const [passportExpiryDate, setPassportExpiryDate] =
-    useState("");
-
+  const [passportNumber, setPassportNumber] = useState("");
+  const [passportExpiryDate, setPassportExpiryDate] = useState("");
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
 
   const isPassport = type === "passport";
   const isVisa = type === "visa";
   const isTicket = type === "ticket";
-
   const isEdit = Boolean(document?._id);
 
   const title = isPassport
@@ -147,21 +142,29 @@ export default function AddDocumentModal({
         ? "تعديل التذكرة"
         : "إضافة التذكرة";
 
+  const subtitle = isPassport
+    ? "إدارة بيانات جواز السفر وصورته"
+    : isVisa
+      ? "إدارة ملف التأشيرة الخاص بالمعتمر"
+      : "إدارة ملف تذكرة السفر الخاصة بالمعتمر";
+
+  const DocumentIcon = isPassport
+    ? FileImage
+    : isVisa
+      ? ShieldCheck
+      : Ticket;
+
   const accept = isPassport
     ? "image/jpeg,image/jpg,image/png,image/webp"
     : "application/pdf";
-
-  /* =====================================================
-     PASSPORT EXPIRY STATUS
-  ===================================================== */
 
   const passportExpiryStatus = isPassport
     ? getPassportExpiryStatus(passportExpiryDate)
     : null;
 
-  /* =====================================================
-     INITIALIZE
-  ===================================================== */
+  // =====================================================
+  // INITIALIZE
+  // =====================================================
 
   useEffect(() => {
     const existingCustomerId =
@@ -191,15 +194,11 @@ export default function AddDocumentModal({
 
     setFile(null);
     setError("");
-  }, [
-    document,
-    selectedCustomerId,
-    isPassport,
-  ]);
+  }, [document, selectedCustomerId, isPassport]);
 
-  /* =====================================================
-     GET CUSTOMERS
-  ===================================================== */
+  // =====================================================
+  // GET CUSTOMERS
+  // =====================================================
 
   useEffect(() => {
     const fetchCustomers = async () => {
@@ -215,34 +214,23 @@ export default function AddDocumentModal({
 
         const response = await api.get("/customers");
 
-        const allCustomers =
-          Array.isArray(response.data)
-            ? response.data
-            : [];
+        const allCustomers = Array.isArray(response.data)
+          ? response.data
+          : [];
 
-        const filtered = allCustomers.filter(
-          (customer) => {
-            const customerTripId =
-              customer?.tripId?._id ||
-              customer?.tripId ||
-              customer?.accountId?.tripId?._id ||
-              customer?.accountId?.tripId ||
-              "";
+        const filtered = allCustomers.filter((customer) => {
+          const customerTripId =
+            customer?.tripId?._id ||
+            customer?.tripId ||
+            customer?.accountId?.tripId?._id ||
+            customer?.accountId?.tripId ||
+            "";
 
-            return (
-              String(customerTripId) ===
-              String(tripId)
-            );
-          },
-        );
+          return String(customerTripId) === String(tripId);
+        });
 
         setCustomers(filtered);
       } catch (error) {
-        console.error(
-          "GET CUSTOMERS ERROR:",
-          error,
-        );
-
         setError(
           error.response?.data?.message ||
           error.message ||
@@ -256,34 +244,24 @@ export default function AddDocumentModal({
     fetchCustomers();
   }, [tripId]);
 
-  /* =====================================================
-     CUSTOMER NAME
-  ===================================================== */
+  // =====================================================
+  // CUSTOMER NAME
+  // =====================================================
 
   const getCustomerName = (customer) => {
     const frenchName =
-      `${customer?.frFirstName || ""} ${customer?.frLastName || ""
-        }`.trim();
+      `${customer?.frFirstName || ""} ${customer?.frLastName || ""}`.trim();
 
-    if (frenchName) {
-      return frenchName;
-    }
+    if (frenchName) return frenchName;
 
     const arabicName =
-      `${customer?.arFirstName || ""} ${customer?.arLastName || ""
-        }`.trim();
+      `${customer?.arFirstName || ""} ${customer?.arLastName || ""}`.trim();
 
     return arabicName || "معتمر بدون اسم";
   };
 
-  /* =====================================================
-     CURRENT CUSTOMER
-  ===================================================== */
-
   const selectedCustomer = customers.find(
-    (customer) =>
-      String(customer?._id) ===
-      String(customerId),
+    (customer) => String(customer?._id) === String(customerId),
   );
 
   const customerName = selectedCustomer
@@ -292,25 +270,22 @@ export default function AddDocumentModal({
       ? "جاري تحميل بيانات المعتمر..."
       : "المعتمر غير معروف";
 
-  /* =====================================================
-     FILE
-  ===================================================== */
+  // =====================================================
+  // FILE
+  // =====================================================
 
   const handleFileChange = (event) => {
-    const selectedFile =
-      event.target.files?.[0];
+    const selectedFile = event.target.files?.[0];
 
-    if (!selectedFile) {
-      return;
-    }
+    if (!selectedFile) return;
 
     setFile(selectedFile);
     setError("");
   };
 
-  /* =====================================================
-     UPLOAD FILE
-  ===================================================== */
+  // =====================================================
+  // UPLOAD FILE
+  // =====================================================
 
   const uploadFile = async (
     documentType,
@@ -318,21 +293,13 @@ export default function AddDocumentModal({
     selectedFile,
   ) => {
     if (!documentId) {
-      throw new Error(
-        "معرّف الوثيقة غير موجود.",
-      );
+      throw new Error("معرّف الوثيقة غير موجود.");
     }
 
-    if (!selectedFile) {
-      return null;
-    }
+    if (!selectedFile) return null;
 
     const formData = new FormData();
-
-    formData.append(
-      "file",
-      selectedFile,
-    );
+    formData.append("file", selectedFile);
 
     let endpoint;
 
@@ -350,29 +317,22 @@ export default function AddDocumentModal({
         break;
 
       default:
-        throw new Error(
-          "نوع الوثيقة غير صحيح.",
-        );
+        throw new Error("نوع الوثيقة غير صحيح.");
     }
 
-    const response = await api.post(
-      endpoint,
-      formData,
-    );
+    const response = await api.post(endpoint, formData);
 
     return response.data;
   };
 
-  /* =====================================================
-     SAVE
-  ===================================================== */
+  // =====================================================
+  // SAVE
+  // =====================================================
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (saving) {
-      return;
-    }
+    if (saving) return;
 
     setError("");
 
@@ -381,36 +341,20 @@ export default function AddDocumentModal({
       return;
     }
 
-    /* ===================================================
-       DOCUMENT MUST ALREADY EXIST
-    =================================================== */
-
     if (!document?._id) {
       setError(
         "الوثيقة غير موجودة. يجب إنشاء الوثيقة مع إنشاء المعتمر.",
       );
-
       return;
     }
 
-    /* ===================================================
-       PASSPORT
-    =================================================== */
+    // PASSPORT VALIDATION
 
     if (isPassport) {
-      const number =
-        passportNumber.trim();
+      const number = passportNumber.trim();
+      const expiry = passportExpiryDate.trim();
 
-      const expiry =
-        passportExpiryDate.trim();
-
-      const hasImage = Boolean(
-        file || document?.image,
-      );
-
-      /* ================================================
-         ALL 3 ARE REQUIRED
-      ================================================ */
+      const hasImage = Boolean(file || document?.image);
 
       if (!number) {
         setError("رقم الجواز مطلوب.");
@@ -418,132 +362,58 @@ export default function AddDocumentModal({
       }
 
       if (!expiry) {
-        setError(
-          "تاريخ انتهاء الجواز مطلوب.",
-        );
+        setError("تاريخ انتهاء الجواز مطلوب.");
         return;
       }
 
       if (!hasImage) {
-        setError(
-          "صورة الجواز مطلوبة.",
-        );
+        setError("صورة الجواز مطلوبة.");
         return;
       }
 
-      /* ================================================
-         EXPIRY DATE MUST BE VALID
-      ================================================ */
-
-      const expiryDate =
-        parseDateInput(expiry);
+      const expiryDate = parseDateInput(expiry);
 
       if (!expiryDate) {
-        setError(
-          "تاريخ انتهاء الجواز غير صحيح.",
-        );
-        return;
-      }
-
-      /* ================================================
-         DO NOT ALLOW EXPIRED PASSPORT
-      ================================================ */
-
-      const today = new Date();
-
-      today.setHours(0, 0, 0, 0);
-
-      if (expiryDate < today) {
-        setError(
-          "لا يمكن حفظ جواز سفر منتهي الصلاحية.",
-        );
+        setError("تاريخ انتهاء الجواز غير صحيح.");
         return;
       }
     }
 
-    /* ===================================================
-       VISA / TICKET
-    =================================================== */
+    // VISA / TICKET VALIDATION
 
-    if (
-      !isPassport &&
-      !file &&
-      !document?.image
-    ) {
-      setError(
-        "يرجى اختيار ملف الوثيقة.",
-      );
+    if (!isPassport && !file && !document?.image) {
+      setError("يرجى اختيار ملف الوثيقة.");
       return;
     }
 
     try {
       setSaving(true);
 
-      const documentId =
-        document._id;
-
-      /* =================================================
-         UPDATE PASSPORT
-      ================================================= */
+      const documentId = document._id;
 
       if (isPassport) {
-        await api.put(
-          `/passports/${documentId}`,
-          {
-            customerId,
-
-            number:
-              passportNumber
-                .trim()
-                .toUpperCase(),
-
-            expiryDate:
-              passportExpiryDate.trim(),
-          },
-        );
+        await api.put(`/passports/${documentId}`, {
+          customerId,
+          number: passportNumber.trim().toUpperCase(),
+          expiryDate: passportExpiryDate.trim(),
+        });
       }
-
-      /* =================================================
-         UPDATE VISA
-      ================================================= */
 
       if (isVisa) {
-        await api.put(
-          `/visas/${documentId}`,
-          {
-            customerId,
-          },
-        );
+        await api.put(`/visas/${documentId}`, {
+          customerId,
+        });
       }
-
-      /* =================================================
-         UPDATE TICKET
-      ================================================= */
 
       if (isTicket) {
-        await api.put(
-          `/tickets/${documentId}`,
-          {
-            customerId,
-          },
-        );
+        await api.put(`/tickets/${documentId}`, {
+          customerId,
+        });
       }
-
-      /* =================================================
-         UPLOAD / REPLACE FILE
-      ================================================= */
 
       if (file) {
-        await uploadFile(
-          type,
-          documentId,
-          file,
-        );
+        await uploadFile(type, documentId, file);
       }
-
-      /* =================================================
-         REFRESH
-      ================================================= */
 
       if (onSaved) {
         await onSaved();
@@ -551,12 +421,6 @@ export default function AddDocumentModal({
 
       onClose();
     } catch (error) {
-      console.error(
-        "SAVE DOCUMENT ERROR:",
-        error.response?.data ||
-        error.message,
-      );
-
       setError(
         error.response?.data?.message ||
         error.response?.data?.error ||
@@ -568,435 +432,481 @@ export default function AddDocumentModal({
     }
   };
 
-  /* =====================================================
-     RETURN
-  ===================================================== */
+  // =====================================================
+  // SHARED STYLES
+  // =====================================================
+
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#2e72a8] focus:ring-4 focus:ring-[#2e72a8]/10 disabled:cursor-not-allowed disabled:opacity-60";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
+
+  // =====================================================
+  // RETURN
+  // =====================================================
 
   return (
     <div
       dir="rtl"
-      className="
-        fixed
-        inset-0
-        z-[100]
-        flex
-        items-center
-        justify-center
-        bg-slate-950/40
-        p-4
-        backdrop-blur-sm
-      "
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
     >
       {/* BACKDROP */}
 
       <button
         type="button"
         onClick={() => {
-          if (!saving) {
-            onClose();
-          }
+          if (!saving) onClose();
         }}
-        className="
-          absolute
-          inset-0
-          cursor-default
-        "
-        aria-label="close"
+        className="absolute inset-0 cursor-default"
+        aria-label="إغلاق"
       />
 
       {/* MODAL */}
 
-      <div
-        className="
-          relative
-          z-10
-          w-full
-          max-w-lg
-          overflow-hidden
-          rounded-3xl
-          border
-          border-slate-200
-          bg-white
-          shadow-[0_25px_80px_rgba(15,23,42,0.2)]
-        "
-      >
-        {/* HEADER */}
+      <div className="relative z-10 flex w-full max-w-xl max-h-[92vh] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+
+        {/* =================================================
+            HEADER
+        ================================================= */}
 
         <div
-          className="
-            flex
-            items-center
-            justify-between
-            border-b
-            border-slate-100
-            px-6
-            py-5
-          "
+          className="relative shrink-0 overflow-hidden px-6 py-5"
+          style={{
+            background:
+              "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
+          }}
         >
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
-              {title}
-            </h2>
+          <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
 
-            <p className="mt-1 text-xs text-slate-400">
-              {isPassport
-                ? "يجب إكمال رقم الجواز وتاريخ الانتهاء والصورة قبل الحفظ"
-                : isEdit
-                  ? "تعديل بيانات الوثيقة واستبدال الملف عند الحاجة"
-                  : "إضافة الوثيقة"}
-            </p>
-          </div>
+          <div className="pointer-events-none absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-[#d17146]/20" />
 
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="
-              flex
-              h-9
-              w-9
-              items-center
-              justify-center
-              rounded-xl
-              bg-slate-100
-              text-slate-500
-              transition
-              hover:bg-slate-200
-              disabled:opacity-40
-            "
-          >
-            <X size={17} />
-          </button>
-        </div>
+          <div className="relative flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
 
-        {/* FORM */}
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-5 p-6"
-        >
-          {/* CUSTOMER */}
-
-          <div>
-            <label className="mb-2 block text-sm font-bold text-slate-700">
-              المعتمر
-            </label>
-
-            <div
-              className="
-                flex
-                min-h-[48px]
-                items-center
-                gap-3
-                rounded-xl
-                border
-                border-slate-200
-                bg-slate-50
-                px-4
-              "
-            >
-              <span
-                className="
-                  flex
-                  h-9
-                  w-9
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-lg
-                  bg-white
-                  text-slate-500
-                  shadow-sm
-                "
-              >
-                <UserRound size={17} />
-              </span>
-
-              <span className="truncate text-sm font-bold text-slate-700">
-                {customerName}
-              </span>
-            </div>
-          </div>
-
-          {/* PASSPORT DATA */}
-
-          {isPassport && (
-            <>
-              {/* NUMBER */}
-
-              <div>
-                <label className="mb-2 block text-sm font-bold text-slate-700">
-                  رقم الجواز
-                </label>
-
-                <input
-                  type="text"
-                  value={passportNumber}
-                  onChange={(event) => {
-                    setPassportNumber(
-                      event.target.value,
-                    );
-
-                    setError("");
-                  }}
-                  disabled={saving}
-                  placeholder="مثال: AB123456"
-                  className="
-                    w-full
-                    rounded-xl
-                    border
-                    border-slate-200
-                    px-4
-                    py-3
-                    text-sm
-                    font-medium
-                    uppercase
-                    outline-none
-                    transition
-                    focus:border-blue-500
-                    focus:ring-2
-                    focus:ring-blue-100
-                  "
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/20">
+                <DocumentIcon
+                  size={24}
+                  strokeWidth={1.8}
+                  className="text-white"
                 />
               </div>
 
-              {/* EXPIRY */}
+              <div className="min-w-0 text-right">
+                <h2 className="text-xl font-bold text-white">
+                  {title}
+                </h2>
 
-              <div>
-                <label className="mb-2 block text-sm font-bold text-slate-700">
-                  تاريخ انتهاء الجواز
-                </label>
-
-                <input
-                  type="date"
-                  value={passportExpiryDate}
-                  onChange={(event) => {
-                    setPassportExpiryDate(
-                      event.target.value,
-                    );
-
-                    setError("");
-                  }}
-                  disabled={saving}
-                  className="
-                    w-full
-                    rounded-xl
-                    border
-                    border-slate-200
-                    px-4
-                    py-3
-                    text-sm
-                    font-medium
-                    outline-none
-                    transition
-                    focus:border-blue-500
-                    focus:ring-2
-                    focus:ring-blue-100
-                  "
-                />
-
-                {/* EXPIRY STATUS */}
-
-                {passportExpiryStatus && (
-                  <div
-                    className={`
-                      mt-2
-                      rounded-xl
-                      border
-                      px-4
-                      py-2.5
-                      text-xs
-                      font-bold
-                      ${passportExpiryStatus.className}
-                    `}
-                  >
-                    {passportExpiryStatus.message}
-                  </div>
-                )}
+                <p className="mt-1 text-sm text-white/75">
+                  {subtitle}
+                </p>
               </div>
-            </>
-          )}
-
-          {/* CURRENT FILE */}
-
-          {document?.image && !file && (
-            <div
-              className="
-                rounded-xl
-                border
-                border-green-100
-                bg-green-50
-                px-4
-                py-3
-              "
-            >
-              <p className="text-xs font-bold text-green-700">
-                الملف الحالي
-              </p>
-
-              <p className="mt-1 truncate text-xs text-green-600">
-                {document.image
-                  .split("/")
-                  .pop()}
-              </p>
             </div>
-          )}
 
-          {/* FILE */}
-
-          <div>
-            <label className="mb-2 block text-sm font-bold text-slate-700">
-              {file
-                ? "استبدال الملف"
-                : isPassport
-                  ? "صورة الجواز"
-                  : "ملف الوثيقة"}
-            </label>
-
-            <label
-              className="
-                flex
-                cursor-pointer
-                items-center
-                gap-3
-                rounded-2xl
-                border-2
-                border-dashed
-                border-slate-200
-                bg-slate-50
-                px-4
-                py-5
-                transition
-                hover:border-blue-300
-                hover:bg-blue-50/40
-              "
-            >
-              <span
-                className="
-                  flex
-                  h-10
-                  w-10
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-xl
-                  bg-white
-                  text-blue-600
-                  shadow-sm
-                "
-              >
-                <Upload size={17} />
-              </span>
-
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-slate-700">
-                  {file
-                    ? file.name
-                    : document?.image
-                      ? "اختر ملفاً جديداً لاستبدال الحالي"
-                      : "اختر ملفاً"}
-                </span>
-
-                <span className="mt-1 block text-xs text-slate-400">
-                  {isPassport
-                    ? "JPG, PNG, WEBP"
-                    : "PDF فقط"}
-                </span>
-              </span>
-
-              <input
-                type="file"
-                accept={accept}
-                onChange={handleFileChange}
-                disabled={saving}
-                className="hidden"
-              />
-            </label>
-          </div>
-
-          {/* ERROR */}
-
-          {error && (
-            <div
-              className="
-                rounded-xl
-                border
-                border-red-100
-                bg-red-50
-                px-4
-                py-3
-                text-sm
-                font-medium
-                text-red-600
-              "
-            >
-              {error}
-            </div>
-          )}
-
-          {/* ACTIONS */}
-
-          <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="
-                rounded-xl
-                border
-                border-slate-200
-                bg-white
-                px-5
-                py-2.5
-                text-sm
-                font-bold
-                text-slate-600
-                transition
-                hover:bg-slate-50
-                disabled:opacity-40
-              "
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="إغلاق"
             >
-              إلغاء
+              <X size={20} />
             </button>
+          </div>
+        </div>
 
-            <button
-              type="submit"
-              disabled={
-                saving ||
-                loadingCustomers ||
-                !document?._id
-              }
-              className="
-                inline-flex
-                items-center
-                gap-2
-                rounded-xl
-                bg-blue-600
-                px-5
-                py-2.5
-                text-sm
-                font-bold
-                text-white
-                shadow-sm
-                transition
-                hover:bg-blue-700
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              {saving && (
-                <Loader2
-                  size={16}
-                  className="animate-spin"
-                />
+        {/* =================================================
+            FORM
+        ================================================= */}
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
+
+            {/* =================================================
+                CUSTOMER SECTION
+            ================================================= */}
+
+            <section>
+              <div className="mb-4 flex items-center gap-3">
+
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${BLUE}12`,
+                    color: BLUE,
+                  }}
+                >
+                  <UserRound size={18} />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    معلومات المعتمر
+                  </h3>
+
+                  <p className="text-xs text-slate-400">
+                    المعتمر المرتبط بهذه الوثيقة
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className={labelClass}>
+                  المعتمر
+                </label>
+
+                <div className="flex min-h-[48px] items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5">
+
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm"
+                    style={{ color: BLUE }}
+                  >
+                    {loadingCustomers ? (
+                      <Loader2
+                        size={17}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <UserRound size={17} />
+                    )}
+                  </div>
+
+                  <span className="min-w-0 truncate text-sm font-semibold text-slate-700">
+                    {customerName}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* =================================================
+                PASSPORT INFORMATION
+            ================================================= */}
+
+            {isPassport && (
+              <section>
+                <div className="mb-4 flex items-center gap-3">
+
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: `${ORANGE}15`,
+                      color: ORANGE,
+                    }}
+                  >
+                    <FileText size={18} />
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      بيانات جواز السفر
+                    </h3>
+
+                    <p className="text-xs text-slate-400">
+                      رقم الجواز وتاريخ انتهاء الصلاحية
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+
+                    {/* PASSPORT NUMBER */}
+
+                    <div>
+                      <label className={labelClass}>
+                        رقم الجواز
+                      </label>
+
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={passportNumber}
+                        onChange={(event) => {
+                          setPassportNumber(event.target.value);
+                          setError("");
+                        }}
+                        disabled={saving}
+                        placeholder="AB123456"
+                        className={`${inputClass} text-left font-semibold uppercase`}
+                      />
+                    </div>
+
+                    {/* EXPIRY DATE */}
+
+                    <div>
+                      <label className={labelClass}>
+                        تاريخ انتهاء الجواز
+                      </label>
+
+                      <div className="relative">
+                        <CalendarDays
+                          size={18}
+                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+
+                        <input
+                          type="date"
+                          value={passportExpiryDate}
+                          onChange={(event) => {
+                            setPassportExpiryDate(event.target.value);
+                            setError("");
+                          }}
+                          disabled={saving}
+                          className={`${inputClass} pr-11`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* EXPIRY STATUS */}
+
+                  {passportExpiryStatus && (
+                    <div
+                      className={`mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-xs font-semibold ${passportExpiryStatus.className}`}
+                    >
+                      {passportExpiryStatus.type === "valid" ? (
+                        <CheckCircle2
+                          size={18}
+                          className="shrink-0"
+                        />
+                      ) : (
+                        <AlertCircle
+                          size={18}
+                          className="shrink-0"
+                        />
+                      )}
+
+                      <span className="leading-5">
+                        {passportExpiryStatus.message}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* =================================================
+                DOCUMENT FILE
+            ================================================= */}
+
+            <section>
+              <div className="mb-4 flex items-center gap-3">
+
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${BLUE}12`,
+                    color: BLUE,
+                  }}
+                >
+                  <Upload size={18} />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    {isPassport
+                      ? "صورة جواز السفر"
+                      : "ملف الوثيقة"}
+                  </h3>
+
+                  <p className="text-xs text-slate-400">
+                    {isPassport
+                      ? "إرفاق صورة واضحة لجواز السفر"
+                      : "إرفاق الوثيقة بصيغة PDF"}
+                  </p>
+                </div>
+              </div>
+
+              {/* CURRENT FILE */}
+
+              {document?.image && !file && (
+                <div className="mb-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600">
+                    <FileCheck2 size={18} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-emerald-700">
+                      الملف الحالي محفوظ
+                    </p>
+
+                    <p
+                      dir="auto"
+                      className="mt-1 truncate text-xs text-emerald-600"
+                    >
+                      {document.image.split("/").pop()}
+                    </p>
+                  </div>
+
+                  <CheckCircle2
+                    size={18}
+                    className="shrink-0 text-emerald-600"
+                  />
+                </div>
               )}
 
-              {saving
-                ? "جاري الحفظ..."
-                : isEdit
-                  ? "حفظ التعديلات"
-                  : "إضافة الوثيقة"}
-            </button>
+              {/* FILE UPLOAD */}
+
+              <label
+                className={`group flex items-center gap-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-5 py-6 transition hover:border-[#2e72a8]/40 hover:bg-[#2e72a8]/[0.03] ${saving
+                  ? "cursor-not-allowed opacity-60"
+                  : "cursor-pointer"
+                  }`}
+              >
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm transition group-hover:bg-[#2e72a8]/10"
+                  style={{ color: BLUE }}
+                >
+                  <Upload size={22} strokeWidth={1.8} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-slate-700">
+                    {file
+                      ? file.name
+                      : document?.image
+                        ? "اختر ملفًا جديدًا لاستبدال الحالي"
+                        : "اختر ملفًا للرفع"}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-400">
+                    {isPassport
+                      ? "JPG, PNG, WEBP"
+                      : "PDF فقط"}
+                  </p>
+                </div>
+
+                <div
+                  className="hidden shrink-0 rounded-xl px-3 py-2 text-xs font-bold sm:block"
+                  style={{
+                    backgroundColor: `${BLUE}12`,
+                    color: BLUE,
+                  }}
+                >
+                  استعراض
+                </div>
+
+                <input
+                  type="file"
+                  accept={accept}
+                  onChange={handleFileChange}
+                  disabled={saving}
+                  className="hidden"
+                />
+              </label>
+
+              {/* SELECTED FILE */}
+
+              {file && (
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#2e72a8]/15 bg-[#2e72a8]/[0.04] px-4 py-3">
+
+                  <div className="flex min-w-0 items-center gap-2">
+                    <CheckCircle2
+                      size={17}
+                      className="shrink-0 text-[#2e72a8]"
+                    />
+
+                    <span className="truncate text-xs font-semibold text-slate-700">
+                      {file.name}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setFile(null)}
+                    disabled={saving}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                    aria-label="إزالة الملف المحدد"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {/* =================================================
+                ERROR
+            ================================================= */}
+
+            {error && (
+              <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+
+                <AlertCircle
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
+
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+
+          {/* =================================================
+              FOOTER
+          ================================================= */}
+
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
+
+            <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+              <DocumentIcon size={15} />
+
+              <span>
+                {isEdit
+                  ? "تعديل بيانات الوثيقة"
+                  : "إضافة وثيقة جديدة"}
+              </span>
+            </div>
+
+            <div className="mr-auto flex items-center gap-3">
+
+              {/* CANCEL */}
+
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+
+              {/* SAVE */}
+
+              <button
+                type="submit"
+                disabled={
+                  saving ||
+                  loadingCustomers ||
+                  !document?._id
+                }
+                className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                style={{
+                  backgroundColor: BLUE,
+                }}
+              >
+                {saving ? (
+                  <>
+                    <Loader2
+                      size={17}
+                      className="animate-spin"
+                    />
+                    جارٍ الحفظ...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={17} />
+
+                    {isEdit
+                      ? "حفظ التعديلات"
+                      : "إضافة الوثيقة"}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>

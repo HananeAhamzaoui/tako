@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -16,7 +17,6 @@ import {
 } from "lucide-react";
 
 import { swalError } from "../../utils/swal";
-
 import api from "../../api";
 
 export default function HotelModal({
@@ -37,9 +37,7 @@ export default function HotelModal({
   // =====================================================
 
   const [hotels, setHotels] = useState([]);
-
   const [loadingHotels, setLoadingHotels] = useState(true);
-
   const [search, setSearch] = useState("");
 
   const [selectedExistingHotel, setSelectedExistingHotel] =
@@ -89,9 +87,7 @@ export default function HotelModal({
     try {
       setLoadingHotels(true);
 
-      // =================================================
       // GET ALL MASTER HOTELS
-      // =================================================
 
       const hotelsResponse = await api.get("/hotels");
 
@@ -101,32 +97,34 @@ export default function HotelModal({
           ? hotelsResponse.data.hotels
           : [];
 
-      // =================================================
       // GET HOTELS ALREADY ATTACHED TO THIS TRIP
-      // =================================================
 
-      const tripHotelsResponse = await api.get(`/hotels/trip/${tripId}`);
+      const tripHotelsResponse = await api.get(
+        `/hotels/trip/${tripId}`,
+      );
 
-      const currentTripHotels = Array.isArray(tripHotelsResponse.data)
+      const currentTripHotels = Array.isArray(
+        tripHotelsResponse.data,
+      )
         ? tripHotelsResponse.data
         : [];
 
-      // =================================================
       // EXTRACT ATTACHED HOTEL IDS
-      // =================================================
 
       const usedHotelIds = new Set(
         currentTripHotels
           .map((item) => {
-            return item?.hotel?._id || item?.hotelId?._id || item?.hotelId;
+            return (
+              item?.hotel?._id ||
+              item?.hotelId?._id ||
+              item?.hotelId
+            );
           })
           .filter(Boolean)
           .map(String),
       );
 
-      // =================================================
       // ONLY SHOW HOTELS NOT ALREADY IN THIS TRIP
-      // =================================================
 
       const availableHotels = allHotels.filter(
         (hotel) => !usedHotelIds.has(String(hotel?._id)),
@@ -168,7 +166,9 @@ export default function HotelModal({
       const type = String(hotel?.type || "").toLowerCase();
 
       return (
-        name.includes(value) || city.includes(value) || type.includes(value)
+        name.includes(value) ||
+        city.includes(value) ||
+        type.includes(value)
       );
     });
   }, [hotels, search]);
@@ -190,18 +190,10 @@ export default function HotelModal({
   const confirmExistingHotel = async () => {
     if (loading) return;
 
-    // =================================================
-    // TRIP IS REQUIRED
-    // =================================================
-
     if (!tripId) {
       await swalError("الرحلة مطلوبة", "يجب اختيار رحلة أولاً");
       return;
     }
-
-    // =================================================
-    // HOTEL IS REQUIRED
-    // =================================================
 
     if (!selectedExistingHotel?._id) {
       await swalError("الفندق مطلوب", "اختر فندقًا أولاً");
@@ -211,34 +203,18 @@ export default function HotelModal({
     try {
       setLoading(true);
 
-      // =================================================
-      // ACTUALLY ATTACH HOTEL TO TRIP
-      // =================================================
-
       const response = await api.post("/hotels/attach-to-trip", {
         tripId,
         hotelId: selectedExistingHotel._id,
       });
 
-      // =================================================
-      // INFORM PARENT
-      // =================================================
-
       if (typeof onSelect === "function") {
         await onSelect(response.data?.hotel || selectedExistingHotel);
       }
 
-      // =================================================
-      // REFRESH PARENT
-      // =================================================
-
       if (typeof refresh === "function") {
         await refresh();
       }
-
-      // =================================================
-      // CLOSE
-      // =================================================
 
       close();
     } catch (error) {
@@ -247,10 +223,6 @@ export default function HotelModal({
         "حدث خطأ أثناء إضافة الفندق إلى الرحلة";
 
       await swalError("تعذر إضافة الفندق", message);
-
-      // =================================================
-      // IF ALREADY ATTACHED
-      // =================================================
 
       if (error.response?.status === 409) {
         await loadHotels();
@@ -268,27 +240,15 @@ export default function HotelModal({
   const createHotel = async () => {
     if (loading) return;
 
-    // =================================================
-    // TRIP REQUIRED
-    // =================================================
-
     if (!tripId) {
       await swalError("الرحلة مطلوبة", "يجب اختيار رحلة أولاً");
       return;
     }
 
-    // =================================================
-    // NAME
-    // =================================================
-
     if (!form.name.trim()) {
       await swalError("اسم الفندق مطلوب", "أدخل اسم الفندق");
       return;
     }
-
-    // =================================================
-    // CITY
-    // =================================================
 
     if (!form.city.trim()) {
       await swalError("المدينة مطلوبة", "أدخل المدينة");
@@ -297,10 +257,6 @@ export default function HotelModal({
 
     try {
       setLoading(true);
-
-      // =================================================
-      // CREATE + ATTACH IN ONE REQUEST
-      // =================================================
 
       const response = await api.post("/hotels/create-for-trip", {
         tripId,
@@ -311,27 +267,17 @@ export default function HotelModal({
       });
 
       const newHotel =
-        response.data?.hotel || response.data?.data || response.data;
-
-      // =================================================
-      // INFORM PARENT
-      // =================================================
+        response.data?.hotel ||
+        response.data?.data ||
+        response.data;
 
       if (typeof onSelect === "function") {
         await onSelect(newHotel);
       }
 
-      // =================================================
-      // REFRESH
-      // =================================================
-
       if (typeof refresh === "function") {
         await refresh();
       }
-
-      // =================================================
-      // CLOSE
-      // =================================================
 
       close();
     } catch (error) {
@@ -364,79 +310,55 @@ export default function HotelModal({
       <div
         dir="rtl"
         className="
-          fixed
-          inset-0
-          z-[80]
-          flex
-          items-center
-          justify-center
-          bg-slate-950/55
-          p-4
-          backdrop-blur-[3px]
+          fixed inset-0 z-[80]
+          flex items-center justify-center
+          bg-slate-950/50 p-4
+          backdrop-blur-md
         "
       >
         <div
           className="
-            w-full
-            max-w-md
-            overflow-hidden
-            rounded-[28px]
-            border
-            border-white/70
+            relative w-full max-w-md
+            overflow-hidden rounded-3xl
+            border border-white/70
             bg-white
-            shadow-[0_25px_80px_rgba(15,23,42,0.20)]
+            shadow-[0_24px_80px_-20px_rgba(15,23,42,0.45)]
+            animate-in fade-in zoom-in-95 duration-200
           "
         >
-          <div className="p-6">
-            <div className="flex items-start gap-3">
-              <div
-                className="
-                  flex
-                  h-11
-                  w-11
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-2xl
-                  bg-orange-50
-                  text-orange-500
-                "
-              >
+          <div className="h-1.5 bg-gradient-to-l from-[#2E72A8] via-blue-500 to-[#D17146]" />
+
+          <div className="p-6 sm:p-7">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-orange-100 bg-orange-50 text-[#D17146]">
                 <AlertCircle size={22} />
               </div>
 
-              <div className="min-w-0">
-                <h2 className="text-sm font-extrabold text-slate-800">
+              <div className="min-w-0 pt-0.5">
+                <h2 className="text-sm font-extrabold text-slate-900">
                   لم يتم اختيار رحلة
                 </h2>
 
-                <p className="mt-1 text-[11px] leading-5 text-slate-400">
+                <p className="mt-2 text-xs leading-6 text-slate-500">
                   يجب اختيار رحلة أولاً حتى يمكن إضافة الفندق وربطه بها.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="border-t border-slate-100 bg-slate-50/60 p-4">
+          <div className="border-t border-slate-100 bg-slate-50/70 p-4 sm:px-6">
             <button
               type="button"
               onClick={close}
               className="
-                flex
-                h-11
-                w-full
-                items-center
-                justify-center
-                rounded-xl
-                bg-slate-800
-                px-5
-                text-[11px]
-                font-extrabold
-                text-white
-                transition-all
-                hover:bg-slate-900
+                flex h-11 w-full items-center justify-center gap-2
+                rounded-xl bg-gradient-to-l from-[#245f8d] to-[#2E72A8]
+                px-5 text-xs font-extrabold text-white
+                shadow-sm transition-all duration-200
+                hover:-translate-y-0.5 hover:shadow-md
               "
             >
+              <X size={16} />
               إغلاق
             </button>
           </div>
@@ -453,15 +375,10 @@ export default function HotelModal({
     <div
       dir="rtl"
       className="
-        fixed
-        inset-0
-        z-[80]
-        flex
-        items-center
-        justify-center
-        bg-slate-950/55
-        p-4
-        backdrop-blur-[3px]
+        fixed inset-0 z-[80]
+        flex items-center justify-center
+        bg-slate-950/50 p-3
+        backdrop-blur-md sm:p-5
       "
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !loading) {
@@ -471,192 +388,116 @@ export default function HotelModal({
     >
       <div
         className="
-          relative
-          w-full
-          max-w-xl
-          overflow-hidden
-          rounded-[28px]
-          border
-          border-white/70
-          bg-white
-          shadow-[0_25px_80px_rgba(15,23,42,0.20)]
-          animate-in
-          fade-in
-          zoom-in-95
-          duration-200
+          relative flex max-h-[94vh] w-full max-w-2xl flex-col
+          overflow-hidden rounded-3xl
+          border border-white/70 bg-slate-50
+          shadow-[0_24px_80px_-20px_rgba(15,23,42,0.45)]
+          animate-in fade-in zoom-in-95 duration-200
         "
       >
-        {/* =================================================
-            TOP
-        ================================================= */}
-
-        <div
-          className="
-            absolute
-            inset-x-0
-            top-0
-            h-1.5
-            bg-gradient-to-l
-            from-blue-700
-            via-blue-500
-            to-orange-500
-          "
-        />
-
         {/* =================================================
             HEADER
         ================================================= */}
 
-        <div
-          className="
-            relative
-            border-b
-            border-slate-100
-            px-5
-            pb-5
-            pt-6
-            sm:px-7
-          "
-        >
-          <button
-            type="button"
-            onClick={close}
-            disabled={loading}
-            className="
-              absolute
-              left-5
-              top-5
-              flex
-              h-9
-              w-9
-              items-center
-              justify-center
-              rounded-xl
-              border
-              border-slate-200
-              bg-slate-50
-              text-slate-400
-              transition-all
-              hover:border-slate-300
-              hover:bg-slate-100
-              hover:text-slate-700
-              disabled:cursor-not-allowed
-              disabled:opacity-40
-            "
-          >
-            <X size={17} strokeWidth={2.2} />
-          </button>
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-l from-[#245f8d] via-[#2E72A8] to-[#367fb5]">
+          {/* Decorative background */}
 
-          <div className="flex items-center gap-3.5 pl-10">
-            <div
-              className="
-                flex
-                h-12
-                w-12
-                shrink-0
-                items-center
-                justify-center
-                rounded-2xl
-                bg-gradient-to-br
-                from-blue-600
-                to-blue-700
-                text-white
-                shadow-[0_8px_22px_rgba(37,99,235,0.20)]
-              "
-            >
-              <Hotel size={22} strokeWidth={2.1} />
-            </div>
+          <div className="pointer-events-none absolute -left-12 -top-16 h-40 w-40 rounded-full border border-white/10" />
+          <div className="pointer-events-none absolute -left-5 -top-9 h-28 w-28 rounded-full border border-white/10" />
+          <div className="pointer-events-none absolute -bottom-16 right-1/3 h-36 w-36 rounded-full bg-white/[0.04]" />
+          <div className="pointer-events-none absolute -bottom-10 -right-8 h-28 w-28 rounded-full bg-[#D17146]/20 blur-2xl" />
 
-            <div>
-              <h2
+          <div className="relative z-10 px-5 pb-5 pt-6 sm:px-7">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-white shadow-lg shadow-blue-950/10 backdrop-blur-sm sm:h-14 sm:w-14">
+                  <Hotel size={24} strokeWidth={2} />
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-extrabold tracking-tight text-white sm:text-lg">
+                      إضافة فندق للرحلة
+                    </h2>
+
+                    <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[9px] font-bold text-white/90">
+                      إدارة الفنادق
+                    </span>
+                  </div>
+
+                  <p className="mt-1.5 text-[11px] leading-5 text-blue-100/90 sm:text-xs">
+                    اختر فندقًا موجودًا أو أضف فندقًا جديدًا
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={close}
+                disabled={loading}
+                title="إغلاق"
                 className="
-                  text-lg
-                  font-extrabold
-                  tracking-tight
-                  text-slate-900
+                  flex h-10 w-10 shrink-0 items-center justify-center
+                  rounded-xl border border-white/20 bg-white/10
+                  text-white transition-all duration-200
+                  hover:rotate-90 hover:border-white/40 hover:bg-white/20
+                  disabled:cursor-not-allowed disabled:opacity-50
                 "
               >
-                إضافة فندق للرحلة
-              </h2>
+                <X size={19} />
+              </button>
+            </div>
 
-              <p className="mt-1 text-[11px] leading-5 text-slate-400">
-                اختر فندقًا موجودًا أو أنشئ فندقًا جديدًا
-              </p>
+            {/* Mode switch */}
 
-              <div className="mt-1.5 flex items-center gap-1.5">
-                <Check size={11} className="text-emerald-500" strokeWidth={3} />
+            <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-white/15 bg-black/[0.08] p-1.5">
+              <button
+                type="button"
+                onClick={() => switchMode("existing")}
+                disabled={loading}
+                className={`
+                  flex min-h-11 items-center justify-center gap-2
+                  rounded-xl px-2.5 py-2.5 text-[10px] font-extrabold
+                  transition-all duration-200 sm:text-xs
+                  ${mode === "existing"
+                    ? "bg-white text-[#2E72A8] shadow-md"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                  }
+                `}
+              >
+                <Building2 size={15} />
+                <span>اختيار فندق موجود</span>
+              </button>
 
-                <span className="text-[9px] font-semibold text-emerald-600">
-                  الرحلة محددة
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => switchMode("new")}
+                disabled={loading}
+                className={`
+                  flex min-h-11 items-center justify-center gap-2
+                  rounded-xl px-2.5 py-2.5 text-[10px] font-extrabold
+                  transition-all duration-200 sm:text-xs
+                  ${mode === "new"
+                    ? "bg-white text-[#2E72A8] shadow-md"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                  }
+                `}
+              >
+                <Plus size={16} />
+                <span>إنشاء فندق جديد</span>
+              </button>
             </div>
           </div>
 
-          {/* =================================================
-              MODE SWITCH
-          ================================================= */}
-
-          <div
-            className="
-              mt-5
-              grid
-              grid-cols-2
-              gap-2
-              rounded-2xl
-              bg-slate-100
-              p-1
-            "
-          >
-            <button
-              type="button"
-              onClick={() => switchMode("existing")}
-              disabled={loading}
+          <div className="relative h-1 w-full bg-white/10">
+            <div
               className={`
-                flex
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                px-3
-                py-2.5
-                text-[10px]
-                font-extrabold
-                transition-all
-                ${mode === "existing"
-                  ? "bg-white text-blue-600 shadow-sm"
-                  : "text-slate-400 hover:text-slate-600"
-                }
+                absolute right-0 top-0 h-full rounded-l-full
+                bg-gradient-to-l from-[#D17146] to-[#e8a077]
+                transition-all duration-300
+                ${mode === "existing" ? "w-1/3" : "w-2/3"}
               `}
-            >
-              <Building2 size={15} strokeWidth={2.2} />
-              <span>اختيار فندق موجود</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchMode("new")}
-              disabled={loading}
-              className={`
-                flex
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                px-3
-                py-2.5
-                text-[10px]
-                font-extrabold
-                transition-all
-                ${mode === "new"
-                  ? "bg-white text-blue-600 shadow-sm"
-                  : "text-slate-400 hover:text-slate-600"
-                }
-              `}
-            >
-              <Plus size={15} strokeWidth={2.2} />
-              <span>إنشاء فندق جديد</span>
-            </button>
+            />
           </div>
         </div>
 
@@ -664,684 +505,568 @@ export default function HotelModal({
             BODY
         ================================================= */}
 
-        <div
-          className="
-            max-h-[65vh]
-            overflow-y-auto
-            px-5
-            py-6
-            sm:px-7
-          "
-        >
-          {/* =================================================
-              EXISTING
-          ================================================= */}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="space-y-5 p-4 sm:p-6">
+            {/* =================================================
+                EXISTING HOTELS
+            ================================================= */}
 
-          {mode === "existing" && (
-            <div className="space-y-4">
-              <div
-                className="
-                  flex
-                  items-start
-                  gap-2.5
-                  rounded-2xl
-                  border
-                  border-blue-100
-                  bg-blue-50/70
-                  px-3.5
-                  py-3
-                "
-              >
-                <Building2
-                  size={15}
-                  className="mt-0.5 shrink-0 text-blue-500"
-                />
-
-                <p className="text-[10px] leading-5 text-blue-700">
-                  اختر فندقًا مسجلاً مسبقًا وسيتم ربطه مباشرة بالرحلة الحالية.
-                </p>
-              </div>
-
-              {/* SEARCH */}
-
-              <div>
-                <label
-                  className="
-                    mb-2
-                    flex
-                    items-center
-                    gap-1.5
-                    text-[11px]
-                    font-bold
-                    text-slate-700
-                  "
-                >
-                  <Search size={14} className="text-blue-500" />
-                  البحث عن فندق
-                </label>
-
-                <div className="relative">
-                  <Search
-                    size={16}
-                    className="
-                      pointer-events-none
-                      absolute
-                      right-3.5
-                      top-1/2
-                      -translate-y-1/2
-                      text-slate-300
-                    "
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="اسم الفندق أو المدينة..."
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    disabled={loading}
-                    className="
-                      w-full
-                      rounded-2xl
-                      border
-                      border-slate-200
-                      bg-slate-50/70
-                      py-3
-                      pl-3
-                      pr-10
-                      text-xs
-                      font-medium
-                      text-slate-800
-                      outline-none
-                      transition-all
-                      placeholder:text-slate-300
-                      focus:border-blue-400
-                      focus:bg-white
-                      focus:ring-4
-                      focus:ring-blue-500/10
-                    "
-                  />
-                </div>
-              </div>
-
-              {/* LIST */}
-
-              <div
-                className="
-                  overflow-hidden
-                  rounded-2xl
-                  border
-                  border-slate-200
-                  bg-slate-50/50
-                "
-              >
-                {loadingHotels ? (
-                  <div className="flex flex-col items-center justify-center px-5 py-10">
-                    <Loader2 size={24} className="animate-spin text-blue-500" />
-
-                    <p className="mt-3 text-[10px] font-semibold text-slate-400">
-                      جاري تحميل الفنادق...
-                    </p>
-                  </div>
-                ) : filteredHotels.length === 0 ? (
-                  <div className="px-5 py-10 text-center">
-                    <div
-                      className="
-                        mx-auto
-                        flex
-                        h-11
-                        w-11
-                        items-center
-                        justify-center
-                        rounded-2xl
-                        bg-slate-100
-                        text-slate-400
-                      "
-                    >
-                      <Hotel size={20} />
-                    </div>
-
-                    <p className="mt-3 text-xs font-extrabold text-slate-600">
-                      لا توجد فنادق متاحة
-                    </p>
-
-                    <p className="mt-1 text-[10px] text-slate-400">
-                      جميع الفنادق الموجودة قد تكون مضافة بالفعل إلى هذه الرحلة.
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => switchMode("new")}
-                      disabled={loading}
-                      className="
-                        mt-4
-                        inline-flex
-                        items-center
-                        gap-1.5
-                        rounded-xl
-                        bg-blue-600
-                        px-4
-                        py-2
-                        text-[10px]
-                        font-extrabold
-                        text-white
-                        hover:bg-blue-700
-                      "
-                    >
-                      <Plus size={13} />
-                      إنشاء فندق جديد
-                    </button>
-                  </div>
-                ) : (
-                  <div className="max-h-[300px] overflow-y-auto p-2">
-                    {filteredHotels.map((hotel) => {
-                      const isSelected =
-                        String(selectedExistingHotel?._id) ===
-                        String(hotel?._id);
-
-                      return (
-                        <button
-                          key={hotel?._id}
-                          type="button"
-                          onClick={() => handleSelectExistingHotel(hotel)}
-                          disabled={loading}
-                          className={`
-                            mb-1
-                            flex
-                            w-full
-                            items-center
-                            gap-3
-                            rounded-xl
-                            border
-                            px-3
-                            py-3
-                            text-right
-                            transition-all
-                            last:mb-0
-                            ${isSelected
-                              ? "border-blue-300 bg-blue-50 shadow-sm"
-                              : "border-transparent bg-white hover:border-slate-200 hover:bg-slate-50"
-                            }
-                          `}
-                        >
-                          <div
-                            className={`
-                              flex
-                              h-10
-                              w-10
-                              shrink-0
-                              items-center
-                              justify-center
-                              rounded-xl
-                              ${isSelected
-                                ? "bg-blue-600 text-white"
-                                : "bg-blue-50 text-blue-500"
-                              }
-                            `}
-                          >
-                            {isSelected ? (
-                              <Check size={18} strokeWidth={2.7} />
-                            ) : (
-                              <Hotel size={18} />
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <p
-                                className={`
-                                  truncate
-                                  text-[11px]
-                                  font-extrabold
-                                  ${isSelected
-                                    ? "text-blue-700"
-                                    : "text-slate-700"
-                                  }
-                                `}
-                              >
-                                {hotel?.name || "فندق بدون اسم"}
-                              </p>
-
-                              {hotel?.type && (
-                                <span
-                                  className="
-                                    shrink-0
-                                    rounded-full
-                                    bg-slate-100
-                                    px-2
-                                    py-0.5
-                                    text-[8px]
-                                    font-bold
-                                    text-slate-400
-                                  "
-                                >
-                                  {hotel.type}
-                                </span>
-                              )}
-                            </div>
-
-                            <div
-                              className="
-                                mt-1
-                                flex
-                                items-center
-                                gap-1
-                                text-[9px]
-                                font-medium
-                                text-slate-400
-                              "
-                            >
-                              <MapPin size={11} className="text-orange-400" />
-
-                              <span>
-                                {hotel?.city || "المدينة غير محددة"}
-                              </span>
-                            </div>
-                          </div>
-
-                          {isSelected && (
-                            <Check
-                              size={17}
-                              className="shrink-0 text-blue-600"
-                              strokeWidth={2.8}
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* SELECTED */}
-
-              {selectedExistingHotel && (
-                <div
-                  className="
-                    flex
-                    items-center
-                    gap-2.5
-                    rounded-2xl
-                    border
-                    border-emerald-100
-                    bg-emerald-50/70
-                    px-3.5
-                    py-3
-                  "
-                >
-                  <div
-                    className="
-                      flex
-                      h-8
-                      w-8
-                      shrink-0
-                      items-center
-                      justify-center
-                      rounded-xl
-                      bg-emerald-100
-                      text-emerald-600
-                    "
-                  >
-                    <Check size={15} strokeWidth={2.7} />
+            {mode === "existing" && (
+              <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.02]">
+                <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-l from-blue-50/80 to-white px-4 py-4 sm:px-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white text-[#2E72A8] shadow-sm">
+                    <Building2 size={18} />
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-[9px] font-semibold text-emerald-600">
-                      الفندق المحدد
-                    </p>
+                    <h3 className="text-sm font-extrabold text-slate-800">
+                      الفنادق المتاحة
+                    </h3>
 
-                    <p className="mt-0.5 truncate text-[11px] font-extrabold text-emerald-800">
-                      {selectedExistingHotel?.name}
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      اختر فندقًا لم تتم إضافته إلى هذه الرحلة بعد
                     </p>
                   </div>
+
+                  {!loadingHotels && (
+                    <span className="mr-auto rounded-full border border-blue-100 bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#2E72A8]">
+                      {filteredHotels.length}
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* =================================================
-              NEW
-          ================================================= */}
+                <div className="space-y-4 p-4 sm:p-5">
+                  {/* Info */}
 
-          {mode === "new" && (
-            <div className="space-y-5">
-              <div
-                className="
-                  flex
-                  items-start
-                  gap-2.5
-                  rounded-2xl
-                  border
-                  border-orange-100
-                  bg-orange-50/70
-                  px-3.5
-                  py-3
-                "
-              >
-                <Sparkles
-                  size={15}
-                  className="mt-0.5 shrink-0 text-orange-500"
-                />
-
-                <p className="text-[10px] leading-5 text-orange-700">
-                  سيتم إنشاء الفندق وإضافته مباشرة إلى الرحلة الحالية.
-                </p>
-              </div>
-
-              {/* NAME */}
-
-              <div>
-                <label className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                  <Hotel size={14} className="text-blue-500" />
-                  اسم الفندق
-                  <span className="text-orange-500">*</span>
-                </label>
-
-                <div className="relative">
-                  <Hotel
-                    size={16}
-                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300"
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="مثال: فندق تيسير الخيمة"
-                    value={form.name}
-                    onChange={(event) =>
-                      updateForm("name", event.target.value)
-                    }
-                    disabled={loading}
-                    autoFocus
-                    className="
-                      w-full
-                      rounded-2xl
-                      border
-                      border-slate-200
-                      bg-slate-50/70
-                      py-3
-                      pl-3
-                      pr-10
-                      text-xs
-                      font-medium
-                      text-slate-800
-                      outline-none
-                      focus:border-blue-400
-                      focus:bg-white
-                      focus:ring-4
-                      focus:ring-blue-500/10
-                    "
-                  />
-                </div>
-              </div>
-
-              {/* CITY + TYPE */}
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                    <MapPin size={14} className="text-orange-500" />
-                    المدينة
-                    <span className="text-orange-500">*</span>
-                  </label>
-
-                  <div className="relative">
-                    <MapPin
-                      size={16}
-                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300"
+                  <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-3">
+                    <AlertCircle
+                      size={15}
+                      className="mt-0.5 shrink-0 text-[#2E72A8]"
                     />
 
-                    <input
-                      type="text"
-                      placeholder="مثال: مكة المكرمة"
-                      value={form.city}
+                    <p className="text-[10px] leading-5 text-blue-700">
+                      اختر فندقًا مسجلاً مسبقًا وسيتم ربطه مباشرة بالرحلة الحالية.
+                    </p>
+                  </div>
+
+                  {/* Search */}
+
+                  <div>
+                    <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#2E72A8]">
+                        <Search size={14} />
+                      </span>
+
+                      البحث عن فندق
+                    </label>
+
+                    <div className="relative">
+                      <Search
+                        size={16}
+                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+
+                      <input
+                        type="text"
+                        placeholder="اسم الفندق أو المدينة..."
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        disabled={loading}
+                        className="
+                          h-12 w-full rounded-xl border border-slate-200
+                          bg-slate-50/70 py-3 pl-4 pr-10
+                          text-xs font-medium text-slate-700
+                          outline-none transition-all duration-200
+                          placeholder:text-slate-400
+                          hover:border-slate-300
+                          focus:border-[#2E72A8] focus:bg-white
+                          focus:ring-4 focus:ring-blue-50
+                          disabled:cursor-not-allowed disabled:opacity-60
+                        "
+                      />
+                    </div>
+                  </div>
+
+                  {/* Hotel list */}
+
+                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60">
+                    {loadingHotels ? (
+                      <div className="flex min-h-[190px] flex-col items-center justify-center px-5 py-8">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50">
+                          <Loader2
+                            size={24}
+                            className="animate-spin text-[#2E72A8]"
+                          />
+                        </div>
+
+                        <p className="mt-3 text-xs font-bold text-slate-600">
+                          جاري تحميل الفنادق...
+                        </p>
+
+                        <p className="mt-1 text-[10px] text-slate-400">
+                          يرجى الانتظار قليلاً
+                        </p>
+                      </div>
+                    ) : filteredHotels.length === 0 ? (
+                      <div className="px-5 py-9 text-center">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-400">
+                          <Hotel size={22} />
+                        </div>
+
+                        <p className="mt-3 text-xs font-extrabold text-slate-700">
+                          لا توجد فنادق متاحة
+                        </p>
+
+                        <p className="mx-auto mt-1.5 max-w-xs text-[10px] leading-5 text-slate-400">
+                          قد تكون جميع الفنادق الموجودة مضافة بالفعل إلى هذه الرحلة.
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => switchMode("new")}
+                          disabled={loading}
+                          className="
+                            mt-4 inline-flex h-9 items-center justify-center
+                            gap-2 rounded-xl bg-blue-50 px-4
+                            text-[10px] font-extrabold text-[#2E72A8]
+                            transition-colors hover:bg-blue-100
+                          "
+                        >
+                          <Plus size={14} />
+                          إنشاء فندق جديد
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="max-h-[300px] space-y-1 overflow-y-auto p-2">
+                        {filteredHotels.map((hotel) => {
+                          const isSelected =
+                            String(selectedExistingHotel?._id) ===
+                            String(hotel?._id);
+
+                          return (
+                            <button
+                              key={hotel?._id}
+                              type="button"
+                              onClick={() =>
+                                handleSelectExistingHotel(hotel)
+                              }
+                              disabled={loading}
+                              className={`
+                                group flex w-full items-center gap-3
+                                rounded-xl border p-3 text-right
+                                transition-all duration-150
+                                ${isSelected
+                                  ? "border-blue-200 bg-blue-50 shadow-sm"
+                                  : "border-transparent bg-white hover:border-slate-200 hover:bg-white"
+                                }
+                              `}
+                            >
+                              <div
+                                className={`
+                                  flex h-10 w-10 shrink-0 items-center
+                                  justify-center rounded-xl transition-colors
+                                  ${isSelected
+                                    ? "bg-[#2E72A8] text-white shadow-sm"
+                                    : "border border-slate-100 bg-slate-50 text-[#2E72A8] group-hover:bg-blue-50"
+                                  }
+                                `}
+                              >
+                                {isSelected ? (
+                                  <Check size={18} strokeWidth={2.5} />
+                                ) : (
+                                  <Hotel size={18} />
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p
+                                    className={`
+                                      truncate text-xs font-extrabold
+                                      ${isSelected
+                                        ? "text-[#2E72A8]"
+                                        : "text-slate-700"
+                                      }
+                                    `}
+                                  >
+                                    {hotel?.name || "فندق بدون اسم"}
+                                  </p>
+
+                                  {hotel?.type && (
+                                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[9px] font-bold text-slate-500">
+                                      {hotel.type}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-400">
+                                  <MapPin
+                                    size={12}
+                                    className="shrink-0 text-[#D17146]"
+                                  />
+
+                                  <span>
+                                    {hotel?.city || "المدينة غير محددة"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {isSelected && (
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[#2E72A8]">
+                                  <Check size={15} strokeWidth={2.7} />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Selected hotel */}
+
+                  {selectedExistingHotel && (
+                    <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-white text-emerald-600">
+                        <Check size={17} strokeWidth={2.7} />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold text-emerald-600">
+                          الفندق المحدد
+                        </p>
+
+                        <p className="mt-1 truncate text-xs font-extrabold text-emerald-800">
+                          {selectedExistingHotel?.name}
+                        </p>
+                      </div>
+
+                      <span className="rounded-full bg-white px-2 py-1 text-[9px] font-bold text-emerald-600">
+                        محدد
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* =================================================
+                CREATE HOTEL
+            ================================================= */}
+
+            {mode === "new" && (
+              <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.02]">
+                <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-l from-blue-50/80 to-white px-4 py-4 sm:px-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white text-[#2E72A8] shadow-sm">
+                    <Sparkles size={18} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-extrabold text-slate-800">
+                      إنشاء فندق جديد
+                    </h3>
+
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      أدخل بيانات الفندق لإضافته إلى الرحلة
+                    </p>
+                  </div>
+
+                  <span className="mr-auto rounded-full border border-orange-100 bg-orange-50 px-2.5 py-1 text-[9px] font-bold text-[#D17146]">
+                    جديد
+                  </span>
+                </div>
+
+                <div className="space-y-5 p-4 sm:p-5">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-orange-100 bg-orange-50/60 px-3.5 py-3">
+                    <Sparkles
+                      size={15}
+                      className="mt-0.5 shrink-0 text-[#D17146]"
+                    />
+
+                    <p className="text-[10px] leading-5 text-orange-800">
+                      سيتم إنشاء الفندق وإضافته مباشرة إلى الرحلة الحالية.
+                    </p>
+                  </div>
+
+                  {/* NAME */}
+
+                  <div>
+                    <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#2E72A8]">
+                        <Hotel size={14} />
+                      </span>
+
+                      اسم الفندق
+
+                      <span className="text-[#D17146]">*</span>
+                    </label>
+
+                    <div className="relative">
+                      <Hotel
+                        size={16}
+                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+
+                      <input
+                        type="text"
+                        placeholder="مثال: فندق تيسير الخيمة"
+                        value={form.name}
+                        onChange={(event) =>
+                          updateForm("name", event.target.value)
+                        }
+                        disabled={loading}
+                        autoFocus
+                        className="
+                          h-12 w-full rounded-xl border border-slate-200
+                          bg-slate-50/70 py-3 pl-4 pr-10
+                          text-xs font-medium text-slate-700
+                          outline-none transition-all duration-200
+                          placeholder:text-slate-400
+                          hover:border-slate-300
+                          focus:border-[#2E72A8] focus:bg-white
+                          focus:ring-4 focus:ring-blue-50
+                          disabled:cursor-not-allowed disabled:opacity-60
+                        "
+                      />
+                    </div>
+                  </div>
+
+                  {/* CITY + TYPE */}
+
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-[#D17146]">
+                          <MapPin size={14} />
+                        </span>
+
+                        المدينة
+
+                        <span className="text-[#D17146]">*</span>
+                      </label>
+
+                      <div className="relative">
+                        <MapPin
+                          size={16}
+                          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+
+                        <input
+                          type="text"
+                          placeholder="مثال: مكة المكرمة"
+                          value={form.city}
+                          onChange={(event) =>
+                            updateForm("city", event.target.value)
+                          }
+                          disabled={loading}
+                          className="
+                            h-12 w-full rounded-xl border border-slate-200
+                            bg-slate-50/70 py-3 pl-4 pr-10
+                            text-xs font-medium text-slate-700
+                            outline-none transition-all duration-200
+                            placeholder:text-slate-400
+                            hover:border-slate-300
+                            focus:border-[#D17146] focus:bg-white
+                            focus:ring-4 focus:ring-orange-50
+                            disabled:cursor-not-allowed disabled:opacity-60
+                          "
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#2E72A8]">
+                          <Tag size={14} />
+                        </span>
+
+                        تصنيف الفندق
+                      </label>
+
+                      <div className="relative">
+                        <select
+                          value={form.type}
+                          onChange={(event) =>
+                            updateForm("type", event.target.value)
+                          }
+                          disabled={loading}
+                          className="
+                            h-12 w-full appearance-none rounded-xl
+                            border border-slate-200 bg-slate-50/70
+                            px-3 pl-10 text-xs font-medium text-slate-700
+                            outline-none transition-all duration-200
+                            hover:border-slate-300
+                            focus:border-[#2E72A8] focus:bg-white
+                            focus:ring-4 focus:ring-blue-50
+                            disabled:cursor-not-allowed disabled:opacity-60
+                          "
+                        >
+                          <option value="اقتصادي">اقتصادي</option>
+                          <option value="متوسط">متوسط</option>
+                          <option value="سياحي">سياحي</option>
+                        </select>
+
+                        <Tag
+                          size={15}
+                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* NOTE */}
+
+                  <div>
+                    <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                        <FileText size={14} />
+                      </span>
+
+                      ملاحظة الفندق
+
+                      <span className="text-[10px] font-medium text-slate-400">
+                        (اختياري)
+                      </span>
+                    </label>
+
+                    <textarea
+                      placeholder="أضف أي ملاحظات خاصة بالفندق..."
+                      value={form.note}
                       onChange={(event) =>
-                        updateForm("city", event.target.value)
+                        updateForm("note", event.target.value)
                       }
                       disabled={loading}
+                      rows={3}
                       className="
-                        w-full
-                        rounded-2xl
-                        border
-                        border-slate-200
-                        bg-slate-50/70
-                        py-3
-                        pl-3
-                        pr-10
-                        text-xs
-                        font-medium
-                        text-slate-800
-                        outline-none
-                        focus:border-orange-400
-                        focus:bg-white
-                        focus:ring-4
-                        focus:ring-orange-500/10
+                        w-full resize-none rounded-xl
+                        border border-slate-200 bg-slate-50/70
+                        px-3.5 py-3 text-xs font-medium leading-6
+                        text-slate-700 outline-none transition-all duration-200
+                        placeholder:text-slate-400
+                        hover:border-slate-300
+                        focus:border-[#2E72A8] focus:bg-white
+                        focus:ring-4 focus:ring-blue-50
+                        disabled:cursor-not-allowed disabled:opacity-60
                       "
                     />
                   </div>
                 </div>
-
-                <div>
-                  <label className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                    <Tag size={14} className="text-blue-500" />
-                    تصنيف الفندق
-                  </label>
-
-                  <select
-                    value={form.type}
-                    onChange={(event) =>
-                      updateForm("type", event.target.value)
-                    }
-                    disabled={loading}
-                    className="
-                      w-full
-                      rounded-2xl
-                      border
-                      border-slate-200
-                      bg-slate-50/70
-                      py-3
-                      px-3
-                      text-xs
-                      font-medium
-                      text-slate-800
-                      outline-none
-                      focus:border-blue-400
-                      focus:bg-white
-                      focus:ring-4
-                      focus:ring-blue-500/10
-                    "
-                  >
-                    <option value="اقتصادي">اقتصادي</option>
-                    <option value="متوسط">متوسط</option>
-                    <option value="سياحي">سياحي</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* NOTE */}
-
-              <div>
-                <label className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                  <FileText size={14} className="text-slate-400" />
-                  ملاحظة الفندق
-                  <span className="mr-1 text-[9px] font-normal text-slate-400">
-                    اختياري
-                  </span>
-                </label>
-
-                <textarea
-                  placeholder="أضف أي ملاحظات خاصة بالفندق..."
-                  value={form.note}
-                  onChange={(event) =>
-                    updateForm("note", event.target.value)
-                  }
-                  disabled={loading}
-                  rows={4}
-                  className="
-                    w-full
-                    resize-none
-                    rounded-2xl
-                    border
-                    border-slate-200
-                    bg-slate-50/70
-                    px-3
-                    py-3
-                    text-xs
-                    font-medium
-                    leading-6
-                    text-slate-800
-                    outline-none
-                    focus:border-blue-400
-                    focus:bg-white
-                    focus:ring-4
-                    focus:ring-blue-500/10
-                  "
-                />
-              </div>
-            </div>
-          )}
+              </section>
+            )}
+          </div>
         </div>
 
         {/* =================================================
             FOOTER
         ================================================= */}
 
-        <div
-          className="
-            flex
-            flex-col-reverse
-            gap-2.5
-            border-t
-            border-slate-100
-            bg-slate-50/60
-            px-5
-            py-4
-            sm:flex-row
-            sm:justify-start
-            sm:px-7
-          "
-        >
-          {/* CANCEL */}
+        <div className="shrink-0 border-t border-slate-200/80 bg-white px-4 py-4 shadow-[0_-5px_20px_-16px_rgba(15,23,42,0.2)] sm:px-6">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-[10px] text-slate-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D17146]" />
 
-          <button
-            type="button"
-            onClick={close}
-            disabled={loading}
-            className="
-              inline-flex
-              h-11
-              items-center
-              justify-center
-              gap-2
-              rounded-xl
-              border
-              border-slate-200
-              bg-white
-              px-5
-              text-[11px]
-              font-bold
-              text-slate-600
-              hover:bg-slate-50
-              disabled:opacity-50
-            "
-          >
-            إلغاء
-          </button>
+              <span>
+                {mode === "existing"
+                  ? "اختر الفندق الذي تريد ربطه بالرحلة"
+                  : "أكمل بيانات الفندق المطلوبة"}
+              </span>
+            </div>
 
-          {/* EXISTING */}
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={close}
+                disabled={loading}
+                className="
+                  flex h-11 flex-1 items-center justify-center gap-2
+                  rounded-xl border border-slate-200 bg-white px-5
+                  text-xs font-bold text-slate-600
+                  transition-all duration-200
+                  hover:border-slate-300 hover:bg-slate-50
+                  hover:text-slate-800
+                  disabled:cursor-not-allowed disabled:opacity-50
+                  sm:flex-none sm:min-w-[105px]
+                "
+              >
+                <X size={15} />
+                إلغاء
+              </button>
 
-          {mode === "existing" && (
-            <button
-              type="button"
-              onClick={confirmExistingHotel}
-              disabled={
-                loading ||
-                loadingHotels ||
-                !tripId ||
-                !selectedExistingHotel?._id
-              }
-              className="
-                inline-flex
-                h-11
-                flex-1
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                bg-gradient-to-l
-                from-blue-600
-                to-blue-700
-                px-6
-                text-[11px]
-                font-extrabold
-                text-white
-                shadow-[0_7px_20px_rgba(37,99,235,0.20)]
-                transition-all
-                hover:-translate-y-0.5
-                hover:from-blue-700
-                hover:to-blue-800
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  جاري إضافة الفندق...
-                </>
-              ) : (
-                <>
-                  <Check size={15} strokeWidth={2.7} />
-                  إضافة الفندق للرحلة
-                </>
+              {mode === "existing" && (
+                <button
+                  type="button"
+                  onClick={confirmExistingHotel}
+                  disabled={
+                    loading ||
+                    loadingHotels ||
+                    !tripId ||
+                    !selectedExistingHotel?._id
+                  }
+                  className="
+                    flex h-11 flex-1 items-center justify-center gap-2
+                    rounded-xl bg-gradient-to-l from-[#245f8d] to-[#2E72A8]
+                    px-5 text-xs font-extrabold text-white
+                    shadow-md shadow-blue-900/15
+                    transition-all duration-200
+                    hover:-translate-y-0.5 hover:shadow-lg
+                    disabled:cursor-not-allowed disabled:translate-y-0
+                    disabled:bg-none disabled:bg-slate-200
+                    disabled:text-slate-400 disabled:shadow-none
+                    sm:flex-none sm:min-w-[175px]
+                  "
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      جاري إضافة الفندق...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={16} strokeWidth={2.5} />
+                      إضافة الفندق للرحلة
+                    </>
+                  )}
+                </button>
               )}
-            </button>
-          )}
 
-          {/* NEW */}
-
-          {mode === "new" && (
-            <button
-              type="button"
-              onClick={createHotel}
-              disabled={
-                loading || !tripId || !form.name.trim() || !form.city.trim()
-              }
-              className="
-                inline-flex
-                h-11
-                flex-1
-                items-center
-                justify-center
-                gap-2
-                rounded-xl
-                bg-gradient-to-l
-                from-blue-600
-                to-blue-700
-                px-6
-                text-[11px]
-                font-extrabold
-                text-white
-                shadow-[0_7px_20px_rgba(37,99,235,0.20)]
-                transition-all
-                hover:-translate-y-0.5
-                hover:from-blue-700
-                hover:to-blue-800
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  جاري الإنشاء والإضافة...
-                </>
-              ) : (
-                <>
-                  <Plus size={15} strokeWidth={2.7} />
-                  إنشاء وإضافة للرحلة
-                </>
+              {mode === "new" && (
+                <button
+                  type="button"
+                  onClick={createHotel}
+                  disabled={
+                    loading ||
+                    !tripId ||
+                    !form.name.trim() ||
+                    !form.city.trim()
+                  }
+                  className="
+                    flex h-11 flex-1 items-center justify-center gap-2
+                    rounded-xl bg-gradient-to-l from-[#245f8d] to-[#2E72A8]
+                    px-5 text-xs font-extrabold text-white
+                    shadow-md shadow-blue-900/15
+                    transition-all duration-200
+                    hover:-translate-y-0.5 hover:shadow-lg
+                    disabled:cursor-not-allowed disabled:translate-y-0
+                    disabled:bg-none disabled:bg-slate-200
+                    disabled:text-slate-400 disabled:shadow-none
+                    sm:flex-none sm:min-w-[175px]
+                  "
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      جاري الإنشاء والإضافة...
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={16} strokeWidth={2.5} />
+                      إنشاء وإضافة للرحلة
+                    </>
+                  )}
+                </button>
               )}
-            </button>
-          )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

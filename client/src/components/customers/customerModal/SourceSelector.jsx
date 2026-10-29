@@ -59,11 +59,10 @@ export default function SourceSelector({
           type="button"
           disabled={saving}
           onClick={() => setSourceMode("existing")}
-          className={`rounded-xl border p-3 transition ${
-            sourceMode === "existing"
+          className={`rounded-xl border p-3 transition ${sourceMode === "existing"
               ? "border-indigo-300 bg-indigo-50"
               : "border-slate-200 hover:border-slate-300"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             <UserRound
@@ -85,11 +84,10 @@ export default function SourceSelector({
           type="button"
           disabled={saving}
           onClick={() => setSourceMode("new")}
-          className={`rounded-xl border p-3 transition ${
-            sourceMode === "new"
+          className={`rounded-xl border p-3 transition ${sourceMode === "new"
               ? "border-indigo-300 bg-indigo-50"
               : "border-slate-200 hover:border-slate-300"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             <Plus

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { swalConfirm, swalError,swalSuccess } from "../../../../utils/swal";
+import { swalConfirm, swalError, swalSuccess } from "../../../../utils/swal";
 
 import { getCustomerRequest, deleteCustomerRequest } from "./customerRequests";
 

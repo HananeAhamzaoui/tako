@@ -23,7 +23,11 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 
-import { swalConfirm } from "../utils/swal";
+import {
+  swalConfirm,
+  swalSuccess,
+  swalError,
+} from "../utils/swal";
 
 import ProgramCard from "../components/programs/ProgramCard";
 import ProgramModal from "../components/programs/ProgramModal";
@@ -124,10 +128,7 @@ function EmptyState({
 function CountBadge({ children }) {
   return (
     <div className="inline-flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2 text-xs font-bold text-gray-600">
-      <Layers3
-        size={14}
-        className="text-[#2E72A8]"
-      />
+      <Layers3 size={14} className="text-[#2E72A8]" />
       {children}
     </div>
   );
@@ -178,7 +179,6 @@ export default function Programs() {
   // =====================================================
 
   const now = new Date();
-
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
@@ -186,20 +186,11 @@ export default function Programs() {
   // STATE
   // =====================================================
 
-  const [selectedTripId, setSelectedTripId] =
-    useState(null);
-
-  const [showProgramModal, setShowProgramModal] =
-    useState(false);
-
-  const [editingProgram, setEditingProgram] =
-    useState(null);
-
-  const [previewImage, setPreviewImage] =
-    useState(null);
-
-  const [collapsedTrips, setCollapsedTrips] =
-    useState({});
+  const [selectedTripId, setSelectedTripId] = useState(null);
+  const [showProgramModal, setShowProgramModal] = useState(false);
+  const [editingProgram, setEditingProgram] = useState(null);
+  const [previewImage, setPreviewImage] = useState(null);
+  const [collapsedTrips, setCollapsedTrips] = useState({});
 
   // =====================================================
   // GET TRIPS
@@ -229,15 +220,11 @@ export default function Programs() {
   const currentMonthTrips = useMemo(() => {
     return [...trips]
       .filter((trip) => {
-        if (!trip?.startDate) {
-          return false;
-        }
+        if (!trip?.startDate) return false;
 
         const date = new Date(trip.startDate);
 
-        if (Number.isNaN(date.getTime())) {
-          return false;
-        }
+        if (Number.isNaN(date.getTime())) return false;
 
         return (
           date.getMonth() + 1 === currentMonth &&
@@ -258,7 +245,6 @@ export default function Programs() {
   const {
     data: groupedPrograms = [],
     isLoading: groupedProgramsLoading,
-    isFetching: groupedProgramsFetching,
     isError: groupedProgramsError,
     error: groupedProgramsErrorData,
   } = useQuery({
@@ -302,7 +288,6 @@ export default function Programs() {
   const {
     data: selectedTripPrograms = [],
     isLoading: selectedTripProgramsLoading,
-    isFetching: selectedTripProgramsFetching,
     isError: selectedTripProgramsError,
     error: selectedTripProgramsErrorData,
   } = useQuery({
@@ -326,9 +311,7 @@ export default function Programs() {
   // =====================================================
 
   const selectedTrip = useMemo(() => {
-    if (!selectedTripId) {
-      return null;
-    }
+    if (!selectedTripId) return null;
 
     return (
       trips.find(
@@ -365,9 +348,7 @@ export default function Programs() {
   // =====================================================
 
   const handleViewTrip = () => {
-    if (!selectedTripId) {
-      return;
-    }
+    if (!selectedTripId) return;
 
     navigate(`/customers/${selectedTripId}`);
   };
@@ -381,6 +362,21 @@ export default function Programs() {
       ...previous,
       [tripId]: !previous[tripId],
     }));
+  };
+
+  // =====================================================
+  // INVALIDATE PROGRAM QUERIES
+  // =====================================================
+
+  const refreshPrograms = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["programs", selectedTripId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["programs", "current-month"],
+      }),
+    ]);
   };
 
   // =====================================================
@@ -398,10 +394,8 @@ export default function Programs() {
 
       let program = response.data;
 
-      // Upload only when a new image file exists.
       if (data.imageFile instanceof File) {
         const formData = new FormData();
-
         formData.append("file", data.imageFile);
 
         const imageResponse = await api.post(
@@ -421,36 +415,33 @@ export default function Programs() {
     },
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["programs", selectedTripId],
-      });
-
-      await queryClient.invalidateQueries({
-        queryKey: ["programs", "current-month"],
-      });
+      await refreshPrograms();
 
       setShowProgramModal(false);
       setEditingProgram(null);
+
+      await swalSuccess(
+        "تمت إضافة البرنامج بنجاح"
+      );
     },
 
     onError: (error) => {
-      console.error("CREATE PROGRAM ERROR:", error);
+      swalError(
+        "تعذر إنشاء البرنامج",
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء إنشاء البرنامج."
+      );
     },
   });
 
   // =====================================================
   // UPDATE PROGRAM
   // =====================================================
-  //
-  // Keep existing Cloudinary image unchanged.
-  // Upload only when a new File is selected.
-  //
-  // =====================================================
 
   const updateProgramMutation = useMutation({
     mutationFn: async ({ id, data, tripId }) => {
-      // Update only name and type.
-      // Never send the existing image URL.
       const response = await api.put(
         `/programs/${id}`,
         {
@@ -461,8 +452,12 @@ export default function Programs() {
 
       let updatedProgram = response.data;
 
-      // Update program number for its trip.
-      if (tripId && data.number) {
+      if (
+        tripId &&
+        data.number !== undefined &&
+        data.number !== null &&
+        data.number !== ""
+      ) {
         await api.put(
           `/programs/${id}/number`,
           {
@@ -472,10 +467,8 @@ export default function Programs() {
         );
       }
 
-      // Upload only a newly selected image.
       if (data.imageFile instanceof File) {
         const formData = new FormData();
-
         formData.append("file", data.imageFile);
 
         const imageResponse = await api.post(
@@ -495,20 +488,24 @@ export default function Programs() {
     },
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["programs", selectedTripId],
-      });
-
-      await queryClient.invalidateQueries({
-        queryKey: ["programs", "current-month"],
-      });
+      await refreshPrograms();
 
       setShowProgramModal(false);
       setEditingProgram(null);
+
+      await swalSuccess(
+        "تم تعديل البرنامج بنجاح"
+      );
     },
 
     onError: (error) => {
-      console.error("UPDATE PROGRAM ERROR:", error);
+      swalError(
+        "تعذر تحديث البرنامج",
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء تحديث البرنامج."
+      );
     },
   });
 
@@ -526,17 +523,21 @@ export default function Programs() {
     },
 
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["programs", selectedTripId],
-      });
+      await refreshPrograms();
 
-      await queryClient.invalidateQueries({
-        queryKey: ["programs", "current-month"],
-      });
+      await swalSuccess(
+        "تم حذف البرنامج بنجاح"
+      );
     },
 
     onError: (error) => {
-      console.error("DELETE PROGRAM ERROR:", error);
+      swalError(
+        "تعذر حذف البرنامج",
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "حدث خطأ أثناء حذف البرنامج."
+      );
     },
   });
 
@@ -545,9 +546,7 @@ export default function Programs() {
   // =====================================================
 
   const handleAddProgram = () => {
-    if (!selectedTripId) {
-      return;
-    }
+    if (!selectedTripId) return;
 
     setEditingProgram(null);
     setShowProgramModal(true);
@@ -561,9 +560,7 @@ export default function Programs() {
     program,
     tripId = selectedTripId
   ) => {
-    if (!program || !tripId) {
-      return;
-    }
+    if (!program || !tripId) return;
 
     setSelectedTripId(tripId);
     setEditingProgram(program);
@@ -578,18 +575,14 @@ export default function Programs() {
     program,
     tripId = selectedTripId
   ) => {
-    if (!program || !tripId) {
-      return;
-    }
+    if (!program || !tripId) return;
 
     const result = await swalConfirm(
       "حذف البرنامج؟",
-      `هل أنت متأكد من حذف "${program?.name || "هذا البرنامج"}"؟`
+      `هل أنت متأكد من حذف "${program.name || "هذا البرنامج"}"؟`
     );
 
-    if (!result.isConfirmed) {
-      return;
-    }
+    if (!result?.isConfirmed) return;
 
     deleteProgramMutation.mutate(program._id);
   };
@@ -600,11 +593,11 @@ export default function Programs() {
 
   const handleSubmitProgram = async (data) => {
     if (!selectedTripId) {
-      return;
+      throw new Error("يرجى اختيار الرحلة أولاً");
     }
 
     if (editingProgram) {
-      updateProgramMutation.mutate({
+      return updateProgramMutation.mutateAsync({
         id: editingProgram._id,
         tripId: selectedTripId,
         data: {
@@ -614,11 +607,9 @@ export default function Programs() {
           imageFile: data.imageFile || null,
         },
       });
-
-      return;
     }
 
-    createProgramMutation.mutate({
+    return createProgramMutation.mutateAsync({
       tripId: selectedTripId,
       name: data.name,
       type: data.type,
@@ -674,8 +665,8 @@ export default function Programs() {
   // CURRENT MONTH LABEL
   // =====================================================
 
-  const currentMonthLabel = `${MONTHS_AR[currentMonth - 1]
-    } ${currentYear}`;
+  const currentMonthLabel =
+    `${MONTHS_AR[currentMonth - 1]} ${currentYear}`;
 
   // =====================================================
   // RENDER
@@ -687,24 +678,17 @@ export default function Programs() {
       className="min-h-full bg-[#F5F7FA] px-4 py-5 sm:px-6 lg:px-8"
     >
       <div className="mx-auto w-full max-w-[1600px]">
-        {/* ============================================
-            PAGE HEADER
-        ============================================ */}
+        {/* PAGE HEADER */}
 
         <header className="relative mb-6 overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] px-5 py-7 text-white shadow-lg shadow-[#245D87]/10 sm:px-8 sm:py-8">
           <div className="pointer-events-none absolute -left-12 -top-24 h-64 w-64 rounded-full bg-white/[0.06]" />
-
           <div className="pointer-events-none absolute -bottom-32 left-[35%] h-72 w-72 rounded-full border-[35px] border-white/[0.05]" />
-
           <div className="pointer-events-none absolute -right-12 -top-10 h-40 w-40 rounded-full bg-white/[0.05]" />
 
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-inner backdrop-blur-sm">
-                <FileText
-                  size={27}
-                  strokeWidth={1.8}
-                />
+                <FileText size={27} strokeWidth={1.8} />
               </div>
 
               <div>
@@ -741,7 +725,6 @@ export default function Programs() {
             <div className="rounded-2xl border border-white/10 bg-white/[0.09] px-4 py-3 backdrop-blur-sm">
               <div className="flex items-center gap-2 text-white/70">
                 <CalendarDays size={15} />
-
                 <span className="text-[10px] font-semibold">
                   الفترة الحالية
                 </span>
@@ -755,7 +738,6 @@ export default function Programs() {
             <div className="rounded-2xl border border-white/10 bg-white/[0.09] px-4 py-3 backdrop-blur-sm">
               <div className="flex items-center gap-2 text-white/70">
                 <Layers3 size={15} />
-
                 <span className="text-[10px] font-semibold">
                   إجمالي البرامج المعروضة
                 </span>
@@ -768,9 +750,7 @@ export default function Programs() {
           </div>
         </header>
 
-        {/* ============================================
-            TRIP SELECTOR
-        ============================================ */}
+        {/* TRIP SELECTOR */}
 
         {canReadTrips && (
           <section className="mb-6 rounded-[26px] border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5">
@@ -782,16 +762,12 @@ export default function Programs() {
             />
 
             <div className="rounded-2xl border border-gray-100 bg-[#F8FAFC] p-3 sm:p-4">
-              <TripSelect
-                setTripId={handleTripChange}
-              />
+              <TripSelect setTripId={handleTripChange} />
             </div>
           </section>
         )}
 
-        {/* ============================================
-            SELECTED TRIP
-        ============================================ */}
+        {/* SELECTED TRIP */}
 
         {selectedTrip && (
           <section className="mb-6 rounded-[26px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
@@ -810,9 +786,7 @@ export default function Programs() {
                     dir="ltr"
                     className="mt-1 truncate text-left text-lg font-extrabold text-gray-900"
                   >
-                    {selectedTrip.name ||
-                      selectedTrip.title ||
-                      "الرحلة"}
+                    {selectedTrip.name || selectedTrip.title || "الرحلة"}
                   </h2>
 
                   <p className="mt-1 text-xs text-gray-500">
@@ -826,8 +800,6 @@ export default function Programs() {
                   {selectedTripPrograms.length} برنامج
                 </CountBadge>
 
-                {/* BACK TO ALL PROGRAMS */}
-
                 <button
                   type="button"
                   onClick={handleBackToAllPrograms}
@@ -836,8 +808,6 @@ export default function Programs() {
                   <ArrowRight size={16} />
                   العودة إلى جميع البرامج
                 </button>
-
-                {/* VIEW TRIP */}
 
                 <button
                   type="button"
@@ -852,9 +822,7 @@ export default function Programs() {
           </section>
         )}
 
-        {/* ============================================
-            CURRENT MONTH SUMMARY
-        ============================================ */}
+        {/* CURRENT MONTH SUMMARY */}
 
         {!selectedTripId && (
           <section className="mb-6 flex flex-col gap-4 rounded-[26px] border border-gray-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -896,9 +864,7 @@ export default function Programs() {
           </section>
         )}
 
-        {/* ============================================
-            ERROR
-        ============================================ */}
+        {/* ERROR */}
 
         {pageError && (
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
@@ -912,25 +878,19 @@ export default function Programs() {
               </p>
 
               <p className="mt-1 text-xs leading-5 text-red-500">
-                {pageErrorData?.message ||
-                  "يرجى المحاولة مرة أخرى"}
+                {pageErrorData?.message || "يرجى المحاولة مرة أخرى"}
               </p>
             </div>
           </div>
         )}
 
-        {/* ============================================
-            LOADING
-        ============================================ */}
+        {/* LOADING */}
 
         {pageLoading && (
           <div className="flex min-h-[320px] items-center justify-center rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
             <div className="flex flex-col items-center gap-4 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2E72A8]/10">
-                <Loader2
-                  size={26}
-                  className="animate-spin text-[#2E72A8]"
-                />
+                <Loader2 size={26} className="animate-spin text-[#2E72A8]" />
               </div>
 
               <div>
@@ -946,9 +906,7 @@ export default function Programs() {
           </div>
         )}
 
-        {/* ============================================
-            SELECTED TRIP PROGRAMS
-        ============================================ */}
+        {/* SELECTED TRIP PROGRAMS */}
 
         {!pageLoading && selectedTripId && (
           <>
@@ -989,31 +947,18 @@ export default function Programs() {
                     <ProgramCard
                       key={program._id}
                       program={program}
-                      canManage={
-                        canUpdatePrograms ||
-                        canDeletePrograms
-                      }
+                      canManage={canUpdatePrograms || canDeletePrograms}
                       onEdit={
                         canUpdatePrograms
-                          ? () =>
-                            handleEditProgram(
-                              program,
-                              selectedTripId
-                            )
+                          ? () => handleEditProgram(program, selectedTripId)
                           : undefined
                       }
                       onDelete={
                         canDeletePrograms
-                          ? () =>
-                            handleDeleteProgram(
-                              program,
-                              selectedTripId
-                            )
+                          ? () => handleDeleteProgram(program, selectedTripId)
                           : undefined
                       }
-                      onPreview={(image) =>
-                        setPreviewImage(image)
-                      }
+                      onPreview={setPreviewImage}
                     />
                   ))}
                 </div>
@@ -1022,9 +967,7 @@ export default function Programs() {
           </>
         )}
 
-        {/* ============================================
-            GROUPED CURRENT MONTH
-        ============================================ */}
+        {/* GROUPED CURRENT MONTH */}
 
         {!pageLoading &&
           !selectedTripId &&
@@ -1032,17 +975,13 @@ export default function Programs() {
             <div className="space-y-5">
               {groupedPrograms.map((group) => {
                 const tripId = group.trip._id;
-
-                const isCollapsed =
-                  !!collapsedTrips[tripId];
+                const isCollapsed = !!collapsedTrips[tripId];
 
                 return (
                   <section
                     key={tripId}
                     className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm transition-shadow hover:shadow-md"
                   >
-                    {/* TRIP HEADER */}
-
                     <div className="relative overflow-hidden border-b border-gray-100 bg-gradient-to-l from-[#F8FAFC] via-white to-[#2E72A8]/[0.04] px-5 py-5 sm:px-6">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 items-center gap-4">
@@ -1059,9 +998,7 @@ export default function Programs() {
                               dir="ltr"
                               className="truncate text-left text-base font-extrabold text-gray-900"
                             >
-                              {group.trip.name ||
-                                group.trip.title ||
-                                "الرحلة"}
+                              {group.trip.name || group.trip.title || "الرحلة"}
                             </h2>
 
                             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -1073,7 +1010,6 @@ export default function Programs() {
                               {group.trip.startDate && (
                                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-semibold text-gray-500">
                                   <CalendarDays size={12} />
-
                                   {new Date(
                                     group.trip.startDate
                                   ).toLocaleDateString("ar", {
@@ -1089,15 +1025,9 @@ export default function Programs() {
 
                         <button
                           type="button"
-                          onClick={() =>
-                            toggleTrip(tripId)
-                          }
+                          onClick={() => toggleTrip(tripId)}
                           className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-xs font-bold text-gray-600 transition hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/5 hover:text-[#2E72A8]"
-                          title={
-                            isCollapsed
-                              ? "فتح"
-                              : "طي"
-                          }
+                          title={isCollapsed ? "فتح" : "طي"}
                           aria-expanded={!isCollapsed}
                         >
                           {isCollapsed ? (
@@ -1115,16 +1045,11 @@ export default function Programs() {
                       </div>
                     </div>
 
-                    {/* TRIP PROGRAMS */}
-
                     {!isCollapsed && (
                       <div className="p-4 sm:p-6">
                         {group.programs.length === 0 ? (
                           <div className="flex flex-col items-center rounded-2xl border border-dashed border-gray-200 bg-[#F8FAFC] px-5 py-10 text-center">
-                            <FileText
-                              size={25}
-                              className="text-gray-300"
-                            />
+                            <FileText size={25} className="text-gray-300" />
 
                             <p className="mt-3 text-sm font-bold text-gray-600">
                               لا توجد برامج لهذه الرحلة
@@ -1136,41 +1061,24 @@ export default function Programs() {
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                            {group.programs.map(
-                              (program) => (
-                                <ProgramCard
-                                  key={program._id}
-                                  program={program}
-                                  canManage={
-                                    canUpdatePrograms ||
-                                    canDeletePrograms
-                                  }
-                                  onEdit={
-                                    canUpdatePrograms
-                                      ? () =>
-                                        handleEditProgram(
-                                          program,
-                                          tripId
-                                        )
-                                      : undefined
-                                  }
-                                  onDelete={
-                                    canDeletePrograms
-                                      ? () =>
-                                        handleDeleteProgram(
-                                          program,
-                                          tripId
-                                        )
-                                      : undefined
-                                  }
-                                  onPreview={(image) =>
-                                    setPreviewImage(
-                                      image
-                                    )
-                                  }
-                                />
-                              )
-                            )}
+                            {group.programs.map((program) => (
+                              <ProgramCard
+                                key={program._id}
+                                program={program}
+                                canManage={canUpdatePrograms || canDeletePrograms}
+                                onEdit={
+                                  canUpdatePrograms
+                                    ? () => handleEditProgram(program, tripId)
+                                    : undefined
+                                }
+                                onDelete={
+                                  canDeletePrograms
+                                    ? () => handleDeleteProgram(program, tripId)
+                                    : undefined
+                                }
+                                onPreview={setPreviewImage}
+                              />
+                            ))}
                           </div>
                         )}
                       </div>
@@ -1181,9 +1089,7 @@ export default function Programs() {
             </div>
           )}
 
-        {/* ============================================
-            NO CURRENT MONTH TRIPS
-        ============================================ */}
+        {/* NO CURRENT MONTH TRIPS */}
 
         {!pageLoading &&
           !selectedTripId &&
@@ -1196,22 +1102,17 @@ export default function Programs() {
             />
           )}
 
-        {/* ============================================
-            IMAGE PREVIEW
-        ============================================ */}
+        {/* IMAGE PREVIEW */}
 
         {previewImage && (
           <div
             dir="rtl"
             className="fixed inset-0 z-[70] flex items-center justify-center bg-[#101820]/90 p-4 backdrop-blur-md"
-            onClick={() =>
-              setPreviewImage(null)
-            }
+            onClick={() => setPreviewImage(null)}
           >
             <div className="absolute inset-x-0 top-0 flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-8">
               <div className="flex items-center gap-2 text-white">
                 <ImageIcon size={18} />
-
                 <span className="text-sm font-bold">
                   معاينة صورة البرنامج
                 </span>
@@ -1219,9 +1120,7 @@ export default function Programs() {
 
               <button
                 type="button"
-                onClick={() =>
-                  setPreviewImage(null)
-                }
+                onClick={() => setPreviewImage(null)}
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
                 aria-label="إغلاق المعاينة"
               >
@@ -1233,23 +1132,17 @@ export default function Programs() {
               src={previewImage}
               alt="معاينة البرنامج"
               className="max-h-[82vh] max-w-[95vw] rounded-2xl object-contain shadow-2xl"
-              onClick={(e) =>
-                e.stopPropagation()
-              }
+              onClick={(e) => e.stopPropagation()}
             />
           </div>
         )}
 
-        {/* ============================================
-            PROGRAM MODAL
-        ============================================ */}
+        {/* PROGRAM MODAL */}
 
         <ProgramModal
           isOpen={showProgramModal}
           onClose={() => {
-            if (isSaving) {
-              return;
-            }
+            if (isSaving) return;
 
             setShowProgramModal(false);
             setEditingProgram(null);

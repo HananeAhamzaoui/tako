@@ -17,133 +17,97 @@ export const exportCustomersToExcel = (
     return;
   }
 
-  const rows = customers.map(
-    (item) => {
-      const customer =
-        item?.customer || {};
+  const rows = customers.map((item) => {
+    const customer = item?.customer || {};
+    const hotel = item?.hotel || null;
+    const room = item?.room || null;
 
-      const hotel =
-        item?.hotel || null;
+    const passport = customer?.passportId;
+    const visa = customer?.visaId;
+    const ticket = customer?.ticketId;
 
-      const room =
-        item?.room || null;
+    const {
+      sourceName,
+      sourcePhone,
+      accountPhone,
+    } = getCustomerAccountData(customer);
 
-      const passport =
-        customer?.passportId;
+    const responsibleName =
+      getCustomerResponsibleName(customer);
 
-      const visa =
-        customer?.visaId;
+    const visaStatus =
+      customer?.visaRequired === false
+        ? "غير مطلوبة"
+        : visa?.image
+          ? "تم إصدار التأشيرة"
+          : "في انتظار التأشيرة";
 
-      const ticket =
-        customer?.ticketId;
+    const ticketStatus =
+      customer?.ticketRequired === false
+        ? "غير مطلوبة"
+        : ticket?.image
+          ? "تم إصدار التذكرة"
+          : "في انتظار التذكرة";
 
-      const {
-        sourceName,
-        sourcePhone,
-        accountPhone,
-      } =
-        getCustomerAccountData(
-          customer
-        );
+    const programName =
+      customer?.programId?.name ||
+      item?.programId?.name ||
+      "";
 
-      const responsibleName =
-        getCustomerResponsibleName(
-          customer
-        );
+    return {
+      "الاسم الشخصي بالعربية":
+        customer?.arFirstName || "",
 
-      const passportPending =
-        !passport ||
-        !String(
-          passport?.number || ""
-        ).trim() ||
-        !passport?.image;
+      "اسم العائلة بالعربية":
+        customer?.arLastName || "",
 
-      const visaStatus =
-        customer?.visaRequired === false
-          ? "غير مطلوبة"
-          : visa?.image
-            ? "تم إصدار التأشيرة"
-            : "في انتظار التأشيرة";
+      "الاسم الشخصي بالفرنسية":
+        customer?.frFirstName || "",
 
-      const ticketStatus =
-        customer?.ticketRequired === false
-          ? "غير مطلوبة"
-          : ticket?.image
-            ? "تم إصدار التذكرة"
-            : "في انتظار التذكرة";
+      "اسم العائلة بالفرنسية":
+        customer?.frLastName || "",
 
-      return {
-        "الاسم الشخصي بالعربية":
-          customer?.arFirstName || "",
+      "رقم الجواز":
+        passport?.number || "",
 
-        "اسم العائلة بالعربية":
-          customer?.arLastName || "",
+      "تاريخ انتهاء الجواز":
+        formatCustomerDate(passport?.expiryDate),
 
-        "الاسم الشخصي بالفرنسية":
-          customer?.frFirstName || "",
+      "العميل - الهاتف":
+        `${sourceName || ""} ${sourcePhone || ""} `.trim(),
 
-        "اسم العائلة بالفرنسية":
-          customer?.frLastName || "",
+      "الحساب - الهاتف":
+        `${responsibleName || ""} ${accountPhone || ""} `.trim(),
 
-        "رقم الجواز":
-          passport?.number || "",
+      "سعة الغرفة":
+        getCustomerRoomCapacity(room) || "",
 
-        "تاريخ انتهاء الجواز":
-          formatCustomerDate(
-            passport?.expiryDate
-          ),
+      "العلاقة":
+        getCustomerRoomRelation(room) || "",
 
-        "العميل - الهاتف":
-          `${sourceName || ""} ${sourcePhone || ""
-            }`.trim(),
+      "الفندق":
+        getCustomerHotelName(hotel) || "",
 
-        "الحساب - الهاتف":
-          `${responsibleName || ""} ${accountPhone || ""
-            }`.trim(),
+      "البرنامج":
+        programName,
 
-        "سعة الغرفة":
-          getCustomerRoomCapacity(
-            room
-          ) || "",
+      "الملاحظات":
+        normalizeCustomerNotes(customer).join(" "),
 
-        "العلاقة":
-          getCustomerRoomRelation(
-            room
-          ) || "",
+      "التأشيرة":
+        visaStatus,
 
-        "الفندق":
-          getCustomerHotelName(
-            hotel
-          ) || "",
+      "التذكرة":
+        ticketStatus,
 
-        "الملاحظات":
-          normalizeCustomerNotes(
-            customer
-          ).join(" "),
+      "التأكيد":
+        customer?.confirmed
+          ? "مؤكد"
+          : "بانتظار التأكيد",
+    };
+  });
 
-        "التأشيرة":
-          visaStatus,
-
-        "التذكرة":
-          ticketStatus,
-
-        "التأكيد":
-          customer?.confirmed
-            ? "مؤكد"
-            : "بانتظار التأكيد",
-
-        "الجواز":
-          passportPending
-            ? "في انتظار الجواز"
-            : "مكتمل",
-      };
-    }
-  );
-
-  const worksheet =
-    XLSX.utils.json_to_sheet(
-      rows
-    );
+  const worksheet = XLSX.utils.json_to_sheet(rows);
 
   // =====================================================
   // RTL
@@ -156,21 +120,22 @@ export const exportCustomersToExcel = (
   // =====================================================
 
   worksheet["!cols"] = [
-    { wch: 25 },
-    { wch: 25 },
-    { wch: 25 },
-    { wch: 25 },
-    { wch: 22 },
-    { wch: 22 },
-    { wch: 32 },
-    { wch: 32 },
-    { wch: 16 },
-    { wch: 18 },
-    { wch: 28 },
-    { wch: 40 },
-    { wch: 24 },
-    { wch: 24 },
-    { wch: 20 },
+    { wch: 25 }, // الاسم الشخصي بالعربية
+    { wch: 25 }, // اسم العائلة بالعربية
+    { wch: 25 }, // الاسم الشخصي بالفرنسية
+    { wch: 25 }, // اسم العائلة بالفرنسية
+    { wch: 22 }, // رقم الجواز
+    { wch: 22 }, // تاريخ انتهاء الجواز
+    { wch: 32 }, // العميل - الهاتف
+    { wch: 32 }, // الحساب - الهاتف
+    { wch: 16 }, // سعة الغرفة
+    { wch: 18 }, // العلاقة
+    { wch: 28 }, // الفندق
+    { wch: 28 }, // البرنامج
+    { wch: 40 }, // الملاحظات
+    { wch: 24 }, // التأشيرة
+    { wch: 24 }, // التذكرة
+    { wch: 20 }, // التأكيد
   ];
 
   // =====================================================
@@ -196,8 +161,7 @@ export const exportCustomersToExcel = (
   // WORKBOOK
   // =====================================================
 
-  const workbook =
-    XLSX.utils.book_new();
+  const workbook = XLSX.utils.book_new();
 
   XLSX.utils.book_append_sheet(
     workbook,
@@ -215,7 +179,7 @@ export const exportCustomersToExcel = (
 
   XLSX.writeFile(
     workbook,
-    `customers-${date}.xlsx`
+    `customers - ${date}.xlsx`
   );
 };
 

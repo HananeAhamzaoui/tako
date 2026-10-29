@@ -59,7 +59,7 @@ function Login() {
       } else {
         setServerError(
           error?.response?.data?.message ||
-            "حدث خطأ أثناء تسجيل الدخول، يرجى المحاولة مرة أخرى",
+          "حدث خطأ أثناء تسجيل الدخول، يرجى المحاولة مرة أخرى",
         );
       }
     } finally {
@@ -224,9 +224,8 @@ function Login() {
                   <div className="relative">
                     <User
                       size={19}
-                      className={`absolute right-4 top-1/2 -translate-y-1/2 ${
-                        errors.username ? "text-red-400" : "text-slate-400"
-                      }`}
+                      className={`absolute right-4 top-1/2 -translate-y-1/2 ${errors.username ? "text-red-400" : "text-slate-400"
+                        }`}
                     />
 
                     <input
@@ -250,11 +249,10 @@ function Login() {
                       placeholder="أدخل اسم المستخدم"
                       autoComplete="username"
                       disabled={loading}
-                      className={`w-full rounded-xl border bg-white py-3.5 pr-11 pl-4 text-right text-slate-900 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 ${
-                        errors.username
+                      className={`w-full rounded-xl border bg-white py-3.5 pr-11 pl-4 text-right text-slate-900 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 ${errors.username
                           ? "border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                           : "border-slate-300 hover:border-slate-400 focus:border-[#2e72a8] focus:ring-4 focus:ring-[#2e72a8]/10"
-                      }`}
+                        }`}
                     />
                   </div>
 
@@ -277,9 +275,8 @@ function Login() {
                   <div className="relative">
                     <LockKeyhole
                       size={19}
-                      className={`absolute right-4 top-1/2 -translate-y-1/2 ${
-                        errors.password ? "text-red-400" : "text-slate-400"
-                      }`}
+                      className={`absolute right-4 top-1/2 -translate-y-1/2 ${errors.password ? "text-red-400" : "text-slate-400"
+                        }`}
                     />
 
                     <input
@@ -303,11 +300,10 @@ function Login() {
                       placeholder="أدخل كلمة المرور"
                       autoComplete="current-password"
                       disabled={loading}
-                      className={`w-full rounded-xl border bg-white py-3.5 pr-11 pl-4 text-right text-slate-900 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 ${
-                        errors.password
+                      className={`w-full rounded-xl border bg-white py-3.5 pr-11 pl-4 text-right text-slate-900 outline-none transition placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 ${errors.password
                           ? "border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                           : "border-slate-300 hover:border-slate-400 focus:border-[#2e72a8] focus:ring-4 focus:ring-[#2e72a8]/10"
-                      }`}
+                        }`}
                     />
                   </div>
 

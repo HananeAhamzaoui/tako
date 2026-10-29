@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 
 import { swalError } from "../../utils/swal";
-
 import api from "../../api";
 
 export default function RoomModal({
@@ -27,46 +26,43 @@ export default function RoomModal({
 }) {
   const isEditMode = mode === "edit" && !!editingRoom?._id;
 
-  // =====================================================
+  // =========================================================
   // HELPERS
-  // =====================================================
+  // =========================================================
 
   const normalizeNotes = (notes) => {
     if (Array.isArray(notes)) {
-      return notes.map((note) => String(note || "").trim()).filter(Boolean);
+      return notes
+        .map((note) => String(note ?? "").trim())
+        .filter(Boolean)
+        .join("\n");
     }
 
-    if (typeof notes === "string" && notes.trim()) {
-      return [notes.trim()];
-    }
-
-    return [];
+    return typeof notes === "string" ? notes : "";
   };
 
-  const initialNotes = normalizeNotes(editingRoom?.note);
-
-  // =====================================================
+  // =========================================================
   // STATE
-  // =====================================================
+  // =========================================================
 
   const [room, setRoom] = useState({
     type: editingRoom?.type || "رجال",
     capacity: String(editingRoom?.capacity || "1"),
-    note: initialNotes.join("\n"),
+    note: normalizeNotes(editingRoom?.note),
   });
 
   const [saving, setSaving] = useState(false);
 
-  // =====================================================
+  // =========================================================
   // SYNC EDITING ROOM
-  // =====================================================
+  // =========================================================
 
   useEffect(() => {
     if (isEditMode && editingRoom) {
       setRoom({
         type: editingRoom.type || "رجال",
         capacity: String(editingRoom.capacity || "1"),
-        note: normalizeNotes(editingRoom.note).join("\n"),
+        note: normalizeNotes(editingRoom.note),
       });
     } else {
       setRoom({
@@ -77,9 +73,9 @@ export default function RoomModal({
     }
   }, [editingRoom, isEditMode]);
 
-  // =====================================================
+  // =========================================================
   // UPDATE ROOM STATE
-  // =====================================================
+  // =========================================================
 
   const updateRoom = (field, value) => {
     setRoom((prev) => ({
@@ -88,109 +84,114 @@ export default function RoomModal({
     }));
   };
 
-  // =====================================================
-  // SAVE
-  // =====================================================
+  // =========================================================
+  // CLOSE MODAL
+  // =========================================================
 
-  const save = async () => {
+  const handleClose = () => {
     if (saving) return;
+    close?.();
+  };
 
-    // -----------------------------------------------------
-    // ADD VALIDATION
-    // -----------------------------------------------------
+  // =========================================================
+  // SAVE
+  // =========================================================
+
+  const save = async (e) => {
+    e?.preventDefault();
+
+    if (saving) return;
 
     if (!isEditMode) {
       if (!tripId) {
-        await swalError("الرحلة غير موجودة", "الرحلة غير موجودة");
+        await swalError(
+          "الرحلة غير موجودة",
+          "الرحلة غير موجودة."
+        );
         return;
       }
 
       if (!hotel?._id) {
-        await swalError("الفندق غير موجود", "الفندق غير موجود");
+        await swalError(
+          "الفندق غير موجود",
+          "يرجى اختيار الفندق أولاً."
+        );
         return;
       }
     }
 
-    // -----------------------------------------------------
-    // EDIT VALIDATION
-    // -----------------------------------------------------
-
     if (isEditMode && !editingRoom?._id) {
-      await swalError("الغرفة غير موجودة", "الغرفة غير موجودة");
+      await swalError(
+        "الغرفة غير موجودة",
+        "تعذر العثور على الغرفة المطلوب تعديلها."
+      );
       return;
     }
 
     const capacity = Number(room.capacity);
 
-    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 5) {
+    if (
+      !Number.isInteger(capacity) ||
+      capacity < 1 ||
+      capacity > 5
+    ) {
       await swalError(
         "سعة الغرفة غير صحيحة",
-        "اختر سعة الغرفة بشكل صحيح",
+        "اختر سعة الغرفة من 1 إلى 5 أشخاص."
       );
       return;
     }
 
-    // -----------------------------------------------------
-    // NOTES
-    // -----------------------------------------------------
+    const allowedTypes = ["رجال", "نساء", "عائلة"];
 
-    const notes = room.note
-      .split("\n")
-      .map((note) => note.trim())
-      .filter(Boolean);
+    if (!allowedTypes.includes(room.type)) {
+      await swalError(
+        "نوع الغرفة غير صحيح",
+        "يرجى اختيار نوع غرفة صحيح."
+      );
+      return;
+    }
+
+    // Always send note as a string.
+    const note = String(room.note ?? "").trim();
 
     try {
       setSaving(true);
 
-      // ===================================================
-      // EDIT
-      // ===================================================
-
       if (isEditMode) {
-        await api.put(`/rooms/${editingRoom._id}`, {
+        await api.put(`/ rooms / ${editingRoom._id} `, {
           type: room.type,
           capacity,
-          note: notes,
+          note,
         });
-
-        await refresh();
-
-        close();
-
-        return;
+      } else {
+        await api.post("/rooms", {
+          tripId,
+          hotelId: hotel._id,
+          type: room.type,
+          capacity,
+          note,
+        });
       }
 
-      // ===================================================
-      // ADD
-      // ===================================================
-
-      await api.post("/rooms", {
-        tripId,
-        hotelId: hotel._id,
-        type: room.type,
-        capacity,
-        note: notes,
-      });
-
-      await refresh();
-
-      close();
+      await refresh?.();
+      close?.();
     } catch (error) {
       await swalError(
         "تعذر حفظ الغرفة",
         error.response?.data?.message ||
         (isEditMode
-          ? "حدث خطأ أثناء تعديل الغرفة"
-          : "حدث خطأ أثناء إضافة الغرفة"),
+          ? "حدث خطأ أثناء تعديل الغرفة."
+          : "حدث خطأ أثناء إضافة الغرفة.")
       );
     } finally {
       setSaving(false);
     }
   };
 
-  // =====================================================
+  // =========================================================
   // ROOM TYPES
-  // =====================================================
+  // =========================================================
 
   const roomTypes = [
     {
@@ -213,91 +214,107 @@ export default function RoomModal({
     },
   ];
 
-  // =====================================================
+  // =========================================================
   // CAPACITIES
-  // =====================================================
+  // =========================================================
 
   const capacities = [
-    {
-      value: "1",
-      label: "1",
-      text: "شخص واحد",
-    },
-    {
-      value: "2",
-      label: "2",
-      text: "شخصان",
-    },
-    {
-      value: "3",
-      label: "3",
-      text: "أشخاص",
-    },
-    {
-      value: "4",
-      label: "4",
-      text: "أشخاص",
-    },
-    {
-      value: "5",
-      label: "5",
-      text: "أشخاص",
-    },
+    { value: "1", label: "1", text: "شخص واحد" },
+    { value: "2", label: "2", text: "شخصان" },
+    { value: "3", label: "3", text: "أشخاص" },
+    { value: "4", label: "4", text: "أشخاص" },
+    { value: "5", label: "5", text: "أشخاص" },
   ];
 
-  // =====================================================
-  // RETURN
-  // =====================================================
+  // =========================================================
+  // RENDER
+  // =========================================================
 
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
-      onClick={close}
+      className="
+        fixed inset-0 z-[80]
+        flex items-center justify-center
+        bg-slate-950/45
+        p-4
+        backdrop-blur-sm
+      "
+      onMouseDown={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          !saving
+        ) {
+          handleClose();
+        }
+      }}
     >
       <div
-        onClick={(event) => event.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)]"
+        className="
+          flex max-h-[92vh] w-full max-w-md
+          flex-col overflow-hidden
+          rounded-2xl
+          border border-slate-100
+          bg-white
+          shadow-2xl shadow-slate-900/20
+        "
       >
-        {/* =================================================
-            TOP ACCENT
-        ================================================= */}
+        {/* HEADER */}
 
         <div
-          className={`absolute inset-x-0 top-0 h-1.5 ${isEditMode
-              ? "bg-gradient-to-l from-blue-600 via-indigo-500 to-orange-500"
-              : "bg-gradient-to-l from-orange-500 via-orange-400 to-blue-500"
-            }`}
-        />
+          className="
+            relative overflow-hidden
+            bg-gradient-to-l
+            from-[#2E72A8] to-[#245A87]
+            px-5 py-4
+          "
+        >
+          {/* DECORATION */}
 
-        {/* =================================================
-            HEADER
-        ================================================= */}
+          <div
+            className="
+              pointer-events-none absolute
+              -left-8 -top-10
+              h-28 w-28
+              rounded-full
+              border-[18px] border-white/5
+            "
+          />
 
-        <div className="border-b border-slate-100 bg-gradient-to-br from-white via-white to-blue-50/40 px-6 pb-5 pt-7 sm:px-7">
-          <div className="flex items-start justify-between gap-4">
-            {/* TITLE */}
+          <div
+            className="
+              pointer-events-none absolute
+              -left-2 -bottom-12
+              h-24 w-24
+              rounded-full bg-white/5
+            "
+          />
 
-            <div className="flex items-center gap-4">
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div
-                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg ${isEditMode
-                    ? "bg-gradient-to-br from-indigo-600 to-blue-700 shadow-blue-200"
-                    : "bg-gradient-to-br from-blue-600 to-blue-700 shadow-blue-200"
-                  }`}
+                className="
+                  flex h-11 w-11 shrink-0
+                  items-center justify-center
+                  rounded-xl
+                  border border-white/15
+                  bg-white/10
+                  text-white
+                "
               >
                 {isEditMode ? (
-                  <Pencil size={25} strokeWidth={2.2} />
+                  <Pencil size={21} strokeWidth={1.8} />
                 ) : (
-                  <BedDouble size={27} strokeWidth={2.2} />
+                  <BedDouble size={22} strokeWidth={1.8} />
                 )}
               </div>
 
-              <div>
-                <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-white">
                   {isEditMode ? "تعديل الغرفة" : "إضافة غرفة جديدة"}
                 </h2>
 
-                <p className="mt-1 text-xs font-medium text-slate-400">
+                <p className="mt-1 text-[10px] leading-4 text-blue-100">
                   {isEditMode
                     ? "تعديل نوع الغرفة وسعتها وملاحظاتها"
                     : "أضف غرفة إلى الفندق وحدد نوعها وسعتها"}
@@ -305,291 +322,399 @@ export default function RoomModal({
               </div>
             </div>
 
-            {/* CLOSE */}
-
             <button
               type="button"
-              onClick={close}
+              onClick={handleClose}
               disabled={saving}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 shadow-sm transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-              title="إغلاق"
+              aria-label="إغلاق"
+              className="
+                flex h-8 w-8 shrink-0
+                items-center justify-center
+                rounded-lg
+                border border-white/15
+                bg-white/10
+                text-white/80
+                transition-all duration-200
+                hover:bg-white/20 hover:text-white
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
 
-          {/* =================================================
-              ROOM / HOTEL INFO
-          ================================================= */}
+          <div className="relative mt-4 flex items-center gap-2">
+            <span className="h-1 w-8 rounded-full bg-[#D17146]" />
+            <span className="h-1 w-2 rounded-full bg-white/40" />
+            <span className="h-1 w-2 rounded-full bg-white/25" />
+          </div>
+        </div>
 
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+        {/* FORM */}
+
+        <form
+          onSubmit={save}
+          className="flex min-h-0 flex-col overflow-hidden"
+        >
+          <div className="space-y-4 overflow-y-auto p-5">
             {/* HOTEL */}
 
-            <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
-                <Building2 size={18} />
-              </div>
+            <div>
+              <label className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700">
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+                <Building2
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+                الفندق
+              </label>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold text-blue-400">الفندق</p>
+              <div
+                className="
+                  flex min-h-[46px] items-center gap-2.5
+                  rounded-xl
+                  border border-slate-200
+                  bg-slate-50/80
+                  px-3.5 py-3
+                  text-xs font-semibold text-slate-700
+                "
+              >
+                <Building2
+                  size={15}
+                  className="shrink-0 text-[#2E72A8]"
+                />
 
-                <p className="mt-0.5 truncate text-sm font-bold text-slate-800">
+                <span className="min-w-0 truncate">
                   {hotel?.name || "فندق غير محدد"}
-                </p>
+                </span>
               </div>
+
+              <p className="mt-1.5 text-[10px] text-slate-400">
+                {isEditMode
+                  ? "الفندق المرتبطة به الغرفة لا يمكن تغييره"
+                  : "سيتم إضافة الغرفة إلى هذا الفندق"}
+              </p>
             </div>
 
             {/* ROOM NUMBER */}
 
             {isEditMode && (
-              <div className="flex items-center gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm">
-                  <Hash size={18} />
-                </div>
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700">
+                  <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+                  <Hash
+                    size={15}
+                    className="text-[#2E72A8]"
+                  />
+                  رقم الغرفة
+                </label>
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-indigo-400">
-                    رقم الغرفة
-                  </p>
-
-                  <p className="mt-0.5 text-sm font-black text-slate-800">
+                <div
+                  className="
+                    flex min-h-[46px] items-center justify-between
+                    rounded-xl
+                    border border-slate-200
+                    bg-slate-50/80
+                    px-3.5 py-3
+                  "
+                >
+                  <span className="text-xs font-bold text-slate-700">
                     غرفة {editingRoom?.number || "-"}
-                  </p>
-                </div>
+                  </span>
 
-                <span className="rounded-lg bg-white px-2 py-1 text-[8px] font-bold text-slate-400 shadow-sm">
-                  ثابت
-                </span>
+                  <span
+                    className="
+                      rounded-md
+                      border border-slate-200
+                      bg-white
+                      px-2 py-1
+                      text-[9px] font-semibold
+                      text-slate-400
+                    "
+                  >
+                    ثابت
+                  </span>
+                </div>
               </div>
             )}
+
+            {/* ROOM TYPE */}
+
+            <div>
+              <label className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700">
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+                <Users
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+                نوع الغرفة
+              </label>
+
+              <div className="grid grid-cols-3 gap-2">
+                {roomTypes.map((item) => {
+                  const Icon = item.icon;
+                  const selected = room.type === item.value;
+
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      disabled={saving}
+                      onClick={() => updateRoom("type", item.value)}
+                      className={`
+                        relative flex min-w-0 flex-col
+                        items-center justify-center gap-2
+                        rounded-xl border px-2 py-3
+                        text-center
+                        transition-all duration-200
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                        ${selected
+                          ? "border-[#2E72A8] bg-[#2E72A8]/[0.07] text-[#2E72A8] ring-2 ring-[#2E72A8]/10"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-[#2E72A8]/40 hover:bg-slate-50"
+                        }
+                      `}
+                    >
+                      {selected && (
+                        <span className="absolute left-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#2E72A8] text-white">
+                          <Check size={10} strokeWidth={3} />
+                        </span>
+                      )}
+
+                      <span
+                        className={`
+                          flex h-8 w-8 items-center justify-center
+                          rounded-lg transition-colors
+                          ${selected
+                            ? "bg-[#2E72A8] text-white"
+                            : "bg-slate-100 text-slate-500"
+                          }
+                        `}
+                      >
+                        <Icon size={16} />
+                      </span>
+
+                      <span className="text-[11px] font-bold">
+                        {item.label}
+                      </span>
+
+                      <span className="text-[9px] leading-4 text-slate-400">
+                        {item.description}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* CAPACITY */}
+
+            <div>
+              <label className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700">
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+                <BedDouble
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+                سعة الغرفة
+              </label>
+
+              <p className="mb-2 text-[10px] text-slate-400">
+                حدد عدد المعتمرين المسموح بهم في الغرفة
+              </p>
+
+              <div className="grid grid-cols-5 gap-2">
+                {capacities.map((item) => {
+                  const selected = room.capacity === item.value;
+
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        updateRoom("capacity", item.value)
+                      }
+                      className={`
+                        flex min-h-[62px] flex-col
+                        items-center justify-center gap-1
+                        rounded-xl border
+                        transition-all duration-200
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                        ${selected
+                          ? "border-[#2E72A8] bg-[#2E72A8] text-white shadow-sm shadow-[#2E72A8]/20"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-[#2E72A8]/40 hover:bg-[#2E72A8]/5"
+                        }
+                      `}
+                    >
+                      <span className="text-lg font-extrabold">
+                        {item.label}
+                      </span>
+
+                      <span
+                        className={`
+                          text-[9px] font-medium
+                          ${selected
+                            ? "text-blue-100"
+                            : "text-slate-400"
+                          }
+                        `}
+                      >
+                        {item.value === "1" ? "شخص" : "أشخاص"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ROOM NOTES */}
+
+            <div>
+              <label
+                htmlFor="room-note"
+                className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700"
+              >
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+                <FileText
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+                ملاحظات الغرفة
+                <span className="mr-auto text-[10px] font-normal text-slate-400">
+                  اختياري
+                </span>
+              </label>
+
+              <textarea
+                id="room-note"
+                value={room.note}
+                onChange={(e) =>
+                  updateRoom("note", e.target.value)
+                }
+                disabled={saving}
+                rows={3}
+                placeholder="أضف ملاحظات الغرفة إن وجدت..."
+                className="
+                  w-full resize-none rounded-xl
+                  border border-slate-200
+                  bg-slate-50/80
+                  px-3.5 py-3
+                  text-xs leading-6 font-semibold text-slate-700
+                  placeholder:font-normal
+                  placeholder:text-slate-400
+                  outline-none
+                  transition-all duration-200
+                  hover:border-slate-300
+                  focus:border-[#2E72A8]
+                  focus:bg-white
+                  focus:ring-4 focus:ring-[#2E72A8]/10
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                "
+              />
+            </div>
+
+            {/* INFORMATION */}
+
+            <div
+              className="
+                flex items-start gap-2.5
+                rounded-xl
+                border border-amber-200/80
+                bg-amber-50/80
+                px-3.5 py-3
+              "
+            >
+              <FileText
+                size={16}
+                className="mt-0.5 shrink-0 text-[#D17146]"
+              />
+
+              <p className="text-[11px] leading-5 text-amber-800">
+                {isEditMode
+                  ? "يمكنك تعديل نوع الغرفة وسعتها وملاحظاتها. رقم الغرفة والفندق لا يتغيران."
+                  : "سيتم إنشاء رقم الغرفة تلقائياً عند إضافتها إلى الفندق."}
+              </p>
+            </div>
           </div>
 
-          {/* INFO */}
+          {/* ACTIONS */}
 
-          <div className="mt-3 flex items-center gap-2 text-[10px] text-slate-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
+          <div className="border-t border-slate-100 bg-white p-5 pt-4">
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleClose}
+                disabled={saving}
+                className="
+                  flex-1 rounded-xl
+                  border border-slate-200
+                  bg-white
+                  px-4 py-3
+                  text-xs font-bold text-slate-600
+                  transition-all duration-200
+                  hover:border-slate-300
+                  hover:bg-slate-50
+                  disabled:cursor-not-allowed
+                  disabled:opacity-50
+                "
+              >
+                إلغاء
+              </button>
 
-            <span>
-              {isEditMode
-                ? "رقم الغرفة والفندق والرحلة لا يمكن تغييرها"
-                : "رقم الغرفة سيتم إنشاؤه تلقائياً"}
-            </span>
-          </div>
-        </div>
-
-        {/* =================================================
-            CONTENT
-        ================================================= */}
-
-        <div className="overflow-y-auto px-6 py-6 sm:px-7">
-          {/* =================================================
-              ROOM TYPE
-          ================================================= */}
-
-          <section>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-orange-500">
-                <Users size={14} />
-              </div>
-
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-800">
-                  نوع الغرفة
-                </h3>
-
-                <p className="text-[10px] text-slate-400">
-                  اختر الفئة المناسبة للغرفة
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {roomTypes.map((item) => {
-                const Icon = item.icon;
-                const selected = room.type === item.value;
-
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => updateRoom("type", item.value)}
-                    className={`relative overflow-hidden rounded-2xl border p-3 text-right transition-all ${selected
-                        ? "border-orange-300 bg-gradient-to-br from-orange-50 to-white shadow-md shadow-orange-100"
-                        : "border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/40"
-                      } disabled:cursor-not-allowed disabled:opacity-60`}
-                  >
-                    {selected && (
-                      <div className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-white">
-                        <Check size={11} strokeWidth={3} />
-                      </div>
-                    )}
-
-                    <div
-                      className={`mb-2 flex h-9 w-9 items-center justify-center rounded-xl ${selected
-                          ? "bg-orange-500 text-white"
-                          : "bg-slate-100 text-slate-500"
-                        }`}
-                    >
-                      <Icon size={17} />
-                    </div>
-
-                    <p
-                      className={`text-xs font-bold ${selected ? "text-orange-700" : "text-slate-700"
-                        }`}
-                    >
-                      {item.label}
-                    </p>
-
-                    <p className="mt-1 text-[9px] leading-4 text-slate-400">
-                      {item.description}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* DIVIDER */}
-
-          <div className="my-6 h-px bg-slate-100" />
-
-          {/* =================================================
-              CAPACITY
-          ================================================= */}
-
-          <section>
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <BedDouble size={14} />
-              </div>
-
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-800">
-                  سعة الغرفة
-                </h3>
-
-                <p className="text-[10px] text-slate-400">
-                  عدد المعتمرين المسموح بهم
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-5 gap-2">
-              {capacities.map((item) => {
-                const selected = room.capacity === item.value;
-
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => updateRoom("capacity", item.value)}
-                    className={`flex min-h-[78px] flex-col items-center justify-center rounded-2xl border transition-all ${selected
-                        ? "border-blue-400 bg-blue-600 text-white shadow-lg shadow-blue-100"
-                        : "border-slate-200 bg-white text-slate-500 hover:border-blue-200 hover:bg-blue-50"
-                      } disabled:cursor-not-allowed disabled:opacity-60`}
-                  >
-                    <span className="text-xl font-extrabold">
-                      {item.label}
-                    </span>
-
-                    <span
-                      className={`mt-1 text-[8px] font-medium ${selected ? "text-blue-100" : "text-slate-400"
-                        }`}
-                    >
-                      {item.value === "1" ? "شخص" : "أشخاص"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* =================================================
-              NOTE
-          ================================================= */}
-
-          <section className="mt-6">
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                <FileText size={14} />
-              </div>
-
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-800">
-                  ملاحظات الغرفة
-                </h3>
-              </div>
-
-              <span className="mr-auto rounded-full bg-slate-100 px-2 py-1 text-[8px] font-semibold text-slate-400">
-                اختياري
-              </span>
-            </div>
-
-            <textarea
-              value={room.note}
-              onChange={(e) => updateRoom("note", e.target.value)}
-              disabled={saving}
-              rows={4}
-              className="w-full resize-none rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs leading-6 text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 disabled:cursor-not-allowed disabled:bg-slate-100"
-            />
-          </section>
-        </div>
-
-        {/* =================================================
-            FOOTER
-        ================================================= */}
-
-        <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:px-7">
-          <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
-            {/* CANCEL */}
-
-            <button
-              type="button"
-              onClick={close}
-              disabled={saving}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 text-xs font-bold text-slate-600 transition-all hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <X size={16} />
-
-              <span>إلغاء</span>
-            </button>
-
-            {/* SAVE */}
-
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="group flex h-12 flex-[1.5] items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-orange-500 to-orange-600 px-5 text-xs font-extrabold text-white shadow-lg shadow-orange-200 transition-all hover:-translate-y-0.5 hover:from-orange-600 hover:to-orange-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-            >
-              {saving ? (
-                <>
-                  <Loader2 size={17} className="animate-spin" />
-
-                  <span>
+              <button
+                type="submit"
+                disabled={saving}
+                className="
+                  flex flex-1 items-center justify-center gap-2
+                  rounded-xl
+                  bg-[#2E72A8]
+                  px-4 py-3
+                  text-xs font-bold text-white
+                  shadow-sm shadow-[#2E72A8]/20
+                  transition-all duration-200
+                  hover:bg-[#245A87]
+                  hover:shadow-md
+                  active:scale-[0.98]
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                  disabled:shadow-none
+                "
+              >
+                {saving ? (
+                  <>
+                    <Loader2
+                      size={15}
+                      className="animate-spin"
+                    />
                     {isEditMode
                       ? "جاري حفظ التعديلات..."
                       : "جاري إضافة الغرفة..."}
-                  </span>
-                </>
-              ) : (
-                <>
-                  {isEditMode ? (
-                    <Pencil size={17} strokeWidth={2.5} />
-                  ) : (
-                    <Plus size={17} strokeWidth={2.5} />
-                  )}
+                  </>
+                ) : (
+                  <>
+                    {isEditMode ? (
+                      <Pencil size={15} />
+                    ) : (
+                      <Plus size={15} />
+                    )}
 
-                  <span>
-                    {isEditMode ? "حفظ التعديلات" : "إضافة الغرفة"}
-                  </span>
-                </>
-              )}
-            </button>
+                    {isEditMode
+                      ? "حفظ التعديلات"
+                      : "إضافة الغرفة"}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+        </form>
+
+        {/* FOOTER ACCENT */}
+
+        <div className="h-1 w-full bg-gradient-to-l from-[#D17146] via-[#2E72A8] to-[#2E72A8]" />
       </div>
     </div>
   );

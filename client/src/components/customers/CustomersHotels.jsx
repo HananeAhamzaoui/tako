@@ -27,11 +27,6 @@ export default function CustomersHotels({
 
   const handleOpenRoom = (hotel) => {
     if (typeof onOpenRoom !== "function") {
-      console.error(
-        "CustomersHotels: onOpenRoom is not a function",
-        onOpenRoom,
-      );
-
       return;
     }
 
@@ -44,11 +39,6 @@ export default function CustomersHotels({
 
   const handleOpenRoomEdit = (room, hotel) => {
     if (typeof onOpenRoomEdit !== "function") {
-      console.error(
-        "CustomersHotels: onOpenRoomEdit is not a function",
-        onOpenRoomEdit,
-      );
-
       return;
     }
 
@@ -65,11 +55,6 @@ export default function CustomersHotels({
 
   const handleOpenCustomer = (room) => {
     if (typeof onOpenCustomer !== "function") {
-      console.error(
-        "CustomersHotels: onOpenCustomer is not a function",
-        onOpenCustomer,
-      );
-
       return;
     }
 
@@ -82,11 +67,6 @@ export default function CustomersHotels({
 
   const handleDeleteRoom = async (room) => {
     if (typeof onDeleteRoom !== "function") {
-      console.error(
-        "CustomersHotels: onDeleteRoom is not a function",
-        onDeleteRoom,
-      );
-
       return;
     }
 
@@ -113,11 +93,6 @@ export default function CustomersHotels({
     }
 
     if (typeof onToggleCustomer !== "function") {
-      console.error(
-        "CustomersHotels: onToggleCustomer is not a function",
-        onToggleCustomer,
-      );
-
       return;
     }
 

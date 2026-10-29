@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   BedDouble,
@@ -7,7 +7,6 @@ import {
   Pencil,
   Trash2,
   X,
-  Search,
   UserPlus,
   Loader2,
   UserMinus,
@@ -61,7 +60,6 @@ export default function ReservationCard({
   onDelete,
   refresh,
 }) {
-  // Customer management requires its own permission.
   const canManageReservationCustomers = hasPermission(
     "reservations.update",
   );
@@ -72,7 +70,11 @@ export default function ReservationCard({
 
   const room = reservation?.room || {};
 
-  const reservationCustomers = reservation?.customers || [];
+  const reservationCustomers = Array.isArray(
+    reservation?.customers,
+  )
+    ? reservation.customers
+    : [];
 
   const capacity = Number(room.capacity) || 0;
 
@@ -106,8 +108,6 @@ export default function ReservationCard({
 
   const [loadingCustomers, setLoadingCustomers] = useState(false);
 
-  const [search, setSearch] = useState("");
-
   const [addingCustomerId, setAddingCustomerId] = useState(null);
 
   const [removingCustomerId, setRemovingCustomerId] = useState(null);
@@ -129,11 +129,9 @@ export default function ReservationCard({
         `/reservations/trip/${tripId}/customers`,
       );
 
-      const data = Array.isArray(response.data)
-        ? response.data
-        : [];
-
-      setTripCustomers(data);
+      setTripCustomers(
+        Array.isArray(response.data) ? response.data : [],
+      );
     } catch (error) {
       setTripCustomers([]);
 
@@ -165,30 +163,6 @@ export default function ReservationCard({
     tripId,
     canManageReservationCustomers,
   ]);
-
-  // =====================================================
-  // SEARCH CUSTOMERS
-  // =====================================================
-
-  const filteredCustomers = useMemo(() => {
-    const value = search.trim().toLowerCase();
-
-    if (!value) return tripCustomers;
-
-    return tripCustomers.filter((customer) => {
-      const searchableText = [
-        customer?.arFirstName,
-        customer?.arLastName,
-        customer?.frFirstName,
-        customer?.frLastName,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return searchableText.includes(value);
-    });
-  }, [tripCustomers, search]);
 
   // =====================================================
   // CUSTOMER NAME
@@ -256,20 +230,11 @@ export default function ReservationCard({
   // =====================================================
 
   const addCustomer = async (customer) => {
-    // Enforce permission even if the handler is called directly.
     if (!canManageReservationCustomers) return;
 
     if (!reservationId || !customer?._id) return;
 
-    // ---------------------------------------------------
-    // ALREADY IN THIS RESERVATION
-    // ---------------------------------------------------
-
     if (isCustomerInThisReservation(customer)) return;
-
-    // ---------------------------------------------------
-    // ALREADY ASSIGNED TO ANOTHER RESERVATION
-    // ---------------------------------------------------
 
     const customerReservationId = getReservationId(customer);
 
@@ -284,10 +249,6 @@ export default function ReservationCard({
 
       return;
     }
-
-    // ---------------------------------------------------
-    // ADD
-    // ---------------------------------------------------
 
     try {
       setAddingCustomerId(customer._id);
@@ -309,11 +270,6 @@ export default function ReservationCard({
 
       await loadTripCustomers();
     } catch (error) {
-      console.error(
-        "ADD CUSTOMER ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر إضافة المعتمر",
         error.response?.data?.message ||
@@ -329,7 +285,6 @@ export default function ReservationCard({
   // =====================================================
 
   const removeCustomer = async (customer) => {
-    // Enforce permission even if the handler is called directly.
     if (!canManageReservationCustomers) return;
 
     if (!reservationId || !customer?._id) return;
@@ -356,11 +311,6 @@ export default function ReservationCard({
 
       await loadTripCustomers();
     } catch (error) {
-      console.error(
-        "REMOVE CUSTOMER ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر إزالة المعتمر",
         error.response?.data?.message ||
@@ -379,7 +329,6 @@ export default function ReservationCard({
     if (addingCustomerId || removingCustomerId) return;
 
     setShowCustomers(false);
-    setSearch("");
   };
 
   // =====================================================
@@ -388,38 +337,20 @@ export default function ReservationCard({
 
   return (
     <>
-      {/* RESERVATION CARD */}
-
       <div
         dir="rtl"
         className="
-          group
-          rounded-2xl
-          border border-gray-200
-          bg-white
-          p-4
-          transition
-          hover:border-gray-300
-          hover:shadow-md
+          group rounded-2xl border border-gray-200
+          bg-white p-4 transition
+          hover:border-gray-300 hover:shadow-md
         "
       >
         {/* HEADER */}
 
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="
-                flex h-11 w-11
-                shrink-0
-                items-center justify-center
-                rounded-xl
-                bg-gray-100
-              "
-            >
-              <BedDouble
-                size={22}
-                className="text-gray-700"
-              />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100">
+              <BedDouble size={22} className="text-gray-700" />
             </div>
 
             <div className="min-w-0">
@@ -429,16 +360,7 @@ export default function ReservationCard({
                 </h3>
 
                 {isFull && (
-                  <span
-                    className="
-                      rounded-full
-                      bg-red-50
-                      px-2 py-1
-                      text-[11px]
-                      font-bold
-                      text-red-600
-                    "
-                  >
+                  <span className="rounded-full bg-red-50 px-2 py-1 text-[11px] font-bold text-red-600">
                     ممتلئة
                   </span>
                 )}
@@ -450,22 +372,12 @@ export default function ReservationCard({
             </div>
           </div>
 
-          {/* RESERVATION ACTIONS */}
-
           <div className="flex shrink-0 items-center gap-1">
             {onEdit && (
               <button
                 type="button"
                 onClick={() => onEdit(reservation)}
-                className="
-                  flex h-9 w-9
-                  items-center justify-center
-                  rounded-lg
-                  text-gray-500
-                  transition
-                  hover:bg-gray-100
-                  hover:text-gray-900
-                "
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
                 title="تعديل"
               >
                 <Pencil size={17} />
@@ -476,15 +388,7 @@ export default function ReservationCard({
               <button
                 type="button"
                 onClick={() => onDelete(reservation)}
-                className="
-                  flex h-9 w-9
-                  items-center justify-center
-                  rounded-lg
-                  text-gray-500
-                  transition
-                  hover:bg-red-50
-                  hover:text-red-600
-                "
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-red-50 hover:text-red-600"
                 title="حذف"
               >
                 <Trash2 size={17} />
@@ -496,35 +400,16 @@ export default function ReservationCard({
         {/* INFO */}
 
         <div className="mb-4 grid grid-cols-2 gap-2">
-          <InfoItem
-            label="النوع"
-            value={room.type || "-"}
-          />
-
-          <InfoItem
-            label="السعة"
-            value={`${capacity} معتمرين`}
-          />
+          <InfoItem label="النوع" value={room.type || "-"} />
+          <InfoItem label="السعة" value={`${capacity} معتمرين`} />
         </div>
 
         {/* OCCUPANCY */}
 
-        <div
-          className="
-            mb-4
-            rounded-xl
-            border border-gray-100
-            bg-gray-50
-            p-3
-          "
-        >
+        <div className="mb-4 rounded-xl border border-gray-100 bg-gray-50 p-3">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users
-                size={17}
-                className="text-gray-600"
-              />
-
+              <Users size={17} className="text-gray-600" />
               <span className="text-sm font-semibold text-gray-700">
                 الإشغال
               </span>
@@ -537,19 +422,11 @@ export default function ReservationCard({
 
           <div className="h-2 overflow-hidden rounded-full bg-gray-200">
             <div
-              className="
-                h-full
-                rounded-full
-                bg-gray-800
-                transition-all
-              "
+              className="h-full rounded-full bg-gray-800 transition-all"
               style={{
                 width: `${capacity > 0
-                    ? Math.min(
-                      (occupancy / capacity) * 100,
-                      100,
-                    )
-                    : 0
+                  ? Math.min((occupancy / capacity) * 100, 100)
+                  : 0
                   }%`,
               }}
             />
@@ -570,16 +447,7 @@ export default function ReservationCard({
               المعتمرون
             </span>
 
-            <span
-              className="
-                rounded-full
-                bg-gray-100
-                px-2.5 py-1
-                text-xs
-                font-bold
-                text-gray-600
-              "
-            >
+            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-600">
               {reservationCustomers.length}
             </span>
           </div>
@@ -589,31 +457,11 @@ export default function ReservationCard({
               {reservationCustomers.map((customer) => (
                 <div
                   key={customer._id}
-                  className="
-                    flex
-                    items-center
-                    justify-between
-                    gap-2
-                    rounded-xl
-                    border border-gray-100
-                    bg-white
-                    p-2.5
-                  "
+                  className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 bg-white p-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <div
-                      className="
-                        flex h-8 w-8
-                        shrink-0
-                        items-center justify-center
-                        rounded-lg
-                        bg-gray-100
-                      "
-                    >
-                      <UserRound
-                        size={15}
-                        className="text-gray-600"
-                      />
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100">
+                      <UserRound size={15} className="text-gray-600" />
                     </div>
 
                     <div className="min-w-0">
@@ -629,33 +477,16 @@ export default function ReservationCard({
                     </div>
                   </div>
 
-                  {/* HIDDEN WITHOUT reservations.update */}
-
                   {canManageReservationCustomers && (
                     <button
                       type="button"
                       onClick={() => removeCustomer(customer)}
-                      disabled={
-                        removingCustomerId === customer._id
-                      }
-                      className="
-                        flex h-8 w-8
-                        shrink-0
-                        items-center justify-center
-                        rounded-lg
-                        text-gray-400
-                        transition
-                        hover:bg-red-50
-                        hover:text-red-600
-                        disabled:opacity-50
-                      "
+                      disabled={removingCustomerId === customer._id}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                       title="إزالة من الحجز"
                     >
                       {removingCustomerId === customer._id ? (
-                        <Loader2
-                          size={15}
-                          className="animate-spin"
-                        />
+                        <Loader2 size={15} className="animate-spin" />
                       ) : (
                         <UserMinus size={15} />
                       )}
@@ -665,21 +496,11 @@ export default function ReservationCard({
               ))}
             </div>
           ) : (
-            <div
-              className="
-                rounded-xl
-                border border-dashed
-                border-gray-200
-                bg-gray-50
-                px-3 py-4
-                text-center
-              "
-            >
+            <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-3 py-4 text-center">
               <UserRound
                 size={20}
                 className="mx-auto mb-1 text-gray-300"
               />
-
               <p className="text-xs text-gray-400">
                 لا يوجد معتمرون في هذا الحجز
               </p>
@@ -687,28 +508,13 @@ export default function ReservationCard({
           )}
         </div>
 
-        {/* ADD CUSTOMER BUTTON: ONLY WITH UPDATE PERMISSION */}
+        {/* ADD CUSTOMER */}
 
         {canManageReservationCustomers && (
           <button
             type="button"
             onClick={() => setShowCustomers(true)}
-            className="
-              mb-3
-              flex w-full
-              items-center justify-center
-              gap-2
-              rounded-xl
-              border border-gray-200
-              bg-white
-              px-4 py-2.5
-              text-sm
-              font-bold
-              text-gray-700
-              transition
-              hover:border-gray-300
-              hover:bg-gray-50
-            "
+            className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
           >
             <UserPlus size={17} />
             إضافة معتمر
@@ -718,70 +524,33 @@ export default function ReservationCard({
         {/* NOTE */}
 
         {room.note && (
-          <div
-            className="
-              rounded-xl
-              bg-gray-50
-              px-3 py-2.5
-              text-xs
-              leading-5
-              text-gray-500
-            "
-          >
-            <span className="font-bold text-gray-700">
-              ملاحظة:
-            </span>{" "}
+          <div className="rounded-xl bg-gray-50 px-3 py-2.5 text-xs leading-5 text-gray-500">
+            <span className="font-bold text-gray-700">ملاحظة:</span>{" "}
             {room.note}
           </div>
         )}
       </div>
 
-      {/* CUSTOMER SELECT MODAL: ONLY WITH UPDATE PERMISSION */}
+      {/* CUSTOMER MODAL */}
 
       {showCustomers && canManageReservationCustomers && (
         <div
           dir="rtl"
-          className="
-            fixed inset-0
-            z-[100]
-            flex items-center justify-center
-            bg-black/40
-            p-4
-          "
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               closeCustomers();
             }
           }}
         >
-          <div
-            className="
-              flex
-              max-h-[85vh]
-              w-full
-              max-w-xl
-              flex-col
-              overflow-hidden
-              rounded-2xl
-              bg-white
-              shadow-2xl
-            "
-          >
+          <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             {/* HEADER */}
 
-            <div
-              className="
-                flex items-center
-                justify-between
-                border-b border-gray-100
-                px-5 py-4
-              "
-            >
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">
                   إضافة معتمر
                 </h2>
-
                 <p className="mt-1 text-xs text-gray-500">
                   معتمرو الرحلة الحالية
                 </p>
@@ -790,103 +559,39 @@ export default function ReservationCard({
               <button
                 type="button"
                 onClick={closeCustomers}
-                disabled={
-                  !!addingCustomerId ||
-                  !!removingCustomerId
-                }
-                className="
-                  flex h-9 w-9
-                  items-center
-                  justify-center
-                  rounded-lg
-                  text-gray-400
-                  transition
-                  hover:bg-gray-100
-                  hover:text-gray-700
-                  disabled:opacity-50
-                "
+                disabled={!!addingCustomerId || !!removingCustomerId}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
               >
                 <X size={19} />
               </button>
             </div>
 
-            {/* SEARCH */}
-
-            <div className="border-b border-gray-100 p-4">
-              <div className="relative">
-                <Search
-                  size={17}
-                  className="
-                    absolute
-                    right-3
-                    top-1/2
-                    -translate-y-1/2
-                    text-gray-400
-                  "
-                />
-
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="ابحث عن اسم المعتمر..."
-                  className="
-                    w-full
-                    rounded-xl
-                    border border-gray-200
-                    bg-gray-50
-                    py-3
-                    pl-4 pr-10
-                    text-sm
-                    outline-none
-                    transition
-                    focus:border-gray-400
-                    focus:bg-white
-                  "
-                />
-              </div>
-            </div>
-
-            {/* LIST */}
+            {/* CUSTOMER LIST — NO SEARCH */}
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {loadingCustomers ? (
-                <div
-                  className="
-                    flex
-                    flex-col
-                    items-center
-                    justify-center
-                    py-12
-                  "
-                >
+                <div className="flex flex-col items-center justify-center py-12">
                   <Loader2
                     size={28}
                     className="animate-spin text-gray-400"
                   />
-
                   <p className="mt-3 text-sm text-gray-500">
                     جاري تحميل المعتمرين...
                   </p>
                 </div>
-              ) : filteredCustomers.length === 0 ? (
+              ) : tripCustomers.length === 0 ? (
                 <div className="py-12 text-center">
                   <UserRound
                     size={32}
                     className="mx-auto text-gray-300"
                   />
-
                   <p className="mt-3 text-sm font-semibold text-gray-600">
                     لا يوجد معتمرون
-                  </p>
-
-                  <p className="mt-1 text-xs text-gray-400">
-                    لا توجد نتائج مطابقة للبحث
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {filteredCustomers.map((customer) => {
+                  {tripCustomers.map((customer) => {
                     const assignedReservationId =
                       getReservationId(customer);
 
@@ -895,8 +600,7 @@ export default function ReservationCard({
                       String(reservationId || "");
 
                     const isAssignedElsewhere =
-                      !!assignedReservationId &&
-                      !isAssignedToThis;
+                      !!assignedReservationId && !isAssignedToThis;
 
                     const isAdding =
                       addingCustomerId === customer._id;
@@ -904,41 +608,23 @@ export default function ReservationCard({
                     const isRemoving =
                       removingCustomerId === customer._id;
 
-                    const fullName = getCustomerName(customer);
-
                     return (
                       <div
                         key={customer._id}
-                        className={`
-                          rounded-xl
-                          border
-                          p-3
-                          transition
-                          ${isAssignedElsewhere
-                            ? "border-gray-100 bg-gray-50 opacity-70"
-                            : isAssignedToThis
-                              ? "border-green-200 bg-green-50/50"
-                              : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm"
-                          }
-                        `}
+                        className={`rounded-xl border p-3 transition ${isAssignedElsewhere
+                          ? "border-gray-100 bg-gray-50 opacity-70"
+                          : isAssignedToThis
+                            ? "border-green-200 bg-green-50/50"
+                            : "border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm"
+                          }`}
                       >
                         <div className="flex items-center justify-between gap-3">
-                          {/* CUSTOMER */}
-
                           <div className="flex min-w-0 items-center gap-3">
                             <div
-                              className={`
-                                flex
-                                h-10 w-10
-                                shrink-0
-                                items-center
-                                justify-center
-                                rounded-xl
-                                ${isAssignedToThis
-                                  ? "bg-green-100 text-green-600"
-                                  : "bg-gray-100 text-gray-600"
-                                }
-                              `}
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isAssignedToThis
+                                ? "bg-green-100 text-green-600"
+                                : "bg-gray-100 text-gray-600"
+                                }`}
                             >
                               {isAssignedToThis ? (
                                 <Check size={18} />
@@ -949,20 +635,20 @@ export default function ReservationCard({
 
                             <div className="min-w-0">
                               <p className="truncate text-sm font-bold text-gray-800">
-                                {fullName}
+                                {getCustomerName(customer)}
                               </p>
 
-                              {customer.frFirstName ||
-                                customer.frLastName ? (
-                                <p className="mt-1 truncate text-[10px] text-gray-400">
-                                  {[
-                                    customer.frFirstName,
-                                    customer.frLastName,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                                </p>
-                              ) : null}
+                              {(customer.frFirstName ||
+                                customer.frLastName) && (
+                                  <p className="mt-1 truncate text-[10px] text-gray-400">
+                                    {[
+                                      customer.frFirstName,
+                                      customer.frLastName,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" ")}
+                                  </p>
+                                )}
 
                               {customer.roomId && (
                                 <p className="mt-1 text-[10px] text-gray-400">
@@ -972,40 +658,17 @@ export default function ReservationCard({
                             </div>
                           </div>
 
-                          {/* STATUS */}
-
                           {isAssignedToThis ? (
                             <div className="flex shrink-0 items-center gap-2">
-                              <span
-                                className="
-                                  rounded-lg
-                                  bg-green-100
-                                  px-3 py-2
-                                  text-[11px]
-                                  font-bold
-                                  text-green-700
-                                "
-                              >
+                              <span className="rounded-lg bg-green-100 px-3 py-2 text-[11px] font-bold text-green-700">
                                 في هذا الحجز
                               </span>
-
-                              {/* REMOVE FROM MODAL */}
 
                               <button
                                 type="button"
                                 onClick={() => removeCustomer(customer)}
                                 disabled={isRemoving}
-                                className="
-                                  flex h-8 w-8
-                                  items-center
-                                  justify-center
-                                  rounded-lg
-                                  text-gray-400
-                                  transition
-                                  hover:bg-red-50
-                                  hover:text-red-600
-                                  disabled:opacity-50
-                                "
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                                 title="إزالة"
                               >
                                 {isRemoving ? (
@@ -1019,17 +682,7 @@ export default function ReservationCard({
                               </button>
                             </div>
                           ) : isAssignedElsewhere ? (
-                            <span
-                              className="
-                                shrink-0
-                                rounded-lg
-                                bg-gray-100
-                                px-3 py-2
-                                text-[11px]
-                                font-bold
-                                text-gray-500
-                              "
-                            >
+                            <span className="shrink-0 rounded-lg bg-gray-100 px-3 py-2 text-[11px] font-bold text-gray-500">
                               مرتبط بحجز آخر
                             </span>
                           ) : (
@@ -1037,22 +690,7 @@ export default function ReservationCard({
                               type="button"
                               onClick={() => addCustomer(customer)}
                               disabled={isAdding}
-                              className="
-                                flex
-                                shrink-0
-                                items-center
-                                gap-1.5
-                                rounded-lg
-                                bg-gray-900
-                                px-3 py-2
-                                text-xs
-                                font-bold
-                                text-white
-                                transition
-                                hover:bg-gray-800
-                                disabled:cursor-not-allowed
-                                disabled:opacity-50
-                              "
+                              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {isAdding ? (
                                 <Loader2
@@ -1062,7 +700,6 @@ export default function ReservationCard({
                               ) : (
                                 <UserPlus size={14} />
                               )}
-
                               إضافة
                             </button>
                           )}
@@ -1081,7 +718,6 @@ export default function ReservationCard({
                 <span className="text-gray-500">
                   إشغال الغرفة
                 </span>
-
                 <span className="font-bold text-gray-800">
                   {occupancy} / {capacity}
                 </span>
@@ -1100,18 +736,10 @@ export default function ReservationCard({
 
 function InfoItem({ label, value }) {
   return (
-    <div
-      className="
-        rounded-xl
-        border border-gray-100
-        bg-gray-50
-        px-3 py-2.5
-      "
-    >
+    <div className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5">
       <p className="text-[11px] font-medium text-gray-400">
         {label}
       </p>
-
       <p className="mt-1 text-sm font-bold text-gray-800">
         {value}
       </p>

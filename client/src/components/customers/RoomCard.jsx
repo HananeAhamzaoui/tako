@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import {
@@ -178,7 +179,7 @@ export default function RoomCard({
             <BedDouble className="h-5 w-5" />
           </div>
 
-          {/* NAME */}
+          {/* NAME + NOTE */}
 
           <div className="min-w-0">
             <h4 className="truncate text-sm font-black text-slate-800">
@@ -189,6 +190,16 @@ export default function RoomCard({
               <p className="mt-0.5 truncate text-[10px] font-medium text-slate-400">
                 {room.description}
               </p>
+            )}
+
+            {typeof room?.note === "string" && room.note.trim() && (
+              <div className="mt-2 flex items-start gap-1.5">
+                <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+
+                <p className="min-w-0 whitespace-pre-wrap break-words text-xs font-medium leading-5 text-slate-600">
+                  {room.note}
+                </p>
+              </div>
             )}
           </div>
         </div>
@@ -378,10 +389,9 @@ export default function RoomCard({
               px-3
               py-3
               shadow-sm
-              ${
-                isFull
-                  ? "border-emerald-200 bg-emerald-50/80"
-                  : "border-red-200 bg-red-50/80"
+              ${isFull
+                ? "border-emerald-200 bg-emerald-50/80"
+                : "border-red-200 bg-red-50/80"
               }
             `}
           >
@@ -431,40 +441,6 @@ export default function RoomCard({
       {!collapsed && (
         <div className="border-t border-white/70">
           {/* =================================================
-              NOTES
-          ================================================= */}
-
-          {room?.notes && (
-            <div className="px-4 pt-3">
-              <div
-                className="
-                  flex
-                  items-start
-                  gap-2
-                  rounded-xl
-                  border
-                  border-amber-200/70
-                  bg-amber-50/70
-                  px-3
-                  py-2.5
-                "
-              >
-                <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-
-                <div className="min-w-0">
-                  <p className="text-[10px] font-black text-amber-700">
-                    ملاحظات
-                  </p>
-
-                  <p className="mt-0.5 text-[11px] font-medium leading-5 text-amber-800">
-                    {room.notes}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* =================================================
               CUSTOMERS
           ================================================= */}
 
@@ -481,8 +457,8 @@ export default function RoomCard({
                       typeof isCustomerSelected === "function"
                         ? isCustomerSelected(customer)
                         : selectedCustomerIds.some(
-                            (id) => String(id) === String(customer?._id),
-                          )
+                          (id) => String(id) === String(customer?._id)
+                        )
                     }
                     onToggleSelect={onToggleCustomer}
                     canSelect={canSelectCustomers}

@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 
 import api from "../../api";
+import {
+  swalSuccess,
+  swalError,
+} from "../../utils/swal";
 
 // =====================================================
 // BRAND COLORS
@@ -43,22 +47,10 @@ const BANKS = [
 // =====================================================
 
 const METHODS = [
-  {
-    value: "espece",
-    label: "نقدًا",
-  },
-  {
-    value: "cheque",
-    label: "شيك",
-  },
-  {
-    value: "virement",
-    label: "تحويل بنكي",
-  },
-  {
-    value: "versement",
-    label: "إيداع بنكي",
-  },
+  { value: "espece", label: "نقدًا" },
+  { value: "cheque", label: "شيك" },
+  { value: "virement", label: "تحويل بنكي" },
+  { value: "versement", label: "إيداع بنكي" },
 ];
 
 // =====================================================
@@ -72,7 +64,7 @@ function numberToFrenchWords(number) {
 
   number = Number(number);
 
-  if (Number.isNaN(number)) {
+  if (!Number.isFinite(number) || number < 0) {
     return "";
   }
 
@@ -204,7 +196,6 @@ function numberToFrenchWords(number) {
   const cents = Math.round((number - whole) * 100);
 
   let result = convert(whole);
-
   result += whole > 1 ? " dirhams" : " dirham";
 
   if (cents > 0) {
@@ -221,12 +212,9 @@ function numberToFrenchWords(number) {
 
 export default function PaymentModal({
   account,
-  payment = null,
   onClose,
   onSaved,
 }) {
-  const isEditing = Boolean(payment);
-
   // =====================================================
   // RESPONSIBLE CUSTOMER
   // =====================================================
@@ -242,52 +230,22 @@ export default function PaymentModal({
   // STATE
   // =====================================================
 
-  const [paidBy, setPaidBy] = useState(
-    payment?.paidBy || customerName || "",
-  );
-
-  const [receivedBy, setReceivedBy] = useState(
-    payment?.receivedBy || "",
-  );
-
-  const [method, setMethod] = useState(
-    payment?.method || "",
-  );
-
-  const [amount, setAmount] = useState(
-    payment?.amount ?? "",
-  );
-
-  const [amountInWords, setAmountInWords] = useState(
-    payment?.amountInWords || "",
-  );
+  const [paidBy, setPaidBy] = useState(customerName);
+  const [receivedBy, setReceivedBy] = useState("");
+  const [method, setMethod] = useState("");
+  const [amount, setAmount] = useState("");
+  const [amountInWords, setAmountInWords] = useState("");
 
   const [paymentDate, setPaymentDate] = useState(
-    payment?.paymentDate
-      ? new Date(payment.paymentDate)
-        .toISOString()
-        .split("T")[0]
-      : new Date().toISOString().split("T")[0],
+    new Date().toISOString().split("T")[0],
   );
 
-  const [bank, setBank] = useState(
-    payment?.bank || "",
-  );
-
-  const [reference, setReference] = useState(
-    payment?.reference || "",
-  );
-
-  const [chequeNumber, setChequeNumber] = useState(
-    payment?.chequeNumber || "",
-  );
-
-  const [note, setNote] = useState(
-    payment?.note || "",
-  );
+  const [bank, setBank] = useState("");
+  const [reference, setReference] = useState("");
+  const [chequeNumber, setChequeNumber] = useState("");
+  const [note, setNote] = useState("");
 
   const [loading, setLoading] = useState(false);
-
   const [error, setError] = useState("");
 
   // =====================================================
@@ -309,6 +267,7 @@ export default function PaymentModal({
 
   const handleMethodChange = (value) => {
     setMethod(value);
+    setError("");
 
     if (value === "espece") {
       setBank("");
@@ -331,7 +290,6 @@ export default function PaymentModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setError("");
 
     if (!paidBy.trim()) {
@@ -349,20 +307,17 @@ export default function PaymentModal({
       return;
     }
 
-    if (!amount || Number(amount) <= 0) {
+    if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
       setError("يرجى إدخال مبلغ صحيح.");
       return;
     }
 
     if (
-      method === "cheque" ||
-      method === "virement" ||
-      method === "versement"
+      ["cheque", "virement", "versement"].includes(method) &&
+      !bank
     ) {
-      if (!bank) {
-        setError("يرجى اختيار البنك.");
-        return;
-      }
+      setError("يرجى اختيار البنك.");
+      return;
     }
 
     if (method === "cheque" && !chequeNumber.trim()) {
@@ -371,8 +326,7 @@ export default function PaymentModal({
     }
 
     if (
-      (method === "virement" ||
-        method === "versement") &&
+      ["virement", "versement"].includes(method) &&
       !reference.trim()
     ) {
       setError("يرجى إدخال مرجع العملية.");
@@ -384,70 +338,51 @@ export default function PaymentModal({
       return;
     }
 
+    if (!account?._id) {
+      setError("تعذر تحديد الحساب المرتبط بالدفعة.");
+      return;
+    }
+
     try {
       setLoading(true);
 
       const data = {
         accountId: account._id,
-
         paidBy: paidBy.trim(),
-
         receivedBy: receivedBy.trim(),
-
         amount: Number(amount),
-
         amountInWords: amountInWords.trim(),
-
         method,
-
         paymentDate,
 
-        bank:
-          method === "cheque" ||
-            method === "virement" ||
-            method === "versement"
-            ? bank
-            : null,
+        bank: ["cheque", "virement", "versement"].includes(method)
+          ? bank
+          : null,
 
-        reference:
-          method === "virement" ||
-            method === "versement"
-            ? reference.trim()
-            : "",
+        reference: ["virement", "versement"].includes(method)
+          ? reference.trim()
+          : "",
 
         chequeNumber:
-          method === "cheque"
-            ? chequeNumber.trim()
-            : null,
+          method === "cheque" ? chequeNumber.trim() : null,
 
         note: note.trim(),
       };
 
-      let response;
+      const response = await api.post("/payments", data);
 
-      if (isEditing) {
-        response = await api.put(
-          `/payments/${payment._id}`,
-          data,
-        );
-      } else {
-        response = await api.post(
-          "/payments",
-          data,
-        );
-      }
+      await swalSuccess("تم تسجيل الدفعة بنجاح");
 
       onSaved(response.data);
     } catch (err) {
-      console.error(
-        "PAYMENT SAVE ERROR:",
-        err,
-      );
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        "حدث خطأ أثناء حفظ الدفعة.";
 
-      setError(
-        err.response?.data?.message ||
-        "حدث خطأ أثناء حفظ الدفعة.",
-      );
+      setError(message);
+
+      await swalError("تعذر تسجيل الدفعة", message);
     } finally {
       setLoading(false);
     }
@@ -468,24 +403,17 @@ export default function PaymentModal({
   // =====================================================
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]">
       <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
-
-        {/* =================================================
-            HEADER
-        ================================================= */}
+        {/* HEADER */}
 
         <div
           className="relative overflow-hidden px-6 py-5"
           style={{
-            background:
-              "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
+            background: "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
           }}
         >
           <div className="absolute -left-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
-
           <div className="absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-[#d17146]/20" />
 
           <div className="relative flex items-center justify-between">
@@ -500,13 +428,11 @@ export default function PaymentModal({
 
               <div className="text-right">
                 <h2 className="text-xl font-bold text-white">
-                  {isEditing
-                    ? "تعديل الدفعة"
-                    : "دفعة جديدة"}
+                  دفعة جديدة
                 </h2>
 
                 <p className="mt-1 text-sm text-white/75">
-                  دفعة الحساب
+                  تسجيل دفعة للحساب
                 </p>
               </div>
             </div>
@@ -514,7 +440,8 @@ export default function PaymentModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"
+              disabled={loading}
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-50"
               aria-label="إغلاق"
             >
               <X size={20} />
@@ -522,24 +449,14 @@ export default function PaymentModal({
           </div>
         </div>
 
-        {/* =================================================
-            FORM
-        ================================================= */}
+        {/* FORM */}
 
-        <form
-          onSubmit={handleSubmit}
-          className="max-h-[78vh] overflow-y-auto"
-        >
+        <form onSubmit={handleSubmit} className="max-h-[78vh] overflow-y-auto">
           <div className="space-y-6 px-6 py-6">
-
-            {/* =================================================
-                PAYMENT PEOPLE
-            ================================================= */}
+            {/* PAYMENT PEOPLE */}
 
             <section>
-
               <div className="mb-4 flex items-center gap-3">
-
                 <div
                   className="flex h-9 w-9 items-center justify-center rounded-xl"
                   style={{
@@ -559,58 +476,39 @@ export default function PaymentModal({
                     معلومات الدافع والمستلم
                   </p>
                 </div>
-
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-
-                {/* PAID BY */}
-
                 <div>
-                  <label className={labelClass}>
-                    الدافع
-                  </label>
+                  <label className={labelClass}>الدافع</label>
 
                   <input
                     type="text"
                     value={paidBy}
-                    onChange={(e) =>
-                      setPaidBy(e.target.value)
-                    }
+                    onChange={(e) => setPaidBy(e.target.value)}
                     placeholder="اسم الدافع"
                     className={inputClass}
                   />
                 </div>
 
-                {/* RECEIVED BY */}
-
                 <div>
-                  <label className={labelClass}>
-                    المستلم
-                  </label>
+                  <label className={labelClass}>المستلم</label>
 
                   <input
                     type="text"
                     value={receivedBy}
-                    onChange={(e) =>
-                      setReceivedBy(e.target.value)
-                    }
+                    onChange={(e) => setReceivedBy(e.target.value)}
                     placeholder="اسم الشخص الذي استلم الدفعة"
                     className={inputClass}
                   />
                 </div>
-
               </div>
             </section>
 
-            {/* =================================================
-                METHOD
-            ================================================= */}
+            {/* METHOD */}
 
             <section>
-
               <div className="mb-4 flex items-center gap-3">
-
                 <div
                   className="flex h-9 w-9 items-center justify-center rounded-xl"
                   style={{
@@ -630,45 +528,29 @@ export default function PaymentModal({
                     اختر طريقة الدفع المستخدمة
                   </p>
                 </div>
-
               </div>
 
               <select
                 value={method}
-                onChange={(e) =>
-                  handleMethodChange(
-                    e.target.value,
-                  )
-                }
+                onChange={(e) => handleMethodChange(e.target.value)}
                 className={inputClass}
               >
-                <option value="">
-                  اختر طريقة الدفع
-                </option>
+                <option value="">اختر طريقة الدفع</option>
 
                 {METHODS.map((item) => (
-                  <option
-                    key={item.value}
-                    value={item.value}
-                  >
+                  <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
                 ))}
               </select>
-
             </section>
 
             {method && (
               <>
-
-                {/* =================================================
-                    AMOUNT
-                ================================================= */}
+                {/* AMOUNT */}
 
                 <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
-
                   <div className="mb-4 flex items-center justify-between">
-
                     <span
                       dir="ltr"
                       className="rounded-full bg-[#d17146]/10 px-3 py-1 text-xs font-bold text-[#d17146]"
@@ -677,7 +559,6 @@ export default function PaymentModal({
                     </span>
 
                     <div className="flex items-center gap-3">
-
                       <div>
                         <h3 className="text-sm font-bold text-slate-800">
                           مبلغ الدفعة
@@ -690,28 +571,18 @@ export default function PaymentModal({
 
                       <div
                         className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm"
-                        style={{
-                          backgroundColor: ORANGE,
-                        }}
+                        style={{ backgroundColor: ORANGE }}
                       >
                         <Banknote size={20} />
                       </div>
-
                     </div>
-
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
-
-                    {/* AMOUNT */}
-
                     <div>
-                      <label className={labelClass}>
-                        المبلغ (درهم)
-                      </label>
+                      <label className={labelClass}>المبلغ (درهم)</label>
 
                       <div className="relative">
-
                         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                           DH
                         </span>
@@ -721,27 +592,17 @@ export default function PaymentModal({
                           min="0"
                           step="0.01"
                           value={amount}
-                          onChange={(e) =>
-                            setAmount(
-                              e.target.value,
-                            )
-                          }
+                          onChange={(e) => setAmount(e.target.value)}
                           placeholder="0.00"
                           className={`${inputClass} pl-16 text-lg font-bold`}
                         />
-
                       </div>
                     </div>
 
-                    {/* DATE */}
-
                     <div>
-                      <label className={labelClass}>
-                        تاريخ الدفع
-                      </label>
+                      <label className={labelClass}>تاريخ الدفع</label>
 
                       <div className="relative">
-
                         <CalendarDays
                           size={18}
                           className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
@@ -750,34 +611,19 @@ export default function PaymentModal({
                         <input
                           type="date"
                           value={paymentDate}
-                          onChange={(e) =>
-                            setPaymentDate(
-                              e.target.value,
-                            )
-                          }
+                          onChange={(e) => setPaymentDate(e.target.value)}
                           className={`${inputClass} pr-11`}
                         />
-
                       </div>
                     </div>
-
                   </div>
 
-                  {/* AMOUNT WORDS */}
-
                   <div className="mt-4">
-
-                    <label className={labelClass}>
-                      المبلغ بالحروف
-                    </label>
+                    <label className={labelClass}>المبلغ بالحروف</label>
 
                     <textarea
                       value={amountInWords}
-                      onChange={(e) =>
-                        setAmountInWords(
-                          e.target.value,
-                        )
-                      }
+                      onChange={(e) => setAmountInWords(e.target.value)}
                       rows={2}
                       className={`${inputClass} resize-none`}
                       placeholder="المبلغ بالحروف"
@@ -786,167 +632,106 @@ export default function PaymentModal({
                     <p className="mt-1.5 text-xs text-slate-400">
                       يتم توليده تلقائيًا ويمكنك تعديله.
                     </p>
-
                   </div>
-
                 </section>
 
-                {/* =================================================
-                    BANK DETAILS
-                ================================================= */}
+                {/* BANK DETAILS */}
 
-                {(method === "cheque" ||
-                  method === "virement" ||
-                  method === "versement") && (
-                    <section>
-
-                      <div className="mb-4 flex items-center gap-3">
-
-                        <div
-                          className="flex h-9 w-9 items-center justify-center rounded-xl"
-                          style={{
-                            backgroundColor: `${BLUE}12`,
-                            color: BLUE,
-                          }}
-                        >
-                          <Landmark size={18} />
-                        </div>
-
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-800">
-                            المعلومات البنكية
-                          </h3>
-
-                          <p className="text-xs text-slate-400">
-                            المعلومات المرتبطة بالعملية
-                          </p>
-                        </div>
-
+                {["cheque", "virement", "versement"].includes(method) && (
+                  <section>
+                    <div className="mb-4 flex items-center gap-3">
+                      <div
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: `${BLUE}12`,
+                          color: BLUE,
+                        }}
+                      >
+                        <Landmark size={18} />
                       </div>
 
-                      <div className="grid gap-4 md:grid-cols-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-800">
+                          المعلومات البنكية
+                        </h3>
 
-                        {/* BANK */}
+                        <p className="text-xs text-slate-400">
+                          المعلومات المرتبطة بالعملية
+                        </p>
+                      </div>
+                    </div>
 
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div>
+                        <label className={labelClass}>البنك</label>
+
+                        <select
+                          value={bank}
+                          onChange={(e) => setBank(e.target.value)}
+                          className={inputClass}
+                        >
+                          <option value="">اختر البنك</option>
+
+                          {BANKS.map((bankName) => (
+                            <option key={bankName} value={bankName}>
+                              {bankName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {method === "cheque" && (
+                        <div>
+                          <label className={labelClass}>رقم الشيك</label>
+
+                          <div className="relative">
+                            <FileText
+                              size={18}
+                              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+
+                            <input
+                              type="text"
+                              value={chequeNumber}
+                              onChange={(e) => setChequeNumber(e.target.value)}
+                              placeholder="رقم الشيك"
+                              className={`${inputClass} pr-11`}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {["virement", "versement"].includes(method) && (
                         <div>
                           <label className={labelClass}>
-                            البنك
+                            المرجع / رقم العملية
                           </label>
 
-                          <select
-                            value={bank}
-                            onChange={(e) =>
-                              setBank(
-                                e.target.value,
-                              )
-                            }
-                            className={inputClass}
-                          >
-                            <option value="">
-                              اختر البنك
-                            </option>
+                          <div className="relative">
+                            <ReceiptText
+                              size={18}
+                              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
 
-                            {BANKS.map(
-                              (bankName) => (
-                                <option
-                                  key={bankName}
-                                  value={bankName}
-                                >
-                                  {bankName}
-                                </option>
-                              ),
-                            )}
-                          </select>
-                        </div>
-
-                        {/* CHEQUE */}
-
-                        {method === "cheque" && (
-                          <div>
-
-                            <label className={labelClass}>
-                              رقم الشيك
-                            </label>
-
-                            <div className="relative">
-
-                              <FileText
-                                size={18}
-                                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
-                              />
-
-                              <input
-                                type="text"
-                                value={
-                                  chequeNumber
-                                }
-                                onChange={(e) =>
-                                  setChequeNumber(
-                                    e.target
-                                      .value,
-                                  )
-                                }
-                                placeholder="رقم الشيك"
-                                className={`${inputClass} pr-11`}
-                              />
-
-                            </div>
+                            <input
+                              type="text"
+                              value={reference}
+                              onChange={(e) => setReference(e.target.value)}
+                              placeholder="مرجع العملية"
+                              className={`${inputClass} pr-11`}
+                            />
                           </div>
-                        )}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                )}
 
-                        {/* REFERENCE */}
-
-                        {(method ===
-                          "virement" ||
-                          method ===
-                          "versement") && (
-                            <div>
-
-                              <label className={labelClass}>
-                                المرجع / رقم العملية
-                              </label>
-
-                              <div className="relative">
-
-                                <ReceiptText
-                                  size={18}
-                                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
-                                />
-
-                                <input
-                                  type="text"
-                                  value={
-                                    reference
-                                  }
-                                  onChange={(e) =>
-                                    setReference(
-                                      e.target
-                                        .value,
-                                    )
-                                  }
-                                  placeholder="مرجع العملية"
-                                  className={`${inputClass} pr-11`}
-                                />
-
-                              </div>
-                            </div>
-                          )}
-
-                      </div>
-                    </section>
-                  )}
-
-                {/* =================================================
-                    NOTE
-                ================================================= */}
+                {/* NOTE */}
 
                 <section>
-
                   <div className="mb-3 flex items-center gap-3">
-
-                    <div
-                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500"
-                    >
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
                       <FileText size={18} />
                     </div>
 
@@ -959,61 +744,38 @@ export default function PaymentModal({
                         معلومات إضافية اختيارية
                       </p>
                     </div>
-
                   </div>
 
                   <textarea
                     value={note}
-                    onChange={(e) =>
-                      setNote(e.target.value)
-                    }
+                    onChange={(e) => setNote(e.target.value)}
                     rows={3}
                     placeholder="أضف ملاحظة..."
                     className={`${inputClass} resize-none`}
                   />
-
                 </section>
-
               </>
             )}
 
-            {/* =================================================
-                ERROR
-            ================================================= */}
+            {/* ERROR */}
 
             {error && (
               <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-
-                <X
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                />
-
+                <X size={18} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
-
               </div>
             )}
-
           </div>
 
-          {/* =================================================
-              FOOTER
-          ================================================= */}
+          {/* FOOTER */}
 
           <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
-
             <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
               <Wallet size={15} />
-
-              <span>
-                {isEditing
-                  ? "تعديل بيانات الدفعة"
-                  : "تسجيل دفعة جديدة"}
-              </span>
+              <span>تسجيل دفعة جديدة</span>
             </div>
 
             <div className="mr-auto flex gap-3">
-
               <button
                 type="button"
                 onClick={onClose}
@@ -1027,9 +789,7 @@ export default function PaymentModal({
                 type="submit"
                 disabled={loading}
                 className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-                style={{
-                  backgroundColor: BLUE,
-                }}
+                style={{ backgroundColor: BLUE }}
               >
                 {loading ? (
                   <>
@@ -1039,14 +799,10 @@ export default function PaymentModal({
                 ) : (
                   <>
                     <CheckCircle2 size={17} />
-
-                    {isEditing
-                      ? "حفظ التعديلات"
-                      : "حفظ الدفعة"}
+                    حفظ الدفعة
                   </>
                 )}
               </button>
-
             </div>
           </div>
         </form>

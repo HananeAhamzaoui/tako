@@ -158,7 +158,7 @@ export default function AccountModal({
       "";
 
     return (
-      `${ firstName } ${ lastName } `.trim() ||
+      `${firstName} ${lastName} `.trim() ||
       "بدون اسم"
     );
   };
@@ -234,19 +234,17 @@ export default function AccountModal({
         note: cleanedNotes,
       };
 
-      await api.put(`/accounts/${ account._id }`, data);
+      await api.put(`/accounts/${account._id}`, data);
 
       await swalSuccess("تم تحديث الحساب");
 
       refresh?.();
       close?.();
     } catch (error) {
-      console.error("UPDATE ACCOUNT ERROR:", error);
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message ||
-          "حدث خطأ أثناء تحديث الحساب",
+        "حدث خطأ أثناء تحديث الحساب",
       );
     } finally {
       setLoading(false);
@@ -346,7 +344,7 @@ export default function AccountModal({
                 <div
                   className="flex h-10 w-10 items-center justify-center rounded-xl"
                   style={{
-                    backgroundColor: `${ BLUE } 12`,
+                    backgroundColor: `${BLUE} 12`,
                     color: BLUE,
                   }}
                 >
@@ -375,7 +373,7 @@ export default function AccountModal({
                 />
 
                 <select
-                  className={`${ inputClass } pr - 11`}
+                  className={`${inputClass} pr - 11`}
                   value={form.responsibleCustomerId || ""}
                   disabled={
                     customersLoading ||
@@ -418,7 +416,7 @@ export default function AccountModal({
                 <div
                   className="flex h-10 w-10 items-center justify-center rounded-xl"
                   style={{
-                    backgroundColor: `${ ORANGE } 15`,
+                    backgroundColor: `${ORANGE} 15`,
                     color: ORANGE,
                   }}
                 >
@@ -455,11 +453,10 @@ export default function AccountModal({
                           type: "solo",
                         }))
                       }
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:cursor-not-allowed ${
-                        form.type === "solo"
+                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:cursor-not-allowed ${form.type === "solo"
                           ? "border-[#2e72a8] bg-[#2e72a8]/[0.07] text-[#2e72a8] ring-2 ring-[#2e72a8]/10"
                           : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-                      } `}
+                        } `}
                     >
                       <UserRound size={17} />
                       فرد
@@ -474,11 +471,10 @@ export default function AccountModal({
                           type: "family",
                         }))
                       }
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:cursor-not-allowed ${
-                        form.type === "family"
+                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:cursor-not-allowed ${form.type === "family"
                           ? "border-[#d17146] bg-[#d17146]/[0.07] text-[#b85d35] ring-2 ring-[#d17146]/10"
                           : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-                      } `}
+                        } `}
                     >
                       <UsersRound size={17} />
                       عائلة
@@ -502,7 +498,7 @@ export default function AccountModal({
                     <input
                       type="text"
                       dir="ltr"
-                      className={`${ inputClass } pr - 11 text - right`}
+                      className={`${inputClass} pr - 11 text - right`}
                       placeholder="0612345678"
                       value={form.phone}
                       disabled={!canUpdateAccounts}
@@ -526,7 +522,7 @@ export default function AccountModal({
                   <div
                     className="flex h-10 w-10 items-center justify-center rounded-xl"
                     style={{
-                      backgroundColor: `${ ORANGE } 15`,
+                      backgroundColor: `${ORANGE} 15`,
                       color: ORANGE,
                     }}
                   >
@@ -585,7 +581,7 @@ export default function AccountModal({
                           <span
                             className="flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold"
                             style={{
-                              backgroundColor: `${ BLUE } 12`,
+                              backgroundColor: `${BLUE} 12`,
                               color: BLUE,
                             }}
                           >
@@ -599,7 +595,7 @@ export default function AccountModal({
                             type="button"
                             onClick={() => removeNote(index)}
                             title="حذف الملاحظة"
-                            aria-label={`حذف الملاحظة ${ index + 1 } `}
+                            aria-label={`حذف الملاحظة ${index + 1} `}
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-white text-red-500 transition hover:border-red-200 hover:bg-red-50"
                           >
                             <Trash2 size={15} />

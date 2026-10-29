@@ -45,9 +45,15 @@ import NotFound from "./NotFound";
 // SECTION TITLE
 // =====================================================
 
-function SectionTitle({ icon: Icon, eyebrow, title, description }) {
+function SectionTitle({
+  icon: Icon,
+  eyebrow,
+  title,
+  description,
+  className = "",
+}) {
   return (
-    <div className="mb-5 flex items-center gap-3">
+    <div className={`flex min-w-0 items-center gap-3 ${className}`}>
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2E72A8]/10 text-[#2E72A8]">
         <Icon size={21} strokeWidth={1.9} />
       </div>
@@ -160,8 +166,6 @@ export default function Customers() {
   // INVALID TRIP
   // =====================================================
 
-  // Wait for the trip request to finish before deciding
-  // whether the requested trip exists.
   if (tripId && isTripLoading) {
     return (
       <div
@@ -182,7 +186,10 @@ export default function Customers() {
     );
   }
 
-  // A 404 response means the requested trip does not exist.
+  // =====================================================
+  // TRIP NOT FOUND
+  // =====================================================
+
   if (
     tripId &&
     isTripError &&
@@ -191,7 +198,10 @@ export default function Customers() {
     return <NotFound />;
   }
 
-  // Handle network errors and server errors separately from 404.
+  // =====================================================
+  // TRIP SERVER ERROR
+  // =====================================================
+
   if (tripId && isTripError) {
     return (
       <div
@@ -223,8 +233,6 @@ export default function Customers() {
     );
   }
 
-  // If the request succeeded but returned no trip, show NotFound.
-  // This also supports APIs that return null instead of throwing 404.
   if (tripId && !isTripLoading && !isTripError && !trip) {
     return <NotFound />;
   }
@@ -271,8 +279,6 @@ export default function Customers() {
 
       await swalSuccess("تم حجز المقاعد بنجاح");
     } catch (error) {
-      console.error("RESERVATION REFRESH ERROR:", error);
-
       await swalError(
         "تم الحجز ولكن تعذر التحديث",
         "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة.",
@@ -380,8 +386,6 @@ export default function Customers() {
 
       setInfoCustomer(fullCustomer);
     } catch (error) {
-      console.error("GET CUSTOMER INFO ERROR:", error);
-
       await swalError(
         "تعذر تحميل بيانات المعتمر",
         "حدث خطأ أثناء تحميل بيانات المعتمر.",
@@ -403,8 +407,6 @@ export default function Customers() {
 
       await swalSuccess("تم تحديث البيانات");
     } catch (error) {
-      console.error("REFRESH CUSTOMERS ERROR:", error);
-
       await swalError(
         "تعذر تحديث البيانات",
         "حدث خطأ أثناء تحديث المعلومات.",
@@ -449,7 +451,9 @@ export default function Customers() {
       className="min-h-full bg-[#F5F7FA] px-3 py-4 sm:px-5 sm:py-6 lg:px-8"
     >
       <div className="mx-auto w-full max-w-[1600px]">
-        {/* PAGE HEADER */}
+        {/* =====================================================
+            PAGE HEADER
+        ===================================================== */}
 
         <header className="relative z-20 mb-6 overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] text-white shadow-lg shadow-[#245D87]/10">
           <div className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full bg-white/[0.06]" />
@@ -498,7 +502,10 @@ export default function Customers() {
                       size={16}
                       className={isFetching ? "animate-spin" : ""}
                     />
-                    {isFetching ? "جاري التحديث..." : "تحديث البيانات"}
+
+                    {isFetching
+                      ? "جاري التحديث..."
+                      : "تحديث البيانات"}
                   </button>
                 )}
 
@@ -511,6 +518,7 @@ export default function Customers() {
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#D17146]/10 text-[#D17146]">
                       <Plus size={16} />
                     </span>
+
                     إضافة فندق
                   </button>
                 )}
@@ -539,7 +547,9 @@ export default function Customers() {
           </div>
         </header>
 
-        {/* NO TRIP SELECTED */}
+        {/* =====================================================
+            NO TRIP SELECTED
+        ===================================================== */}
 
         {!tripId && (
           <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white px-5 py-14 text-center shadow-sm sm:px-8 sm:py-16">
@@ -562,11 +572,15 @@ export default function Customers() {
           </section>
         )}
 
-        {/* TRIP CONTENT */}
+        {/* =====================================================
+            TRIP CONTENT
+        ===================================================== */}
 
         {tripId && (
           <div className="relative z-10 space-y-5">
-            {/* STATISTICS */}
+            {/* =====================================================
+                STATISTICS
+            ===================================================== */}
 
             {!isLoading && (
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5">
@@ -575,6 +589,7 @@ export default function Customers() {
                   eyebrow="نظرة عامة"
                   title="إحصائيات الرحلة"
                   description="ملخص المعتمرين والحجوزات وحالة الإقامة."
+                  className="mb-5"
                 />
 
                 <CustomersStatistics
@@ -584,7 +599,9 @@ export default function Customers() {
               </section>
             )}
 
-            {/* BULK SELECTION + TABLE EXPORT */}
+            {/* =====================================================
+                BULK CUSTOMER SELECTION
+            ===================================================== */}
 
             {!isLoading && selectableCustomerIds.length > 0 && (
               <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
@@ -596,8 +613,8 @@ export default function Customers() {
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${selectedCount > 0
-                          ? "bg-[#2E72A8]"
-                          : "bg-gray-700"
+                        ? "bg-[#2E72A8]"
+                        : "bg-gray-700"
                         }`}
                     >
                       {selectedCount > 0 ? (
@@ -630,6 +647,8 @@ export default function Customers() {
                     </div>
                   </div>
 
+                  {/* SELECTION ACTIONS ONLY */}
+
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -637,22 +656,11 @@ export default function Customers() {
                       className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#2E72A8]/20 bg-[#2E72A8]/[0.06] px-3.5 text-[10px] font-bold text-[#2E72A8] transition hover:bg-[#2E72A8]/10"
                     >
                       <Check size={14} />
+
                       {allVisibleSelected
                         ? "إلغاء تحديد الكل"
                         : "تحديد الكل"}
                     </button>
-
-                    {viewMode === "table" && (
-                      <button
-                        type="button"
-                        onClick={handleExportExcel}
-                        disabled={!tableCustomers?.length}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-[10px] font-extrabold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Download size={14} />
-                        تصدير Excel
-                      </button>
-                    )}
 
                     {selectedCount > 0 && (
                       <>
@@ -663,7 +671,10 @@ export default function Customers() {
                           className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 text-[10px] font-extrabold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {bulkDeleteLoading ? (
-                            <Loader2 size={14} className="animate-spin" />
+                            <Loader2
+                              size={14}
+                              className="animate-spin"
+                            />
                           ) : (
                             <Trash2 size={14} />
                           )}
@@ -690,7 +701,9 @@ export default function Customers() {
               </section>
             )}
 
-            {/* LOADING */}
+            {/* =====================================================
+                LOADING
+            ===================================================== */}
 
             {isLoading && (
               <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
@@ -698,33 +711,62 @@ export default function Customers() {
               </div>
             )}
 
-            {/* FETCHING */}
+            {/* =====================================================
+                FETCHING
+            ===================================================== */}
 
             {isFetching && !isLoading && (
               <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#2E72A8]/15 bg-[#2E72A8]/[0.05] px-4 py-3 text-[10px] font-bold text-[#2E72A8]">
-                <RefreshCw size={14} className="animate-spin" />
+                <RefreshCw
+                  size={14}
+                  className="animate-spin"
+                />
+
                 جاري تحديث بيانات الرحلة...
               </div>
             )}
 
-            {/* HOTELS / TABLE */}
+            {/* =====================================================
+                HOTELS / CUSTOMERS TABLE
+            ===================================================== */}
 
             {!isLoading && filteredHotels.length > 0 && (
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-3 shadow-sm sm:p-5">
-                <SectionTitle
-                  icon={Hotel}
-                  eyebrow="بيانات الإقامة"
-                  title={
-                    viewMode === "cards"
-                      ? "الفنادق والغرف"
-                      : "قائمة المعتمرين"
-                  }
-                  description={
-                    viewMode === "cards"
-                      ? "استعرض الفنادق والغرف والمعتمرين المرتبطين بها."
-                      : "عرض بيانات المعتمرين وإدارتها في جدول."
-                  }
-                />
+                {/* SECTION HEADER + EXCEL EXPORT */}
+
+                <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <SectionTitle
+                    icon={Hotel}
+                    eyebrow="بيانات الإقامة"
+                    title={
+                      viewMode === "cards"
+                        ? "الفنادق والغرف"
+                        : "قائمة المعتمرين"
+                    }
+                    description={
+                      viewMode === "cards"
+                        ? "استعرض الفنادق والغرف والمعتمرين المرتبطين بها."
+                        : "عرض بيانات المعتمرين وإدارتها في جدول."
+                    }
+                  />
+
+                  {/* EXCEL BUTTON - TABLE VIEW ONLY */}
+
+                  {viewMode === "table" && (
+                    <button
+                      type="button"
+                      onClick={handleExportExcel}
+                      disabled={!tableCustomers?.length}
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-xs font-extrabold text-emerald-700 transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+                    >
+                      <Download size={16} strokeWidth={2} />
+
+                      تصدير Excel
+                    </button>
+                  )}
+                </div>
+
+                {/* HOTELS CARDS OR CUSTOMERS TABLE */}
 
                 {viewMode === "cards" ? (
                   <CustomersHotels
@@ -740,9 +782,13 @@ export default function Customers() {
                     canDeleteRoom={hasPermission("rooms.delete")}
                     selectedCustomerIds={selectedCustomerIds}
                     isCustomerSelected={(customer) =>
-                      selectedCustomerIds.includes(String(customer?._id))
+                      selectedCustomerIds.includes(
+                        String(customer?._id)
+                      )
                     }
-                    onToggleCustomer={handleToggleCustomerSelection}
+                    onToggleCustomer={
+                      handleToggleCustomerSelection
+                    }
                     canSelectCustomers={
                       hasPermission("customers.update") ||
                       hasPermission("customers.delete")
@@ -755,7 +801,9 @@ export default function Customers() {
                     onInfo={openCustomerInfo}
                     selectedCustomerIds={selectedCustomerIds}
                     selectableCustomerIds={selectableCustomerIds}
-                    onToggleSelect={handleToggleCustomerSelection}
+                    onToggleSelect={
+                      handleToggleCustomerSelection
+                    }
                     onSelectAll={handleSelectAllCustomers}
                     onClearSelection={handleClearSelection}
                     hasPermission={hasPermission}
@@ -764,7 +812,9 @@ export default function Customers() {
               </section>
             )}
 
-            {/* FILTER EMPTY */}
+            {/* =====================================================
+                FILTER EMPTY
+            ===================================================== */}
 
             {!isLoading &&
               data.length > 0 &&
@@ -777,7 +827,9 @@ export default function Customers() {
                 </div>
               )}
 
-            {/* NO HOTELS */}
+            {/* =====================================================
+                NO HOTELS
+            ===================================================== */}
 
             {!isLoading && data.length === 0 && (
               <div className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
@@ -795,7 +847,9 @@ export default function Customers() {
         )}
       </div>
 
-      {/* HOTEL MODAL */}
+      {/* =====================================================
+          HOTEL MODAL
+      ===================================================== */}
 
       {hotelModal && tripId && (
         <HotelModal
@@ -805,7 +859,9 @@ export default function Customers() {
         />
       )}
 
-      {/* ROOM MODAL */}
+      {/* =====================================================
+          ROOM MODAL
+      ===================================================== */}
 
       {roomModal && (
         <RoomModal
@@ -818,7 +874,9 @@ export default function Customers() {
         />
       )}
 
-      {/* CUSTOMER MODAL */}
+      {/* =====================================================
+          CUSTOMER MODAL
+      ===================================================== */}
 
       {tripId && customerModal && (
         <CustomerModal
@@ -829,7 +887,9 @@ export default function Customers() {
         />
       )}
 
-      {/* CUSTOMER INFO MODAL */}
+      {/* =====================================================
+          CUSTOMER INFO MODAL
+      ===================================================== */}
 
       {infoCustomer && (
         <CustomerInfoModal
@@ -838,7 +898,9 @@ export default function Customers() {
         />
       )}
 
-      {/* CHANGE TRIP / ROOM MODAL */}
+      {/* =====================================================
+          CHANGE TRIP / ROOM MODAL
+      ===================================================== */}
 
       {tripRoomCustomer && (
         <CustomerTripRoomModal
@@ -847,7 +909,9 @@ export default function Customers() {
         />
       )}
 
-      {/* RESERVE SEATS MODAL */}
+      {/* =====================================================
+          RESERVE SEATS MODAL
+      ===================================================== */}
 
       {reserveSeatsModal && tripId && (
         <ReserveSeatsModal

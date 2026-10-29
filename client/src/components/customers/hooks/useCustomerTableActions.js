@@ -167,11 +167,6 @@ export default function useCustomerTableActions({
 
       await swalSuccess("تم حذف المعتمر بنجاح");
     } catch (error) {
-      console.error(
-        "Error deleting customer:",
-        error
-      );
-
       await swalError(
         "حدث خطأ",
         error?.response?.data?.message ||

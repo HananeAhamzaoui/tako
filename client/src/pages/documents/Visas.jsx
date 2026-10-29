@@ -114,11 +114,6 @@ export default function Visas() {
 
       setVisas(Array.isArray(visasResponse.data) ? visasResponse.data : []);
     } catch (error) {
-      console.error(
-        "GET VISA DATA ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message || "تعذر تحميل بيانات التأشيرات.",
@@ -296,8 +291,6 @@ export default function Visas() {
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("DOWNLOAD VISA ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message || "تعذر تحميل ملف التأشيرة.",
@@ -336,8 +329,6 @@ export default function Visas() {
         `تم إنشاء الملف المضغوط، وتمت إضافة ${addedFiles} ملف إلى ملف ZIP واحد.`,
       );
     } catch (error) {
-      console.error("DOWNLOAD VISAS ZIP ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message === "NO_FILES"
@@ -415,11 +406,6 @@ export default function Visas() {
           mergedFilesCount++;
         } catch (fileError) {
           skippedFilesCount++;
-
-          console.warn(
-            `تعذر دمج ملف التأشيرة ${visa?._id || ""}:`,
-            fileError.message,
-          );
         }
       }
 
@@ -460,8 +446,6 @@ export default function Visas() {
         );
       }
     } catch (error) {
-      console.error("DOWNLOAD VISAS PDF ERROR:", error);
-
       await swalError(
         "فشل إنشاء PDF",
         error.message === "NO_VALID_PDFS"
@@ -528,11 +512,6 @@ export default function Visas() {
 
       await swalSuccess("تمت الإزالة");
     } catch (error) {
-      console.error(
-        "CLEAR VISA ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message || "تعذر إزالة بيانات التأشيرة.",

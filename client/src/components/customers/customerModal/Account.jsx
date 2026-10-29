@@ -83,19 +83,17 @@ export default function Account({
             type="button"
             disabled={saving}
             onClick={() => setAccountMode("existing")}
-            className={`rounded-xl border p-4 text-right transition ${
-              accountMode === "existing"
+            className={`rounded-xl border p-4 text-right transition ${accountMode === "existing"
                 ? "border-blue-300 bg-blue-50"
                 : "border-slate-200 bg-white hover:border-slate-300"
-            }`}
+              }`}
           >
             <div className="flex items-center gap-3">
               <div
-                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                  accountMode === "existing"
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${accountMode === "existing"
                     ? "bg-blue-100 text-blue-600"
                     : "bg-slate-100 text-slate-500"
-                }`}
+                  }`}
               >
                 <UserCheck size={19} />
               </div>
@@ -116,19 +114,17 @@ export default function Account({
             type="button"
             disabled={saving}
             onClick={() => setAccountMode("new")}
-            className={`rounded-xl border p-4 text-right transition ${
-              accountMode === "new"
+            className={`rounded-xl border p-4 text-right transition ${accountMode === "new"
                 ? "border-blue-300 bg-blue-50"
                 : "border-slate-200 bg-white hover:border-slate-300"
-            }`}
+              }`}
           >
             <div className="flex items-center gap-3">
               <div
-                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                  accountMode === "new"
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${accountMode === "new"
                     ? "bg-blue-100 text-blue-600"
                     : "bg-slate-100 text-slate-500"
-                }`}
+                  }`}
               >
                 <UserPlus size={19} />
               </div>

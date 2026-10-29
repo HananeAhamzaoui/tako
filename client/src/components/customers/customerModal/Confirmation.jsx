@@ -19,11 +19,10 @@ export default function Confirmation({ form, updateForm }) {
 
       <div className="grid grid-cols-2 gap-3">
         <label
-          className={`group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${
-            form.confirmed
+          className={`group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${form.confirmed
               ? "border-emerald-200 bg-emerald-50 shadow-sm"
               : "border-slate-100 bg-slate-50"
-          }`}
+            }`}
         >
           <input
             type="radio"
@@ -34,11 +33,10 @@ export default function Confirmation({ form, updateForm }) {
           />
 
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-              form.confirmed
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${form.confirmed
                 ? "bg-emerald-500 text-white"
                 : "bg-white text-slate-400"
-            }`}
+              }`}
           >
             <CircleCheck size={21} />
           </div>
@@ -51,11 +49,10 @@ export default function Confirmation({ form, updateForm }) {
         </label>
 
         <label
-          className={`group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${
-            !form.confirmed
+          className={`group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${!form.confirmed
               ? "border-orange-200 bg-orange-50 shadow-sm"
               : "border-slate-100 bg-slate-50"
-          }`}
+            }`}
         >
           <input
             type="radio"
@@ -66,11 +63,10 @@ export default function Confirmation({ form, updateForm }) {
           />
 
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-              !form.confirmed
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${!form.confirmed
                 ? "bg-orange-500 text-white"
                 : "bg-white text-slate-400"
-            }`}
+              }`}
           >
             <CircleX size={21} />
           </div>

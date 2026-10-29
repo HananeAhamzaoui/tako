@@ -90,8 +90,6 @@ export default function ReceiptListModal({ account, onClose }) {
 
       setReceipts(data);
     } catch (err) {
-      console.error("Failed to load receipts:", err);
-
       setReceipts([]);
 
       setError(err?.response?.data?.message || "تعذر تحميل الإيصالات.");
@@ -150,8 +148,6 @@ export default function ReceiptListModal({ account, onClose }) {
         URL.revokeObjectURL(url);
       }, 60000);
     } catch (err) {
-      console.error("Open receipt error:", err);
-
       await swalError("خطأ", "تعذر فتح الإيصال.");
     } finally {
       setOpeningReceipt(null);

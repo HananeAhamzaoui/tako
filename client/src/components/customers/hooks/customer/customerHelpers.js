@@ -57,13 +57,11 @@ export const getCustomerPermissions = (
 // =====================================================
 
 export const getCustomerNames = (customer) => ({
-  fullArabicName: `${customer?.arFirstName || ""} ${
-    customer?.arLastName || ""
-  }`.trim(),
+  fullArabicName: `${customer?.arFirstName || ""} ${customer?.arLastName || ""
+    }`.trim(),
 
-  fullFrenchName: `${customer?.frFirstName || ""} ${
-    customer?.frLastName || ""
-  }`.trim(),
+  fullFrenchName: `${customer?.frFirstName || ""} ${customer?.frLastName || ""
+    }`.trim(),
 });
 
 // =====================================================
@@ -102,9 +100,8 @@ export const getCustomerResponsibleName = (customer) => {
   }
 
   return (
-    `${responsible?.arFirstName || ""} ${
-      responsible?.arLastName || ""
-    }`.trim() || "-"
+    `${responsible?.arFirstName || ""} ${responsible?.arLastName || ""
+      }`.trim() || "-"
   );
 };
 

@@ -36,16 +36,16 @@ export default function MonthCard({
       dir="rtl"
       aria-pressed={selected}
       className={`group relative w-full overflow-hidden rounded-[22px] border p-5 text-right transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2E72A8]/15 ${selected
-          ? "border-[#2E72A8] bg-[#2E72A8]/[0.045] shadow-md shadow-[#2E72A8]/10"
-          : "border-gray-200 bg-white hover:-translate-y-1 hover:border-[#2E72A8]/50 hover:shadow-lg hover:shadow-gray-200/60"
+        ? "border-[#2E72A8] bg-[#2E72A8]/[0.045] shadow-md shadow-[#2E72A8]/10"
+        : "border-gray-200 bg-white hover:-translate-y-1 hover:border-[#2E72A8]/50 hover:shadow-lg hover:shadow-gray-200/60"
         } `}
     >
       {/* TOP ACCENT */}
 
       <div
         className={`absolute inset-x-0 top-0 h-[3px] transition-colors ${selected
-            ? "bg-[#2E72A8]"
-            : "bg-transparent group-hover:bg-[#2E72A8]/40"
+          ? "bg-[#2E72A8]"
+          : "bg-transparent group-hover:bg-[#2E72A8]/40"
           } `}
       />
 
@@ -66,8 +66,8 @@ export default function MonthCard({
 
           <h3
             className={`mt-3 text-xl font-extrabold tracking-tight transition-colors ${selected
-                ? "text-[#245D87]"
-                : "text-gray-900 group-hover:text-[#2E72A8]"
+              ? "text-[#245D87]"
+              : "text-gray-900 group-hover:text-[#2E72A8]"
               } `}
           >
             {month}
@@ -80,8 +80,8 @@ export default function MonthCard({
 
         <div
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] transition-all duration-200 ${selected
-              ? "bg-[#2E72A8] text-white shadow-md shadow-[#2E72A8]/20"
-              : "bg-[#2E72A8]/[0.07] text-[#2E72A8] group-hover:bg-[#2E72A8] group-hover:text-white"
+            ? "bg-[#2E72A8] text-white shadow-md shadow-[#2E72A8]/20"
+            : "bg-[#2E72A8]/[0.07] text-[#2E72A8] group-hover:bg-[#2E72A8] group-hover:text-white"
             } `}
         >
           <CalendarDays size={23} strokeWidth={1.8} />
@@ -139,8 +139,8 @@ export default function MonthCard({
 
         <span
           className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${selected
-              ? "bg-[#2E72A8] text-white"
-              : "bg-gray-50 text-gray-400 group-hover:bg-[#2E72A8]/10 group-hover:text-[#2E72A8]"
+            ? "bg-[#2E72A8] text-white"
+            : "bg-gray-50 text-gray-400 group-hover:bg-[#2E72A8]/10 group-hover:text-[#2E72A8]"
             } `}
         >
           <ChevronLeft size={16} />

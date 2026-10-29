@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { swalConfirm, swalWarning, swalError, swalSuccess} from "../../../../utils/swal";
+import { swalConfirm, swalWarning, swalError, swalSuccess } from "../../../../utils/swal";
 
 import {
   deleteCustomersRequest,
@@ -100,8 +100,6 @@ export default function useCustomerBulk({
         } ${idsToDelete.length === 1 ? "معتمر" : "معتمرين"} بنجاح`
       );
     } catch (error) {
-      console.error("BULK DELETE ERROR:", error);
-
       const responseData = error?.response?.data;
 
       await swalError(

@@ -69,11 +69,6 @@ export default function ProgramCard({
             alt={program?.name || "برنامج"}
             className="h-[270px] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             onError={(e) => {
-              console.error(
-                "PROGRAM IMAGE ERROR:",
-                imageUrl,
-              );
-
               e.currentTarget.style.display = "none";
             }}
           />

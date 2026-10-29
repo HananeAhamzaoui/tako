@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -13,7 +14,6 @@ import {
   UserPlus,
   UserMinus,
   Loader2,
-  Search,
   StickyNote,
   Hotel,
   CircleCheck,
@@ -722,7 +722,7 @@ function ReservationTableRow({
 }
 
 // =====================================================
-// RESERVATION CUSTOMERS
+// RESERVATION CUSTOMERS — WITHOUT SEARCH
 // =====================================================
 
 function ReservationCustomers({
@@ -731,7 +731,6 @@ function ReservationCustomers({
   onReservationCustomersChange,
 }) {
   const [customers, setCustomers] = useState([]);
-  const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [savingCustomerId, setSavingCustomerId] = useState(null);
 
@@ -783,11 +782,6 @@ function ReservationCustomers({
         reservationCustomers,
       );
     } catch (error) {
-      console.error(
-        "LOAD RESERVATION CUSTOMERS ERROR:",
-        error.response?.data || error.message,
-      );
-
       setCustomers([]);
     } finally {
       setIsLoading(false);
@@ -821,38 +815,6 @@ function ReservationCustomers({
 
     return fromApi;
   }, [customers, reservation, reservationId]);
-
-  // =====================================================
-  // SEARCH
-  // =====================================================
-
-  const filteredCustomers = useMemo(() => {
-    const value = search.trim().toLowerCase();
-
-    if (!value) return customers;
-
-    return customers.filter((customer) => {
-      const text = [
-        customer?.firstName,
-        customer?.lastName,
-        customer?.firstNameFr,
-        customer?.lastNameFr,
-        customer?.firstNameAr,
-        customer?.lastNameAr,
-        customer?.firstNameArabic,
-        customer?.lastNameArabic,
-        customer?.arFirstName,
-        customer?.arLastName,
-        customer?.frFirstName,
-        customer?.frLastName,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return text.includes(value);
-    });
-  }, [customers, search]);
 
   // =====================================================
   // ASSIGN CUSTOMER
@@ -894,11 +856,6 @@ function ReservationCustomers({
 
       await loadCustomers();
     } catch (error) {
-      console.error(
-        "ASSIGN CUSTOMER ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر إضافة المعتمر",
         error.response?.data?.message ||
@@ -938,11 +895,6 @@ function ReservationCustomers({
 
       await loadCustomers();
     } catch (error) {
-      console.error(
-        "REMOVE CUSTOMER ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر إزالة المعتمر",
         error.response?.data?.message ||
@@ -979,47 +931,31 @@ function ReservationCustomers({
 
   return (
     <div className="p-4 sm:p-5">
-      {/* HEADER */}
+      {/* HEADER — NO SEARCH INPUT */}
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: `${BLUE}12`,
-                color: BLUE,
-              }}
-            >
-              <Users size={16} />
-            </div>
-
-            <div>
-              <p className="text-sm font-extrabold text-gray-800">
-                معتمرو الغرفة
-              </p>
-
-              <p className="text-xs text-gray-400">
-                {canManageReservationCustomers
-                  ? "أضف أو أزل المعتمرين من هذه الغرفة"
-                  : "عرض المعتمرين المسجلين في هذه الغرفة"}
-              </p>
-            </div>
+      <div className="mb-4">
+        <div className="flex items-center gap-2">
+          <div
+            className="flex h-9 w-9 items-center justify-center rounded-xl"
+            style={{
+              backgroundColor: `${BLUE}12`,
+              color: BLUE,
+            }}
+          >
+            <Users size={16} />
           </div>
-        </div>
 
-        <div className="relative w-full lg:max-w-xs">
-          <Search
-            size={15}
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
+          <div>
+            <p className="text-sm font-extrabold text-gray-800">
+              معتمرو الغرفة
+            </p>
 
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="البحث عن معتمر..."
-            className="h-10 w-full rounded-xl border border-gray-200 bg-white pr-9 pl-3 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
-          />
+            <p className="text-xs text-gray-400">
+              {canManageReservationCustomers
+                ? "أضف أو أزل المعتمرين من هذه الغرفة"
+                : "عرض المعتمرين المسجلين في هذه الغرفة"}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -1108,7 +1044,7 @@ function ReservationCustomers({
         )}
       </div>
 
-      {/* AVAILABLE CUSTOMERS: ONLY FOR USERS WITH UPDATE PERMISSION */}
+      {/* AVAILABLE CUSTOMERS — ALL CUSTOMERS, NO SEARCH */}
 
       {canManageReservationCustomers && (
         <div>
@@ -1123,20 +1059,20 @@ function ReservationCustomers({
           </div>
 
           <div className="max-h-[330px] overflow-y-auto rounded-2xl border border-gray-200 bg-white">
-            {filteredCustomers.length === 0 ? (
+            {customers.length === 0 ? (
               <div className="px-5 py-8 text-center">
-                <Search
+                <UserRound
                   size={21}
                   className="mx-auto text-gray-300"
                 />
 
                 <p className="mt-2 text-sm font-bold text-gray-400">
-                  لا توجد نتائج
+                  لا يوجد معتمرون متاحون
                 </p>
               </div>
             ) : (
               <div className="divide-y divide-gray-100">
-                {filteredCustomers.map((customer) => {
+                {customers.map((customer) => {
                   const customerId = customer?._id;
 
                   const customerReservationId =

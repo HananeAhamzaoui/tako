@@ -1,16 +1,32 @@
+
 import { useEffect, useState } from "react";
 import { swalWarning } from "../../utils/swal";
 
 import {
   CheckCircle2,
+  FileImage,
   Image,
+  Layers3,
   Loader2,
   Upload,
   X,
   Plus,
+  Hash,
+  FileText,
 } from "lucide-react";
 
 import api from "../../api";
+
+// =====================================================
+// BRAND COLORS
+// =====================================================
+
+const ORANGE = "#d17146";
+const BLUE = "#2e72a8";
+
+// =====================================================
+// INITIAL FORM
+// =====================================================
 
 const initialForm = {
   name: "",
@@ -18,7 +34,16 @@ const initialForm = {
   number: "",
 };
 
-const programTypes = ["عادي", "برومو", "برومو ثاني", "برومو ثالث"];
+const programTypes = [
+  "عادي",
+  "برومو",
+  "برومو ثاني",
+  "برومو ثالث",
+];
+
+// =====================================================
+// IMAGE URL
+// =====================================================
 
 const getImageUrl = (image) => {
   if (!image) {
@@ -39,6 +64,10 @@ const getImageUrl = (image) => {
 
   return `${backendURL}${image.startsWith("/") ? image : `/${image}`}`;
 };
+
+// =====================================================
+// COMPONENT
+// =====================================================
 
 export default function ProgramModal({
   isOpen,
@@ -70,7 +99,8 @@ export default function ProgramModal({
         name: program.name || "",
         type: program.type || "عادي",
         number:
-          program.number !== undefined && program.number !== null
+          program.number !== undefined &&
+            program.number !== null
             ? String(program.number)
             : "",
       });
@@ -145,7 +175,7 @@ export default function ProgramModal({
     if (!allowedTypes.includes(file.type)) {
       await swalWarning(
         "نوع الصورة غير صالح",
-        "يسمح فقط بصور JPG و PNG و WEBP"
+        "يسمح فقط بصور JPG و PNG و WEBP",
       );
 
       e.target.value = "";
@@ -158,7 +188,7 @@ export default function ProgramModal({
     if (file.size > maxSize) {
       await swalWarning(
         "حجم الصورة كبير",
-        "حجم الصورة يجب ألا يتجاوز 20 ميغابايت"
+        "حجم الصورة يجب ألا يتجاوز 20 ميغابايت",
       );
 
       e.target.value = "";
@@ -227,6 +257,16 @@ export default function ProgramModal({
   };
 
   // =====================================================
+  // STYLES
+  // =====================================================
+
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#2e72a8] focus:ring-4 focus:ring-[#2e72a8]/10";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
+
+  // =====================================================
   // DON'T SHOW
   // =====================================================
 
@@ -241,141 +281,271 @@ export default function ProgramModal({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
     >
-      <div className="max-h-[94vh] w-full max-w-2xl overflow-hidden rounded-[28px] border border-white/50 bg-white shadow-[0_25px_80px_rgba(0,0,0,0.2)]">
-        {/* HEADER */}
+      <div className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
 
-        <div className="flex items-center justify-between border-b border-gray-100 bg-white px-5 py-5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D4A017]/10 text-[#D4A017]">
-              {program ? (
-                <CheckCircle2 size={20} />
-              ) : (
-                <Plus size={21} />
-              )}
-            </div>
+        {/* =================================================
+            HEADER
+        ================================================= */}
 
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">
-                {program
-                  ? "تعديل البرنامج"
-                  : "إضافة برنامج"}
-              </h2>
+        <div
+          className="relative shrink-0 overflow-hidden px-6 py-5"
+          style={{
+            background:
+              "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
+          }}
+        >
+          {/* DECORATIVE CIRCLES */}
 
-              <p className="mt-1 text-[11px] text-gray-400">
-                {program
-                  ? "تعديل معلومات البرنامج"
-                  : "إضافة برنامج جديد إلى هذه الرحلة"}
-              </p>
-            </div>
-          </div>
+          <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
 
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSaving}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-50 text-gray-400 transition hover:bg-gray-100 hover:text-gray-800 disabled:opacity-40"
-          >
-            <X size={19} />
-          </button>
-        </div>
+          <div className="pointer-events-none absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-[#d17146]/20" />
 
-        {/* FORM */}
+          {/* HEADER CONTENT */}
 
-        <form onSubmit={handleSubmit}>
-          <div className="max-h-[calc(94vh-145px)] space-y-6 overflow-y-auto p-5 sm:p-6">
-            {/* NUMBER + TYPE */}
+          <div className="relative flex items-center justify-between gap-4">
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* NUMBER */}
+            <div className="flex min-w-0 items-center gap-4">
 
-              <div>
-                <label className="mb-2 block text-[11px] font-bold text-gray-700">
-                  رقم البرنامج
-                </label>
+              {/* HEADER ICON */}
 
-                <input
-                  type="number"
-                  min="1"
-                  value={form.number}
-                  onChange={handleChange("number")}
-                  placeholder="1"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-300 hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/20">
+                <Layers3
+                  size={24}
+                  strokeWidth={1.8}
+                  className="text-white"
                 />
+              </div>
 
-                <p className="mt-1.5 text-[10px] text-gray-400">
-                  ترتيب البرنامج داخل الرحلة
+              {/* HEADER TEXT */}
+
+              <div className="min-w-0 text-right">
+                <h2 className="text-xl font-bold text-white">
+                  {program
+                    ? "تعديل البرنامج"
+                    : "إضافة برنامج"}
+                </h2>
+
+                <p className="mt-1 text-sm text-white/75">
+                  {program
+                    ? "تعديل معلومات البرنامج"
+                    : "إضافة برنامج جديد إلى هذه الرحلة"}
                 </p>
               </div>
+            </div>
 
-              {/* TYPE */}
+            {/* CLOSE */}
 
-              <div>
-                <label className="mb-2 block text-[11px] font-bold text-gray-700">
-                  نوع البرنامج
-                </label>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSaving}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="إغلاق"
+            >
+              <X size={20} />
+            </button>
+          </div>
+        </div>
 
-                <select
-                  value={form.type}
-                  onChange={handleChange("type")}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-gray-900 outline-none transition hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
+        {/* =================================================
+            FORM
+        ================================================= */}
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {/* SCROLLABLE CONTENT */}
+
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
+
+            {/* =================================================
+                PROGRAM INFORMATION
+            ================================================= */}
+
+            <section>
+
+              {/* SECTION HEADER */}
+
+              <div className="mb-4 flex items-center gap-3">
+
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${BLUE}12`,
+                    color: BLUE,
+                  }}
                 >
-                  {programTypes.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                  <Layers3 size={18} />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    معلومات البرنامج
+                  </h3>
+
+                  <p className="text-xs text-slate-400">
+                    البيانات الأساسية للبرنامج
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* NAME */}
+              {/* NUMBER + TYPE */}
 
-            <div>
-              <label className="mb-2 block text-[11px] font-bold text-gray-700">
-                اسم البرنامج
-              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
 
-              <input
-                type="text"
-                value={form.name}
-                onChange={handleChange("name")}
-                placeholder="مثال: البرنامج الاقتصادي"
-                required
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-300 hover:border-gray-300 focus:border-[#D4A017] focus:bg-white focus:ring-4 focus:ring-[#D4A017]/10"
-              />
-            </div>
+                {/* NUMBER */}
 
-            {/* IMAGE FILE */}
+                <div>
+                  <label className={labelClass}>
+                    رقم البرنامج
+                  </label>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="block text-[11px] font-bold text-gray-700">
-                  صورة البرنامج
+                  <div className="relative">
+                    <Hash
+                      size={18}
+                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+
+                    <input
+                      type="number"
+                      min="1"
+                      value={form.number}
+                      onChange={handleChange("number")}
+                      placeholder="1"
+                      className={`${inputClass} pr-11`}
+                    />
+                  </div>
+
+                  <p className="mt-1.5 text-xs text-slate-400">
+                    ترتيب البرنامج داخل الرحلة
+                  </p>
+                </div>
+
+                {/* TYPE */}
+
+                <div>
+                  <label className={labelClass}>
+                    نوع البرنامج
+                  </label>
+
+                  <select
+                    value={form.type}
+                    onChange={handleChange("type")}
+                    className={inputClass}
+                  >
+                    {programTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* PROGRAM NAME */}
+
+              <div className="mt-4">
+                <label className={labelClass}>
+                  اسم البرنامج
                 </label>
 
-                <span className="text-[9px] text-gray-400">
+                <div className="relative">
+                  <FileText
+                    size={18}
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+
+                  <input
+                    type="text"
+                    value={form.name}
+                    onChange={handleChange("name")}
+                    placeholder="مثال: البرنامج الاقتصادي"
+                    required
+                    className={`${inputClass} pr-11`}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* =================================================
+                PROGRAM IMAGE
+            ================================================= */}
+
+            <section>
+
+              {/* SECTION HEADER */}
+
+              <div className="mb-4 flex items-center gap-3">
+
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${ORANGE}15`,
+                    color: ORANGE,
+                  }}
+                >
+                  <FileImage size={18} />
+                </div>
+
+                <div className="flex-1">
+                  <h3 className="text-sm font-bold text-slate-800">
+                    صورة البرنامج
+                  </h3>
+
+                  <p className="text-xs text-slate-400">
+                    إضافة أو تغيير صورة البرنامج
+                  </p>
+                </div>
+
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
                   اختياري
                 </span>
               </div>
 
-              <label className="group flex min-h-[155px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/80 px-6 py-7 text-center transition hover:border-[#D4A017]/60 hover:bg-[#D4A017]/5">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-gray-400 shadow-sm transition group-hover:scale-105 group-hover:text-[#D4A017]">
-                  <Upload size={22} />
+              {/* UPLOAD AREA */}
+
+              <label className="group flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-5 py-6 transition hover:border-[#2e72a8]/40 hover:bg-[#2e72a8]/[0.03]">
+
+                {/* UPLOAD ICON */}
+
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm transition group-hover:bg-[#2e72a8]/10"
+                  style={{ color: BLUE }}
+                >
+                  <Upload size={22} strokeWidth={1.8} />
                 </div>
 
-                <p className="mt-3 text-xs font-bold text-gray-700">
-                  {imageFile
-                    ? imageFile.name
-                    : program?.image
-                      ? "اختر صورة جديدة لاستبدال الحالية"
-                      : "اختر صورة البرنامج"}
-                </p>
+                {/* UPLOAD TEXT */}
 
-                <p className="mt-1.5 text-[10px] text-gray-400">
-                  JPG أو PNG أو WEBP — بحد أقصى 20 ميغابايت
-                </p>
+                <div className="min-w-0 flex-1">
+
+                  <p className="truncate text-sm font-bold text-slate-700">
+                    {imageFile
+                      ? imageFile.name
+                      : program?.image
+                        ? "اختر صورة جديدة لاستبدال الحالية"
+                        : "اختر صورة البرنامج"}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-400">
+                    JPG أو PNG أو WEBP — بحد أقصى 20 ميغابايت
+                  </p>
+                </div>
+
+                {/* BROWSE LABEL */}
+
+                <div
+                  className="hidden shrink-0 rounded-xl px-3 py-2 text-xs font-bold sm:block"
+                  style={{
+                    backgroundColor: `${BLUE}12`,
+                    color: BLUE,
+                  }}
+                >
+                  استعراض
+                </div>
 
                 <input
                   type="file"
@@ -384,89 +554,158 @@ export default function ProgramModal({
                   className="hidden"
                 />
               </label>
-            </div>
+            </section>
 
-            {/* IMAGE PREVIEW */}
+            {/* =================================================
+                IMAGE PREVIEW
+            ================================================= */}
 
             {imagePreview && (
-              <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-gray-50">
-                <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-lg bg-black/60 px-2.5 py-1.5 text-[9px] font-bold text-white backdrop-blur-sm">
-                  <Image size={11} />
-                  معاينة
+              <section>
+
+                {/* SECTION HEADER */}
+
+                <div className="mb-4 flex items-center gap-3">
+
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: `${BLUE}12`,
+                      color: BLUE,
+                    }}
+                  >
+                    <Image size={18} />
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      معاينة الصورة
+                    </h3>
+
+                    <p className="text-xs text-slate-400">
+                      {imageFile
+                        ? "معاينة الصورة الجديدة"
+                        : "الصورة الحالية للبرنامج"}
+                    </p>
+                  </div>
                 </div>
 
-                {imageError ? (
-                  <div className="flex h-64 items-center justify-center text-center">
-                    <div>
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-400">
-                        <Image size={22} />
-                      </div>
+                {/* IMAGE CONTAINER */}
 
-                      <p className="mt-2 text-xs font-medium text-red-500">
-                        تعذر تحميل الصورة
-                      </p>
-                    </div>
+                <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70">
+
+                  {/* PREVIEW BADGE */}
+
+                  <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-xl bg-slate-900/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm">
+                    <Image size={14} />
+                    معاينة
                   </div>
-                ) : (
-                  <img
-                    src={imagePreview}
-                    alt="معاينة البرنامج"
-                    onError={() => setImageError(true)}
-                    onLoad={() => setImageError(false)}
-                    className="max-h-[360px] w-full object-contain"
-                  />
-                )}
 
-                {imageFile && (
-                  <button
-                    type="button"
-                    onClick={handleRemoveImage}
-                    disabled={isSaving}
-                    className="absolute left-3 top-3 flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[10px] font-bold text-red-500 shadow-lg transition hover:bg-red-50 disabled:opacity-50"
-                  >
-                    <X size={13} />
-                    إزالة الصورة الجديدة
-                  </button>
-                )}
-              </div>
+                  {/* IMAGE ERROR */}
+
+                  {imageError ? (
+                    <div className="flex h-64 items-center justify-center text-center">
+
+                      <div>
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+                          <Image size={22} />
+                        </div>
+
+                        <p className="mt-3 text-sm font-medium text-red-500">
+                          تعذر تحميل الصورة
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <img
+                      src={imagePreview}
+                      alt="معاينة البرنامج"
+                      onError={() => setImageError(true)}
+                      onLoad={() => setImageError(false)}
+                      className="max-h-[360px] w-full object-contain"
+                    />
+                  )}
+
+                  {/* REMOVE NEW IMAGE */}
+
+                  {imageFile && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      disabled={isSaving}
+                      className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-red-500 shadow-sm transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <X size={15} />
+                      إزالة الصورة الجديدة
+                    </button>
+                  )}
+                </div>
+              </section>
             )}
           </div>
 
-          {/* FOOTER */}
+          {/* =================================================
+              FOOTER
+          ================================================= */}
 
-          <div className="flex justify-start gap-3 border-t border-gray-100 bg-gray-50/70 px-5 py-4 sm:px-6">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSaving}
-              className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-xs font-bold text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-50"
-            >
-              <X size={14} />
-              إلغاء
-            </button>
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
 
-            <button
-              type="submit"
-              disabled={isSaving || !form.name.trim()}
-              className="flex items-center gap-2 rounded-xl bg-[#D4A017] px-5 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#D4A017]/20 transition hover:bg-[#bd8e0d] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2
-                    size={14}
-                    className="animate-spin"
-                  />
-                  جاري الحفظ...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={14} />
-                  {program
-                    ? "حفظ التغييرات"
-                    : "إضافة البرنامج"}
-                </>
-              )}
-            </button>
+            {/* FOOTER INFO */}
+
+            <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+              <Layers3 size={15} />
+
+              <span>
+                {program
+                  ? "تعديل بيانات البرنامج"
+                  : "إضافة برنامج جديد"}
+              </span>
+            </div>
+
+            {/* ACTIONS */}
+
+            <div className="mr-auto flex items-center gap-3">
+
+              {/* CANCEL */}
+
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSaving}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                إلغاء
+              </button>
+
+              {/* SUBMIT */}
+
+              <button
+                type="submit"
+                disabled={isSaving || !form.name.trim()}
+                className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                style={{
+                  backgroundColor: BLUE,
+                }}
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2
+                      size={17}
+                      className="animate-spin"
+                    />
+                    جاري الحفظ...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={17} />
+
+                    {program
+                      ? "حفظ التغييرات"
+                      : "إضافة البرنامج"}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>

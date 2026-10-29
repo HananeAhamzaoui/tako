@@ -42,9 +42,7 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
       await queryClient.invalidateQueries({
         queryKey: ["hotels"],
       });
-    } catch (error) {
-      console.error("REFRESH AFTER HOTEL ERROR:", error);
-    }
+    } catch (error) { }
   };
 
   // ===================================================
@@ -59,8 +57,6 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
     const hotelInfo = hotel?.hotel || hotel;
 
     if (!hotelInfo?._id) {
-      console.error("OPEN ROOM MODAL: HOTEL ID MISSING", hotel);
-
       return null;
     }
 
@@ -78,14 +74,10 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
 
   const handleOpenRoomEdit = ({ room, hotel, tripId: roomTripId }) => {
     if (!room?._id) {
-      console.error("OPEN ROOM EDIT: ROOM MISSING", room);
-
       return null;
     }
 
     if (!hotel?._id) {
-      console.error("OPEN ROOM EDIT: HOTEL MISSING", hotel);
-
       return null;
     }
 
@@ -103,8 +95,6 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
 
   const handleDeleteRoom = async (room) => {
     if (!room?._id) {
-      console.error("DELETE ROOM: ROOM ID MISSING", room);
-
       return;
     }
 
@@ -143,8 +133,6 @@ export default function useCustomerHotels(tripId, refreshCustomers) {
 
       await swalSuccess(`تم حذف الغرفة رقم ${room?.number || ""}`);
     } catch (error) {
-      console.error("DELETE ROOM ERROR:", error);
-
       const responseData = error?.response?.data;
 
       const status = error?.response?.status;

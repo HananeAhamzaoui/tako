@@ -63,6 +63,7 @@ export default function CustomerTableRow({
   roomStat,
 
   hotelName,
+  programName,
   notes,
 
   arabicFirstName,
@@ -247,12 +248,18 @@ export default function CustomerTableRow({
           {hotelName || "—"}
         </td>
 
+        {/* PROGRAM */}
+
+        <td className="px-3 py-3 text-sm text-slate-700">
+          {programName || "—"}
+        </td>
+
         {/* NOTES */}
 
         <td className="px-3 py-3 text-sm text-slate-700">
           {notes?.length ? (
             <div className="max-w-[280px] whitespace-pre-wrap">
-              {notes.join(" ")}
+              {notes.join(" // ")}
             </div>
           ) : (
             "—"

@@ -573,6 +573,17 @@ export default function CustomersTable({
                   sortConfig={sortConfig}
                 />
 
+                {/* PROGRAM */}
+
+                <FilterableHeader
+                  label="البرنامج"
+                  filterKey="program"
+                  filterValue={columnFilters.program || ""}
+                  onFilterChange={setColumnFilter}
+                  onSort={toggleSort}
+                  sortConfig={sortConfig}
+                />
+
                 {/* NOTES */}
 
                 <FilterableHeader

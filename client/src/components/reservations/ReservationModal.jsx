@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+
 import {
   X,
   Hotel,
@@ -8,9 +9,16 @@ import {
   Save,
   Loader2,
   AlertCircle,
+  Check,
+  Pencil,
 } from "lucide-react";
 
-import { swalError, swalSuccess, swalWarning } from "../../utils/swal";
+import {
+  swalError,
+  swalSuccess,
+  swalWarning,
+} from "../../utils/swal";
+
 import api from "../../api";
 
 export default function ReservationModal({
@@ -52,7 +60,8 @@ export default function ReservationModal({
 
   const selectedHotel = useMemo(() => {
     return normalizedHotels.find(
-      (hotel) => String(hotel._id) === String(reservationData.hotelId),
+      (hotel) =>
+        String(hotel._id) === String(reservationData.hotelId)
     );
   }, [normalizedHotels, reservationData.hotelId]);
 
@@ -68,18 +77,38 @@ export default function ReservationModal({
         reservation?.hotelId ||
         "";
 
-      const number = reservation?.room?.number ?? reservation?.number ?? "";
+      const number =
+        reservation?.room?.number ??
+        reservation?.number ??
+        "";
 
-      const type = reservation?.room?.type || reservation?.type || "عائلة";
+      const type =
+        reservation?.room?.type ||
+        reservation?.type ||
+        "عائلة";
 
       const capacity =
-        reservation?.room?.capacity ?? reservation?.capacity ?? 1;
+        reservation?.room?.capacity ??
+        reservation?.capacity ??
+        1;
 
-      const note = reservation?.room?.note ?? reservation?.note ?? "";
+      const rawNote =
+        reservation?.room?.note ??
+        reservation?.note ??
+        "";
+
+      const note = Array.isArray(rawNote)
+        ? rawNote
+          .map((item) => String(item ?? "").trim())
+          .filter(Boolean)
+          .join("\n")
+        : typeof rawNote === "string"
+          ? rawNote
+          : "";
 
       setReservationData({
         hotelId: hotelId ? String(hotelId) : "",
-        number,
+        number: String(number),
         type,
         capacity: Number(capacity) || 1,
         note,
@@ -107,18 +136,28 @@ export default function ReservationModal({
   };
 
   // =========================================================
+  // CLOSE
+  // =========================================================
+
+  const handleClose = () => {
+    if (saving) return;
+    close?.();
+  };
+
+  // =========================================================
   // SUBMIT
   // =========================================================
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
 
+    if (saving) return;
+
     if (!tripId) {
       await swalWarning(
         "اختر الرحلة",
         "يجب اختيار رحلة أولاً."
       );
-
       return;
     }
 
@@ -127,11 +166,12 @@ export default function ReservationModal({
         "الفندق مطلوب",
         "اختر الفندق الذي تم حجز الغرفة فيه."
       );
-
       return;
     }
 
-    const number = String(reservationData.number ?? "").trim();
+    const number = String(
+      reservationData.number ?? ""
+    ).trim();
 
     const capacity = Number(reservationData.capacity);
 
@@ -140,24 +180,30 @@ export default function ReservationModal({
         "رقم الغرفة مطلوب",
         "أدخل رقم أو رمز الغرفة."
       );
-
       return;
     }
 
-    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 5) {
+    if (
+      !Number.isInteger(capacity) ||
+      capacity < 1 ||
+      capacity > 5
+    ) {
       await swalWarning(
         "السعة غير صحيحة",
         "سعة الغرفة يجب أن تكون بين 1 و5."
       );
-
       return;
     }
 
-    if (!["عائلة", "رجال", "نساء"].includes(reservationData.type)) {
+    if (
+      !["عائلة", "رجال", "نساء"].includes(
+        reservationData.type
+      )
+    ) {
       await swalWarning(
-        "نوع الغرفة غير صحيح"
+        "نوع الغرفة غير صحيح",
+        "يرجى اختيار نوع غرفة صحيح."
       );
-
       return;
     }
 
@@ -170,7 +216,9 @@ export default function ReservationModal({
         number,
         type: reservationData.type,
         capacity,
-        note: reservationData.note?.trim() || "",
+        note: String(
+          reservationData.note ?? ""
+        ).trim(),
       };
 
       let response;
@@ -199,13 +247,8 @@ export default function ReservationModal({
           : "تم إنشاء الغرفة المحجوزة بنجاح"
       );
 
-      close();
+      close?.();
     } catch (error) {
-      console.error(
-        "SAVE RESERVATION ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر حفظ الحجز",
         error.response?.data?.message ||
@@ -217,92 +260,260 @@ export default function ReservationModal({
   };
 
   // =========================================================
-  // UI
+  // ROOM TYPES
+  // =========================================================
+
+  const roomTypes = [
+    {
+      value: "عائلة",
+      label: "عائلة",
+      description: "غرفة مناسبة للعائلات",
+      icon: Users,
+    },
+    {
+      value: "رجال",
+      label: "رجال",
+      description: "غرفة مخصصة للرجال",
+      icon: Users,
+    },
+    {
+      value: "نساء",
+      label: "نساء",
+      description: "غرفة مخصصة للنساء",
+      icon: Users,
+    },
+  ];
+
+  // =========================================================
+  // CAPACITIES
+  // =========================================================
+
+  const capacities = [1, 2, 3, 4, 5];
+
+  // =========================================================
+  // RENDER
   // =========================================================
 
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      className="
+        fixed inset-0 z-[80]
+        flex items-center justify-center
+        bg-slate-950/45
+        p-4
+        backdrop-blur-sm
+      "
+      onMouseDown={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          !saving
+        ) {
+          handleClose();
+        }
+      }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div
+        className="
+          flex max-h-[92vh] w-full max-w-md
+          flex-col overflow-hidden
+          rounded-2xl
+          border border-slate-100
+          bg-white
+          shadow-2xl shadow-slate-900/20
+        "
+      >
         {/* HEADER */}
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Hotel size={20} />
+
+        <div
+          className="
+            relative overflow-hidden
+            bg-gradient-to-l
+            from-[#2E72A8] to-[#245A87]
+            px-5 py-4
+          "
+        >
+          <div
+            className="
+              pointer-events-none absolute
+              -left-8 -top-10
+              h-28 w-28
+              rounded-full
+              border-[18px] border-white/5
+            "
+          />
+
+          <div
+            className="
+              pointer-events-none absolute
+              -left-2 -bottom-12
+              h-24 w-24
+              rounded-full bg-white/5
+            "
+          />
+
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div
+                className="
+                  flex h-11 w-11 shrink-0
+                  items-center justify-center
+                  rounded-xl
+                  border border-white/15
+                  bg-white/10
+                  text-white
+                "
+              >
+                {isEditing ? (
+                  <Pencil size={21} strokeWidth={1.8} />
+                ) : (
+                  <Hotel size={22} strokeWidth={1.8} />
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-white">
+                  {isEditing
+                    ? "تعديل الحجز الفعلي"
+                    : "إضافة حجز فعلي"}
+                </h2>
+
+                <p className="mt-1 text-[10px] leading-4 text-blue-100">
+                  {isEditing
+                    ? "تعديل بيانات الغرفة المحجوزة في الفندق"
+                    : "تسجيل الغرفة التي تم حجزها فعلياً"}
+                </p>
+              </div>
             </div>
 
-            <div>
-              <h2 className="text-sm font-bold text-gray-900">
-                {isEditing ? "تعديل الحجز" : "إضافة حجز فعلي"}
-              </h2>
-
-              <p className="mt-1 text-[9px] text-gray-400">
-                تسجيل الغرفة التي تم حجزها فعليًا
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={saving}
+              aria-label="إغلاق"
+              className="
+                flex h-8 w-8 shrink-0
+                items-center justify-center
+                rounded-lg
+                border border-white/15
+                bg-white/10
+                text-white/80
+                transition-all duration-200
+                hover:bg-white/20 hover:text-white
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
+            >
+              <X size={16} />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={close}
-            disabled={saving}
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40"
-          >
-            <X size={17} />
-          </button>
+          <div className="relative mt-4 flex items-center gap-2">
+            <span className="h-1 w-8 rounded-full bg-[#D17146]" />
+            <span className="h-1 w-2 rounded-full bg-white/40" />
+            <span className="h-1 w-2 rounded-full bg-white/25" />
+          </div>
         </div>
 
         {/* FORM */}
+
         <form
           id="reservation-form"
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-6"
+          className="flex min-h-0 flex-col overflow-hidden"
         >
-          <div className="space-y-5">
-            {/* EXPLANATION */}
-            <div className="flex gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+          <div className="space-y-4 overflow-y-auto p-5">
+            {/* INFORMATION */}
+
+            <div
+              className="
+                flex items-start gap-2.5
+                rounded-xl
+                border border-blue-100
+                bg-blue-50/70
+                px-3.5 py-3
+              "
+            >
               <AlertCircle
-                size={17}
-                className="mt-0.5 shrink-0 text-blue-500"
+                size={16}
+                className="mt-0.5 shrink-0 text-[#2E72A8]"
               />
 
               <div>
-                <p className="text-[10px] font-bold text-blue-800">
+                <p className="text-[11px] font-bold text-[#245A87]">
                   الحجز الفعلي
                 </p>
 
-                <p className="mt-1 text-[9px] leading-5 text-blue-600">
-                  هذه البيانات تمثل الغرفة التي حجزتها في الفندق.
+                <p className="mt-1 text-[10px] leading-5 text-slate-600">
+                  سجّل بيانات الغرفة التي تم حجزها في الفندق.
+                  يمكنك تعديل هذه البيانات لاحقاً.
                 </p>
               </div>
             </div>
 
             {/* HOTEL */}
+
             <div>
-              <label className="mb-2 block text-[10px] font-bold text-gray-600">
+              <label
+                htmlFor="reservation-hotel"
+                className="
+                  mb-2 flex items-center gap-2
+                  text-xs font-bold text-slate-700
+                "
+              >
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+
+                <Hotel
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+
                 الفندق المحجوز
               </label>
 
               <div className="relative">
                 <Hotel
                   size={15}
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="
+                    pointer-events-none absolute
+                    right-3 top-1/2
+                    -translate-y-1/2
+                    text-[#2E72A8]
+                  "
                 />
 
                 <select
+                  id="reservation-hotel"
                   value={reservationData.hotelId}
                   onChange={(event) =>
                     handleChange("hotelId", event.target.value)
                   }
                   disabled={saving}
-                  className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-4 text-xs font-medium text-gray-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
+                  className="
+                    h-11 w-full appearance-none
+                    rounded-xl
+                    border border-slate-200
+                    bg-slate-50/80
+                    px-3.5 py-3
+                    pr-10 pl-4
+                    text-xs font-semibold text-slate-700
+                    outline-none
+                    transition-all duration-200
+                    hover:border-slate-300
+                    focus:border-[#2E72A8]
+                    focus:bg-white
+                    focus:ring-4 focus:ring-[#2E72A8]/10
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
+                  "
                 >
                   <option value="">اختر الفندق</option>
 
                   {normalizedHotels.map((hotel) => (
-                    <option key={hotel._id} value={hotel._id}>
+                    <option
+                      key={hotel._id}
+                      value={hotel._id}
+                    >
                       {hotel.name}
                       {hotel.city ? ` — ${hotel.city}` : ""}
                     </option>
@@ -311,143 +522,377 @@ export default function ReservationModal({
               </div>
 
               {selectedHotel && (
-                <p className="mt-2 text-[8px] text-gray-400">
+                <p className="mt-1.5 text-[10px] text-slate-400">
                   الفندق المختار:{" "}
-                  <span className="font-bold text-gray-600">
+                  <span className="font-bold text-slate-600">
                     {selectedHotel.name}
                   </span>
                 </p>
               )}
             </div>
 
-            {/* ROOM + TYPE */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-[10px] font-bold text-gray-600">
-                  رقم الغرفة
-                </label>
+            {/* ROOM NUMBER */}
 
-                <div className="relative">
-                  <DoorOpen
-                    size={15}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
+            <div>
+              <label
+                htmlFor="reservation-number"
+                className="
+                  mb-2 flex items-center gap-2
+                  text-xs font-bold text-slate-700
+                "
+              >
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
 
-                  <input
-                    type="text"
-                    value={reservationData.number}
-                    onChange={(event) =>
-                      handleChange("number", event.target.value)
-                    }
-                    disabled={saving}
-                    className="h-11 w-full rounded-xl border border-gray-200 pr-10 pl-4 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
-                  />
-                </div>
+                <DoorOpen
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+
+                رقم الغرفة
+              </label>
+
+              <div className="relative">
+                <DoorOpen
+                  size={15}
+                  className="
+                    pointer-events-none absolute
+                    right-3 top-1/2
+                    -translate-y-1/2
+                    text-[#2E72A8]
+                  "
+                />
+
+                <input
+                  id="reservation-number"
+                  type="text"
+                  value={reservationData.number}
+                  onChange={(event) =>
+                    handleChange("number", event.target.value)
+                  }
+                  disabled={saving}
+                  placeholder="أدخل رقم أو رمز الغرفة"
+                  className="
+                    h-11 w-full
+                    rounded-xl
+                    border border-slate-200
+                    bg-slate-50/80
+                    px-3.5 py-3
+                    pr-10 pl-4
+                    text-xs font-semibold text-slate-700
+                    placeholder:font-normal
+                    placeholder:text-slate-400
+                    outline-none
+                    transition-all duration-200
+                    hover:border-slate-300
+                    focus:border-[#2E72A8]
+                    focus:bg-white
+                    focus:ring-4 focus:ring-[#2E72A8]/10
+                    disabled:cursor-not-allowed
+                    disabled:opacity-60
+                  "
+                />
               </div>
+            </div>
 
-              <div>
-                <label className="mb-2 block text-[10px] font-bold text-gray-600">
-                  نوع الغرفة
-                </label>
+            {/* ROOM TYPE */}
 
-                <div className="relative">
-                  <Users
-                    size={15}
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
+            <div>
+              <label
+                className="
+                  mb-2 flex items-center gap-2
+                  text-xs font-bold text-slate-700
+                "
+              >
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
 
-                  <select
-                    value={reservationData.type}
-                    onChange={(event) =>
-                      handleChange("type", event.target.value)
-                    }
-                    disabled={saving}
-                    className="h-11 w-full rounded-xl border border-gray-200 bg-white pr-10 pl-4 text-xs font-medium text-gray-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
-                  >
-                    <option value="عائلة">عائلة</option>
+                <Users
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
 
-                    <option value="رجال">رجال</option>
+                نوع الغرفة
+              </label>
 
-                    <option value="نساء">نساء</option>
-                  </select>
-                </div>
+              <div className="grid grid-cols-3 gap-2">
+                {roomTypes.map((item) => {
+                  const Icon = item.icon;
+                  const selected =
+                    reservationData.type === item.value;
+
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        handleChange("type", item.value)
+                      }
+                      className={`
+                        relative flex min-w-0 flex-col
+                        items-center justify-center gap-2
+                        rounded-xl border px-2 py-3
+                        text-center
+                        transition-all duration-200
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                        ${selected
+                          ? "border-[#2E72A8] bg-[#2E72A8]/[0.07] text-[#2E72A8] ring-2 ring-[#2E72A8]/10"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-[#2E72A8]/40 hover:bg-slate-50"
+                        }
+                      `}
+                    >
+                      {selected && (
+                        <span className="absolute left-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#2E72A8] text-white">
+                          <Check size={10} strokeWidth={3} />
+                        </span>
+                      )}
+
+                      <span
+                        className={`
+                          flex h-8 w-8 items-center justify-center
+                          rounded-lg transition-colors
+                          ${selected
+                            ? "bg-[#2E72A8] text-white"
+                            : "bg-slate-100 text-slate-500"
+                          }
+                        `}
+                      >
+                        <Icon size={16} />
+                      </span>
+
+                      <span className="text-[11px] font-bold">
+                        {item.label}
+                      </span>
+
+                      <span className="text-[9px] leading-4 text-slate-400">
+                        {item.description}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* CAPACITY */}
+
             <div>
-              <label className="mb-2 block text-[10px] font-bold text-gray-600">
+              <label
+                className="
+                  mb-2 flex items-center gap-2
+                  text-xs font-bold text-slate-700
+                "
+              >
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+
+                <Users
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+
                 سعة الغرفة
               </label>
 
+              <p className="mb-2 text-[10px] text-slate-400">
+                حدد عدد المعتمرين المسموح بهم في الغرفة
+              </p>
+
               <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleChange("capacity", value)}
-                    className={`h-11 rounded-xl border text-xs font-bold transition ${Number(reservationData.capacity) === value
-                        ? "border-blue-500 bg-blue-50 text-blue-600"
-                        : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
-                      } disabled:opacity-40`}
-                  >
-                    {value}
-                  </button>
-                ))}
+                {capacities.map((value) => {
+                  const selected =
+                    Number(reservationData.capacity) === value;
+
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        handleChange("capacity", value)
+                      }
+                      className={`
+                        flex min-h-[62px] flex-col
+                        items-center justify-center gap-1
+                        rounded-xl border
+                        transition-all duration-200
+                        disabled:cursor-not-allowed
+                        disabled:opacity-60
+                        ${selected
+                          ? "border-[#2E72A8] bg-[#2E72A8] text-white shadow-sm shadow-[#2E72A8]/20"
+                          : "border-slate-200 bg-white text-slate-500 hover:border-[#2E72A8]/40 hover:bg-[#2E72A8]/5"
+                        }
+                      `}
+                    >
+                      <span className="text-lg font-extrabold">
+                        {value}
+                      </span>
+
+                      <span
+                        className={`
+                          text-[9px] font-medium
+                          ${selected
+                            ? "text-blue-100"
+                            : "text-slate-400"
+                          }
+                        `}
+                      >
+                        {value === 1 ? "شخص" : "أشخاص"}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* NOTE */}
+            {/* NOTES */}
+
             <div>
-              <label className="mb-2 flex items-center gap-1.5 text-[10px] font-bold text-gray-600">
-                <FileText size={13} />
+              <label
+                htmlFor="reservation-note"
+                className="
+                  mb-2 flex items-center gap-2
+                  text-xs font-bold text-slate-700
+                "
+              >
+                <span className="h-4 w-1 rounded-full bg-[#D17146]" />
+
+                <FileText
+                  size={15}
+                  className="text-[#2E72A8]"
+                />
+
                 ملاحظة
+
+                <span className="mr-auto text-[10px] font-normal text-slate-400">
+                  اختياري
+                </span>
               </label>
 
               <textarea
+                id="reservation-note"
                 value={reservationData.note}
-                onChange={(event) => handleChange("note", event.target.value)}
+                onChange={(event) =>
+                  handleChange("note", event.target.value)
+                }
                 disabled={saving}
-                rows={4}
-                placeholder="ملاحظات الحجز..."
-                className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-50"
+                rows={3}
+                placeholder="أضف ملاحظات الحجز إن وجدت..."
+                className="
+                  w-full resize-none
+                  rounded-xl
+                  border border-slate-200
+                  bg-slate-50/80
+                  px-3.5 py-3
+                  text-xs font-semibold leading-6 text-slate-700
+                  placeholder:font-normal
+                  placeholder:text-slate-400
+                  outline-none
+                  transition-all duration-200
+                  hover:border-slate-300
+                  focus:border-[#2E72A8]
+                  focus:bg-white
+                  focus:ring-4 focus:ring-[#2E72A8]/10
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                "
               />
+            </div>
+
+            {/* FINAL INFORMATION */}
+
+            <div
+              className="
+                flex items-start gap-2.5
+                rounded-xl
+                border border-amber-200/80
+                bg-amber-50/80
+                px-3.5 py-3
+              "
+            >
+              <AlertCircle
+                size={16}
+                className="mt-0.5 shrink-0 text-[#D17146]"
+              />
+
+              <p className="text-[11px] leading-5 text-amber-800">
+                {isEditing
+                  ? "يمكنك تعديل بيانات الغرفة المحجوزة مع الحفاظ على ارتباطها بالرحلة."
+                  : "تأكد من رقم الغرفة والفندق والسعة قبل إنشاء الحجز الفعلي."}
+              </p>
+            </div>
+          </div>
+
+          {/* ACTIONS */}
+
+          <div className="border-t border-slate-100 bg-white p-5 pt-4">
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleClose}
+                disabled={saving}
+                className="
+                  flex-1 rounded-xl
+                  border border-slate-200
+                  bg-white
+                  px-4 py-3
+                  text-xs font-bold text-slate-600
+                  transition-all duration-200
+                  hover:border-slate-300
+                  hover:bg-slate-50
+                  disabled:cursor-not-allowed
+                  disabled:opacity-50
+                "
+              >
+                إلغاء
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="
+                  flex flex-1 items-center justify-center gap-2
+                  rounded-xl
+                  bg-[#2E72A8]
+                  px-4 py-3
+                  text-xs font-bold text-white
+                  shadow-sm shadow-[#2E72A8]/20
+                  transition-all duration-200
+                  hover:bg-[#245A87]
+                  hover:shadow-md
+                  active:scale-[0.98]
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                  disabled:shadow-none
+                "
+              >
+                {saving ? (
+                  <>
+                    <Loader2
+                      size={15}
+                      className="animate-spin"
+                    />
+                    جاري الحفظ...
+                  </>
+                ) : (
+                  <>
+                    {isEditing ? (
+                      <Pencil size={15} />
+                    ) : (
+                      <Save size={15} />
+                    )}
+
+                    {isEditing
+                      ? "حفظ التعديلات"
+                      : "إنشاء الحجز"}
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </form>
 
-        {/* FOOTER */}
-        <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-6 py-4">
-          <button
-            type="button"
-            onClick={close}
-            disabled={saving}
-            className="rounded-xl px-4 py-2.5 text-[10px] font-bold text-gray-500 transition hover:bg-gray-100 disabled:opacity-40"
-          >
-            إلغاء
-          </button>
+        {/* FOOTER ACCENT */}
 
-          <button
-            type="submit"
-            form="reservation-form"
-            disabled={saving}
-            className="flex min-w-[130px] items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-[10px] font-bold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? (
-              <>
-                <Loader2 size={13} className="animate-spin" />
-                جاري الحفظ...
-              </>
-            ) : (
-              <>
-                <Save size={13} />
-
-                {isEditing ? "حفظ التعديل" : "إنشاء الحجز"}
-              </>
-            )}
-          </button>
-        </div>
+        <div className="h-1 w-full bg-gradient-to-l from-[#D17146] via-[#2E72A8] to-[#2E72A8]" />
       </div>
     </div>
   );

@@ -735,10 +735,6 @@ export default function DocumentTable({
     }
 
     if (typeof onPreview !== "function") {
-      console.error(
-        "DocumentTable: onPreview prop is missing or is not a function.",
-      );
-
       return;
     }
 
@@ -883,15 +879,15 @@ export default function DocumentTable({
                   تاريخ انتهاء الجواز
                 </th>
 
-                  <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
-                    {String(documentType).toLowerCase() === "passport"
-                      ? "حالة الجواز"
-                      : String(documentType).toLowerCase() === "visa"
-                        ? "حالة التأشيرة"
-                        : String(documentType).toLowerCase() === "ticket"
-                          ? "حالة التذكرة"
-                          : "حالة الوثيقة"}
-                  </th>
+                <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
+                  {String(documentType).toLowerCase() === "passport"
+                    ? "حالة الجواز"
+                    : String(documentType).toLowerCase() === "visa"
+                      ? "حالة التأشيرة"
+                      : String(documentType).toLowerCase() === "ticket"
+                        ? "حالة التذكرة"
+                        : "حالة الوثيقة"}
+                </th>
 
                 <th className="px-5 py-4 text-right text-xs font-semibold tracking-wide text-gray-500">
                   ملاحظات المعتمر

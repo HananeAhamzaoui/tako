@@ -39,7 +39,7 @@ function UserModal({ close, user, refresh }) {
       await swalError(
         "تعذر تحميل الأدوار",
         error.response?.data?.message ||
-          "حدث خطأ أثناء تحميل الأدوار."
+        "حدث خطأ أثناء تحميل الأدوار."
       );
     }
   }
@@ -52,7 +52,7 @@ function UserModal({ close, user, refresh }) {
       await swalError(
         "تعذر تحميل الصلاحيات",
         error.response?.data?.message ||
-          "حدث خطأ أثناء تحميل الصلاحيات."
+        "حدث خطأ أثناء تحميل الصلاحيات."
       );
     }
   }
@@ -88,7 +88,7 @@ function UserModal({ close, user, refresh }) {
       await swalError(
         "تعذر إنشاء الدور",
         error.response?.data?.message ||
-          "حدث خطأ أثناء إنشاء الدور."
+        "حدث خطأ أثناء إنشاء الدور."
       );
     }
   }
@@ -119,7 +119,7 @@ function UserModal({ close, user, refresh }) {
 
     try {
       if (user) {
-        await api.put(`/users/${ user._id }`, {
+        await api.put(`/users/${user._id}`, {
           username: cleanUsername,
           password,
           role,
@@ -142,13 +142,13 @@ function UserModal({ close, user, refresh }) {
         await swalError(
           "اسم المستخدم موجود بالفعل",
           message ||
-            "اسم المستخدم مستخدم بالفعل. اختر اسم مستخدم آخر."
+          "اسم المستخدم مستخدم بالفعل. اختر اسم مستخدم آخر."
         );
       } else {
         await swalError(
           "تعذر حفظ المستخدم",
           message || error.message ||
-            "حدث خطأ أثناء حفظ المستخدم."
+          "حدث خطأ أثناء حفظ المستخدم."
         );
       }
     } finally {
@@ -381,7 +381,7 @@ function UserModal({ close, user, refresh }) {
                       </p>
                     </div>
                   ) : (
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {permissions.map((p) => {
                         const isSelected = selectedPermissions.includes(p._id);
 
@@ -389,8 +389,8 @@ function UserModal({ close, user, refresh }) {
                           <label
                             key={p._id}
                             className={`group flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-all duration-150 ${isSelected
-                                ? "border-brand/40 bg-brand/5 shadow-sm"
-                                : "border-slate-200 bg-white hover:border-brand/30 hover:bg-slate-50"
+                              ? "border-brand/40 bg-brand/5 shadow-sm"
+                              : "border-slate-200 bg-white hover:border-brand/30 hover:bg-slate-50"
                               }`}
                           >
                             <input
@@ -403,8 +403,8 @@ function UserModal({ close, user, refresh }) {
                             <div className="min-w-0 flex-1">
                               <span
                                 className={`block break-words text-xs font-bold leading-5 ${isSelected
-                                    ? "text-brand"
-                                    : "text-slate-700"
+                                  ? "text-brand"
+                                  : "text-slate-700"
                                   }`}
                               >
                                 {p.name}

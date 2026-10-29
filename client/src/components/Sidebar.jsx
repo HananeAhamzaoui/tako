@@ -23,83 +23,83 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
     return user?.permissions?.includes(permission);
   };
 
-const navItems = [
-  {
-    label: "لوحة التحكم",
-    path: "/dashboard",
-    icon: LayoutDashboard,
-  },
+  const navItems = [
+    {
+      label: "لوحة التحكم",
+      path: "/dashboard",
+      icon: LayoutDashboard,
+    },
 
-  {
-    label: "الرحلات",
-    path: "/trips",
-    icon: Plane,
-    permission: "trips.read",
-  },
+    {
+      label: "الرحلات",
+      path: "/trips",
+      icon: Plane,
+      permission: "trips.read",
+    },
 
-  {
-    label: "البرامج",
-    path: "/programs",
-    icon: ClipboardList,
-    permission: "programs.read",
-  },
+    {
+      label: "البرامج",
+      path: "/programs",
+      icon: ClipboardList,
+      permission: "programs.read",
+    },
 
-  {
-    label: "المعتمرون",
-    path: "/customers",
-    icon: UserRound,
-    permission: "customers.read",
-  },
+    {
+      label: "المعتمرون",
+      path: "/customers",
+      icon: UserRound,
+      permission: "customers.read",
+    },
 
-  {
-    label: "الجوازات",
-    path: "/documents/passports",
-    icon: BookOpen,
-    permission: "passports.read",
-  },
+    {
+      label: "الجوازات",
+      path: "/documents/passports",
+      icon: BookOpen,
+      permission: "passports.read",
+    },
 
-  {
-    label: "التذاكر",
-    path: "/documents/tickets",
-    icon: Ticket,
-    permission: "tickets.read",
-  },
+    {
+      label: "التذاكر",
+      path: "/documents/tickets",
+      icon: Ticket,
+      permission: "tickets.read",
+    },
 
-  {
-    label: "التأشيرات",
-    path: "/documents/visas",
-    icon: FileCheck,
-    permission: "visas.read",
-  },
+    {
+      label: "التأشيرات",
+      path: "/documents/visas",
+      icon: FileCheck,
+      permission: "visas.read",
+    },
 
-  {
-    label: "الحسابات",
-    path: "/accounts",
-    icon: WalletCards,
-    permission: "accounts.read",
-  },
+    {
+      label: "الحسابات",
+      path: "/accounts",
+      icon: WalletCards,
+      permission: "accounts.read",
+    },
 
-  {
-    label: "الحجوزات",
-    path: "/reservations",
-    icon: BedDouble,
-    permission: "reservations.read",
-  },
+    {
+      label: "الحجوزات",
+      path: "/reservations",
+      icon: BedDouble,
+      permission: "reservations.read",
+    },
 
-  {
-    label: "المستخدمون",
-    path: "/users",
-    icon: Users,
-    permission: "users.read",
-  },
+    {
+      label: "المستخدمون",
+      path: "/users",
+      icon: Users,
+      permission: "users.read",
+    },
 
-  {
-    label: "سجل النشاط",
-    path: "/auditlogs",
-    icon: History,
-    permission: "auditLogs.read",
-  },
-];
+    {
+      label: "سجل النشاط",
+      path: "/auditlogs",
+      icon: History,
+      permission: "auditLogs.read",
+    },
+  ];
 
   const visibleItems = navItems.filter(
     (item) => !item.permission || hasPermission(item.permission),
@@ -170,10 +170,9 @@ const navItems = [
                     transition-all
                     duration-200
 
-                    ${
-                      isActive
-                        ? "bg-brand/10 text-brand"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-brand"
+                    ${isActive
+                      ? "bg-brand/10 text-brand"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-brand"
                     }
 
                     ${collapsed ? "justify-center" : ""}
@@ -214,7 +213,7 @@ const navItems = [
                       {/* Label */}
 
                       {!collapsed && (
-                        <span className="font-medium text-sm">
+                        <span className="font-bold text-sm">
                           {item.label}
                         </span>
                       )}

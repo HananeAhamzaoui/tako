@@ -1081,8 +1081,6 @@ export default function useCustomerModal({
 
       close();
     } catch (error) {
-      console.error("SAVE CUSTOMER ERROR:", error);
-
       const errors = error.response?.data?.errors;
 
       let text =

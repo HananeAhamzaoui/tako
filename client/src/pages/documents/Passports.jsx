@@ -297,11 +297,6 @@ export default function Passports() {
           : [],
       );
     } catch (error) {
-      console.error(
-        "GET PASSPORT DATA ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message ||
@@ -535,8 +530,6 @@ export default function Passports() {
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("DOWNLOAD PASSPORT ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message || "تعذر تحميل ملف جواز السفر.",
@@ -575,8 +568,6 @@ export default function Passports() {
 
       await swalSuccess("تم إنشاء الملف المضغوط");
     } catch (error) {
-      console.error("DOWNLOAD PASSPORTS ZIP ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message === "NO_FILES"
@@ -735,11 +726,6 @@ export default function Passports() {
 
       await swalSuccess("تمت إزالة ملف جواز السفر");
     } catch (error) {
-      console.error(
-        "CLEAR PASSPORT ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message ||

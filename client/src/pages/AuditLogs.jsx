@@ -9,9 +9,13 @@ import {
   Search,
   Filter,
   FileClock,
+  ChevronRight,
+  ChevronLeft,
+  ChevronsRight,
+  ChevronsLeft,
 } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import api from "../api";
 
@@ -20,77 +24,204 @@ import AuditLogFilters from "../components/audit/AuditLogFilters";
 
 const ORANGE = "#D17146";
 const BLUE = "#2E72A8";
+const PER_PAGE = 10;
+
+const INITIAL_PAGINATION = {
+  page: 1,
+  limit: PER_PAGE,
+  total: 0,
+  pages: 0,
+};
+
+const formatNumber = (value) =>
+  Number(value || 0).toLocaleString("ar-MA");
 
 export default function AuditLogs() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [search, setSearch] = useState("");
   const [action, setAction] = useState("");
   const [entity, setEntity] = useState("");
 
-  const loadLogs = async () => {
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [pagination, setPagination] = useState(INITIAL_PAGINATION);
+
+  // =====================================================
+  // DEBOUNCE SEARCH
+  // =====================================================
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 350);
+
+    return () => clearTimeout(timeout);
+  }, [search]);
+
+  // =====================================================
+  // LOAD AUDIT LOGS
+  // =====================================================
+
+  const loadLogs = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/audit-logs");
+      const response = await api.get("/audit-logs", {
+        params: {
+          page,
+          search: debouncedSearch || undefined,
+          action: action || undefined,
+          entity: entity || undefined,
+        },
+      });
 
-      setLogs(
-        Array.isArray(response.data)
-          ? response.data
-          : response.data?.logs || [],
-      );
+      const data = response?.data;
+
+      // Backward compatibility with the legacy array response.
+      if (Array.isArray(data)) {
+        setLogs(data);
+
+        setPagination({
+          page: 1,
+          limit: PER_PAGE,
+          total: data.length,
+          pages: data.length ? 1 : 0,
+        });
+
+        return;
+      }
+
+      const fetchedLogs = Array.isArray(data?.logs)
+        ? data.logs
+        : [];
+
+      const fetchedPagination = data?.pagination || {};
+
+      const total = Number(fetchedPagination.total) || 0;
+      const limit = Number(fetchedPagination.limit) || PER_PAGE;
+      const currentPage = Number(fetchedPagination.page) || page;
+
+      setLogs(fetchedLogs);
+
+      setPagination({
+        page: currentPage,
+        limit,
+        total,
+        pages:
+          Number(fetchedPagination.pages) ||
+          Math.ceil(total / limit),
+      });
     } catch (error) {
-      console.error("LOAD AUDIT LOGS ERROR:", error);
-
       setError(
         error?.response?.data?.message ||
-        "تعذر تحميل سجل النشاط.",
+        "تعذر تحميل سجل النشاط. يرجى المحاولة مرة أخرى."
       );
+
+      setLogs([]);
+      setPagination({
+        ...INITIAL_PAGINATION,
+        page,
+      });
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, debouncedSearch, action, entity]);
 
   useEffect(() => {
     loadLogs();
-  }, []);
+  }, [loadLogs]);
 
-  const filteredLogs = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-
-    return logs.filter((log) => {
-      if (action && log?.action !== action) {
-        return false;
-      }
-
-      if (entity && log?.entity !== entity) {
-        return false;
-      }
-
-      if (!normalizedSearch) {
-        return true;
-      }
-
-      const username = log?.userId?.username || "";
-      const description = log?.description || "";
-      const entityName = log?.entity || "";
-
-      return (
-        username.toLowerCase().includes(normalizedSearch) ||
-        description.toLowerCase().includes(normalizedSearch) ||
-        entityName.toLowerCase().includes(normalizedSearch) ||
-        log?.action?.toLowerCase().includes(normalizedSearch)
-      );
-    });
-  }, [logs, search, action, entity]);
+  // =====================================================
+  // FILTERS
+  // =====================================================
 
   const resetFilters = () => {
     setSearch("");
+    setDebouncedSearch("");
     setAction("");
     setEntity("");
+    setPage(1);
   };
+
+  const handleSearchChange = (value) => {
+    setSearch(value);
+    setPage(1);
+  };
+
+  const handleActionChange = (value) => {
+    setAction(value);
+    setPage(1);
+  };
+
+  const handleEntityChange = (value) => {
+    setEntity(value);
+    setPage(1);
+  };
+
+  const hasActiveFilters = Boolean(search || action || entity);
+
+  // =====================================================
+  // PAGINATION
+  // =====================================================
+
+  const totalPages = pagination.pages;
+  const totalRecords = pagination.total;
+  const pageLimit = pagination.limit;
+
+  const startRecord =
+    totalRecords === 0
+      ? 0
+      : (page - 1) * pageLimit + 1;
+
+  const endRecord = Math.min(
+    startRecord + logs.length - 1,
+    totalRecords
+  );
+
+  const getPageNumbers = () => {
+    const pages = [];
+    const maxVisible = 5;
+
+    let start = Math.max(
+      1,
+      page - Math.floor(maxVisible / 2)
+    );
+
+    let end = Math.min(
+      totalPages,
+      start + maxVisible - 1
+    );
+
+    start = Math.max(1, end - maxVisible + 1);
+
+    for (let number = start; number <= end; number += 1) {
+      pages.push(number);
+    }
+
+    return pages;
+  };
+
+  const goToPage = (nextPage) => {
+    if (
+      nextPage < 1 ||
+      nextPage > totalPages ||
+      nextPage === page ||
+      loading
+    ) {
+      return;
+    }
+
+    setPage(nextPage);
+  };
+
+  // =====================================================
+  // RENDER
+  // =====================================================
 
   return (
     <div
@@ -98,12 +229,10 @@ export default function AuditLogs() {
       className="min-h-full bg-[#F5F7FA] px-4 py-5 sm:px-6 sm:py-7 lg:px-8"
     >
       <div className="mx-auto max-w-[1600px] space-y-7">
-        {/* ================================================= */}
+
         {/* HERO HEADER */}
-        {/* ================================================= */}
 
         <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] px-5 py-7 shadow-[0_14px_40px_-18px_rgba(46,114,168,0.55)] sm:px-8 sm:py-9 lg:px-10">
-          {/* Decorative background */}
           <div className="pointer-events-none absolute -left-16 -top-24 h-72 w-72 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -left-5 -top-12 h-52 w-52 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -bottom-32 right-[30%] h-72 w-72 rounded-full bg-white/[0.04]" />
@@ -127,8 +256,8 @@ export default function AuditLogs() {
                   </h1>
 
                   <p className="mt-2 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">
-                    تابع جميع العمليات التي تتم داخل النظام،
-                    وراجع تفاصيل الإنشاء والتعديل والحذف بسهولة.
+                    راجع جميع العمليات التي تتم داخل النظام،
+                    وتابع تفاصيل الإنشاء والتعديل والحذف بسهولة.
                   </p>
                 </div>
               </div>
@@ -142,10 +271,11 @@ export default function AuditLogs() {
 
                 <div>
                   <p className="text-xs font-medium text-white/70">
-                    الأنشطة المعروضة
+                    إجمالي النتائج
                   </p>
+
                   <p className="mt-0.5 text-xl font-extrabold tabular-nums text-white">
-                    {filteredLogs.length}
+                    {formatNumber(totalRecords)}
                   </p>
                 </div>
               </div>
@@ -160,31 +290,29 @@ export default function AuditLogs() {
                   size={18}
                   className={loading ? "animate-spin" : ""}
                 />
-                تحديث السجلات
+                {loading ? "جارٍ التحديث..." : "تحديث السجلات"}
               </button>
             </div>
           </div>
         </section>
 
-        {/* ================================================= */}
         {/* SUMMARY CARDS */}
-        {/* ================================================= */}
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <SummaryCard
             icon={FileClock}
             label="إجمالي السجلات"
-            value={logs.length}
-            description="جميع الأنشطة المحفوظة"
+            value={formatNumber(totalRecords)}
+            description="عدد السجلات المطابقة لجميع عوامل التصفية"
             color={BLUE}
             bg="#EAF3FB"
           />
 
           <SummaryCard
             icon={Filter}
-            label="نتائج البحث"
-            value={filteredLogs.length}
-            description="السجلات المطابقة للفلاتر"
+            label="سجلات الصفحة الحالية"
+            value={formatNumber(logs.length)}
+            description={"عدد السجلات المعروضة في الصفحة الحالية، بحد أقصى " + formatNumber(pageLimit) + " سجلًا"}
             color={ORANGE}
             bg="#FFF1E9"
           />
@@ -195,10 +323,10 @@ export default function AuditLogs() {
             value={loading ? "جارٍ التحميل" : error ? "غير متاح" : "متاح"}
             description={
               loading
-                ? "يتم جلب البيانات من النظام"
+                ? "جارٍ جلب البيانات من النظام"
                 : error
-                  ? "تعذر تحميل البيانات"
-                  : "السجل جاهز للاستعراض"
+                  ? "تعذر تحميل السجلات"
+                  : "سجل النشاط جاهز للاستعراض"
             }
             color={loading ? BLUE : error ? "#DC2626" : "#15803D"}
             bg={loading ? "#EAF3FB" : error ? "#FEF2F2" : "#ECFDF3"}
@@ -206,9 +334,7 @@ export default function AuditLogs() {
           />
         </section>
 
-        {/* ================================================= */}
         {/* FILTERS */}
-        {/* ================================================= */}
 
         <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_4px_24px_-12px_rgba(15,23,42,0.12)]">
           <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
@@ -221,8 +347,9 @@ export default function AuditLogs() {
                 <h2 className="text-base font-extrabold text-slate-800">
                   البحث وتصفية السجلات
                 </h2>
+
                 <p className="mt-1 text-xs leading-5 text-slate-500">
-                  ابحث عن نشاط أو مستخدم، وحدد نوع العملية أو العنصر.
+                  ابحث في سجل النشاط، وحدد نوع العملية أو العنصر لعرض النتائج المطلوبة.
                 </p>
               </div>
             </div>
@@ -236,27 +363,26 @@ export default function AuditLogs() {
           <div className="p-4 sm:p-6 lg:p-7">
             <AuditLogFilters
               search={search}
-              setSearch={setSearch}
+              setSearch={handleSearchChange}
               action={action}
-              setAction={setAction}
+              setAction={handleActionChange}
               entity={entity}
-              setEntity={setEntity}
+              setEntity={handleEntityChange}
               onReset={resetFilters}
             />
           </div>
         </section>
 
-        {/* ================================================= */}
         {/* RESULTS HEADER */}
-        {/* ================================================= */}
 
         <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-slate-800">
               سجل العمليات
             </h2>
+
             <p className="mt-1 text-sm text-slate-500">
-              تفاصيل الأنشطة المسجلة في النظام.
+              استعرض تفاصيل الأنشطة المسجلة داخل النظام.
             </p>
           </div>
 
@@ -267,21 +393,21 @@ export default function AuditLogs() {
 
             <div>
               <p className="text-[11px] font-medium text-slate-500">
-                عدد النتائج
+                إجمالي النتائج
               </p>
+
               <p className="mt-0.5 text-base font-extrabold tabular-nums text-slate-800">
-                {filteredLogs.length}
+                {formatNumber(totalRecords)}
+
                 <span className="mr-1.5 text-xs font-medium text-slate-400">
-                  {filteredLogs.length === 1 ? "نشاط" : "أنشطة"}
+                  سجل
                 </span>
               </p>
             </div>
           </div>
         </div>
 
-        {/* ================================================= */}
         {/* LOADING */}
-        {/* ================================================= */}
 
         {loading && (
           <div className="flex min-h-[300px] flex-col items-center justify-center rounded-[26px] border border-slate-200/80 bg-white px-6 text-center shadow-sm">
@@ -290,11 +416,11 @@ export default function AuditLogs() {
             </div>
 
             <h3 className="text-base font-extrabold text-slate-800">
-              جاري تحميل سجل النشاط
+              جارٍ تحميل سجل النشاط
             </h3>
 
             <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
-              يرجى الانتظار بينما يتم جلب أحدث البيانات من النظام.
+              يرجى الانتظار حتى يتم جلب البيانات من النظام.
             </p>
 
             <div className="mt-6 h-1.5 w-40 overflow-hidden rounded-full bg-slate-100">
@@ -303,9 +429,7 @@ export default function AuditLogs() {
           </div>
         )}
 
-        {/* ================================================= */}
         {/* ERROR */}
-        {/* ================================================= */}
 
         {!loading && error && (
           <div className="overflow-hidden rounded-[26px] border border-red-200 bg-white shadow-sm">
@@ -327,7 +451,7 @@ export default function AuditLogs() {
               <button
                 type="button"
                 onClick={loadLogs}
-                className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2E72A8] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#245D87]"
+                className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2E72A8] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#245D87] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <RefreshCw size={17} />
                 إعادة المحاولة
@@ -336,11 +460,9 @@ export default function AuditLogs() {
           </div>
         )}
 
-        {/* ================================================= */}
         {/* EMPTY STATE */}
-        {/* ================================================= */}
 
-        {!loading && !error && filteredLogs.length === 0 && (
+        {!loading && !error && logs.length === 0 && (
           <div className="rounded-[26px] border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-sm sm:py-16">
             <div className="mx-auto mb-5 flex h-[76px] w-[76px] items-center justify-center rounded-[26px] bg-slate-100 text-slate-400">
               <History size={34} strokeWidth={1.7} />
@@ -351,11 +473,11 @@ export default function AuditLogs() {
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-slate-500">
-              لم يتم العثور على أي نشاط مطابق للفلاتر الحالية.
-              يمكنك تعديل كلمات البحث أو إعادة ضبط عوامل التصفية.
+              لا توجد أنشطة تطابق البحث أو عوامل التصفية الحالية.
+              جرّب تغيير كلمات البحث أو إعادة ضبط عوامل التصفية.
             </p>
 
-            {(search || action || entity) && (
+            {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetFilters}
@@ -368,53 +490,163 @@ export default function AuditLogs() {
           </div>
         )}
 
-        {/* ================================================= */}
         {/* LOGS LIST */}
-        {/* ================================================= */}
 
-        {!loading && !error && filteredLogs.length > 0 && (
-          <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_6px_28px_-16px_rgba(15,23,42,0.18)]">
-            <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF3FB] text-[#2E72A8]">
-                  <History size={20} />
+        {!loading && !error && logs.length > 0 && (
+          <>
+            <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_6px_28px_-16px_rgba(15,23,42,0.18)]">
+              <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF3FB] text-[#2E72A8]">
+                    <History size={20} />
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-800">
+                      الأنشطة المسجلة
+                    </h3>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      تفاصيل العمليات مرتبة حسب بيانات الاستجابة من الخادم.
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-800">
-                    الأنشطة المسجلة
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    عرض تفاصيل كل عملية مسجلة.
+                <div className="flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  {formatNumber(logs.length)} سجل في هذه الصفحة
+                </div>
+              </div>
+
+              <div className="px-4 sm:px-6 lg:px-7">
+                {logs.map((log) => (
+                  <AuditLogItem key={log._id} log={log} />
+                ))}
+              </div>
+            </section>
+
+            {/* PAGINATION */}
+
+            {totalPages > 1 && (
+              <section className="rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <p className="text-center text-sm text-slate-500 lg:text-right">
+                    عرض{" "}
+                    <span className="font-extrabold text-slate-800">
+                      {formatNumber(startRecord)}
+                    </span>
+
+                    {" – "}
+
+                    <span className="font-extrabold text-slate-800">
+                      {formatNumber(endRecord)}
+                    </span>
+
+                    {" من "}
+
+                    <span className="font-extrabold text-slate-800">
+                      {formatNumber(totalRecords)}
+                    </span>
+
+                    {" سجل"}
                   </p>
+
+                  <nav
+                    aria-label="التنقل بين صفحات سجل النشاط"
+                    className="flex flex-wrap items-center justify-center gap-2"
+                  >
+                    <PageButton
+                      label="أول صفحة"
+                      disabled={page === 1 || loading}
+                      onClick={() => goToPage(1)}
+                    >
+                      <ChevronsRight size={17} />
+                    </PageButton>
+
+                    <PageButton
+                      label="الصفحة السابقة"
+                      disabled={page === 1 || loading}
+                      onClick={() => goToPage(page - 1)}
+                    >
+                      <ChevronRight size={17} />
+                    </PageButton>
+
+                    {getPageNumbers().map((number) => (
+                      <button
+                        key={number}
+                        type="button"
+                        onClick={() => goToPage(number)}
+                        disabled={loading}
+                        aria-label={"الصفحة " + formatNumber(number)}
+                        aria-current={number === page ? "page" : undefined}
+                        className={
+                          "flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 " +
+                          (number === page
+                            ? "bg-[#2E72A8] text-white shadow-md shadow-blue-900/15"
+                            : "border border-slate-200 bg-white text-slate-600 hover:border-[#2E72A8]/40 hover:bg-[#EAF3FB] hover:text-[#2E72A8]")
+                        }
+                      >
+                        {formatNumber(number)}
+                      </button>
+                    ))}
+
+                    <PageButton
+                      label="الصفحة التالية"
+                      disabled={page >= totalPages || loading}
+                      onClick={() => goToPage(page + 1)}
+                    >
+                      <ChevronLeft size={17} />
+                    </PageButton>
+
+                    <PageButton
+                      label="آخر صفحة"
+                      disabled={page >= totalPages || loading}
+                      onClick={() => goToPage(totalPages)}
+                    >
+                      <ChevronsLeft size={17} />
+                    </PageButton>
+                  </nav>
                 </div>
-              </div>
-
-              <div className="flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                {filteredLogs.length} نتيجة
-              </div>
-            </div>
-
-            <div className="px-4 sm:px-6 lg:px-7">
-              {filteredLogs.map((log) => (
-                <AuditLogItem key={log._id} log={log} />
-              ))}
-            </div>
-          </section>
+              </section>
+            )}
+          </>
         )}
 
         {/* FOOTER */}
-        {!loading && !error && filteredLogs.length > 0 && (
+
+        {!loading && !error && logs.length > 0 && (
           <div className="flex items-center justify-center gap-2 pb-2 text-xs text-slate-400">
             <ShieldCheck size={15} />
-            <span>سجل النشاط — متابعة عمليات النظام</span>
+            <span>سجل النشاط — متابعة ومراجعة عمليات النظام</span>
           </div>
         )}
       </div>
     </div>
   );
 }
+
+// =====================================================
+// PAGINATION BUTTON
+// =====================================================
+
+function PageButton({ children, label, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-600 transition hover:border-[#2E72A8]/40 hover:bg-[#EAF3FB] hover:text-[#2E72A8] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-600"
+    >
+      {children}
+    </button>
+  );
+}
+
+// =====================================================
+// SUMMARY CARD
+// =====================================================
 
 function SummaryCard({
   icon: Icon,
@@ -439,8 +671,10 @@ function SummaryCard({
           </p>
 
           <p
-            className={`mt-3 font-extrabold tracking-tight text-slate-900 ${compact ? "text-xl" : "text-3xl"
-              }`}
+            className={
+              "mt-3 font-extrabold tracking-tight text-slate-900 " +
+              (compact ? "text-xl" : "text-3xl")
+            }
           >
             {value}
           </p>

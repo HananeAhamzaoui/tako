@@ -65,10 +65,10 @@ const hasFile = (document) => {
 
   return Boolean(
     document.image ||
-      document.file ||
-      document.fileUrl ||
-      document.url ||
-      document.path,
+    document.file ||
+    document.fileUrl ||
+    document.url ||
+    document.path,
   );
 };
 

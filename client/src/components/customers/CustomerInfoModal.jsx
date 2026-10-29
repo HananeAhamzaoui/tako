@@ -1,10 +1,10 @@
+
 import { createPortal } from "react-dom";
 
 import {
   X,
   UserRound,
   Plane,
-  BedDouble,
   WalletCards,
   ShieldCheck,
   FileText,
@@ -81,7 +81,6 @@ export default function CustomerInfoModal({ customer, close }) {
   // HELPERS
   // =====================================================
 
-  // Keep passport expiry date in dd/mm/yyyy.
   const formatPassportExpiryDate = (value) => {
     if (!value) {
       return "-";
@@ -96,7 +95,6 @@ export default function CustomerInfoModal({ customer, close }) {
     return date.toLocaleDateString("fr-MA");
   };
 
-  // Passport expiry text color only.
   const getPassportExpiryColor = (value) => {
     if (!value) {
       return "";
@@ -124,7 +122,7 @@ export default function CustomerInfoModal({ customer, close }) {
     }
 
     if (expiryDate >= sixMonthsFromNow) {
-      return "text-amber-500";
+      return "text-[#D17146]";
     }
 
     return "text-red-600";
@@ -306,13 +304,16 @@ export default function CustomerInfoModal({ customer, close }) {
   }) => (
     <div
       className="
-      rounded-xl
-      border
-      border-slate-200
-      bg-slate-50
-      px-3.5
-      py-3
-    "
+        rounded-xl
+        border
+        border-slate-200
+        bg-slate-50
+        px-3.5
+        py-3
+        transition-colors
+        hover:border-[#2E72A8]/30
+        hover:bg-white
+      "
     >
       <p className="text-[10px] font-semibold text-slate-400">
         {label}
@@ -321,12 +322,12 @@ export default function CustomerInfoModal({ customer, close }) {
       <p
         dir={dir}
         className={`
-        mt-1.5
-        break-words
-        text-sm
-        font-extrabold
-        ${valueClassName || "text-slate-700"}
-      `}
+          mt-1.5
+          break-words
+          text-sm
+          font-extrabold
+          ${valueClassName || "text-slate-700"}
+        `}
       >
         {value || "-"}
       </p>
@@ -345,6 +346,7 @@ export default function CustomerInfoModal({ customer, close }) {
         border
         border-slate-200
         bg-white
+        shadow-sm
       "
     >
       <div
@@ -368,8 +370,8 @@ export default function CustomerInfoModal({ customer, close }) {
             items-center
             justify-center
             rounded-xl
-            bg-blue-50
-            text-blue-600
+            bg-[#2E72A8]/10
+            text-[#2E72A8]
           "
         >
           <Icon size={17} />
@@ -395,6 +397,7 @@ export default function CustomerInfoModal({ customer, close }) {
         flex
         items-center
         justify-between
+        gap-2
         rounded-xl
         border
         px-4
@@ -450,9 +453,10 @@ export default function CustomerInfoModal({ customer, close }) {
         flex
         items-center
         justify-center
-        bg-slate-950/40
-        p-4
+        bg-slate-950/50
+        p-3
         backdrop-blur-sm
+        sm:p-4
       "
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -471,16 +475,18 @@ export default function CustomerInfoModal({ customer, close }) {
           rounded-3xl
           bg-white
           shadow-2xl
+          ring-1
+          ring-black/5
         "
       >
         {/* =====================================================
             HEADER
         ===================================================== */}
 
-        <div className="shrink-0 border-b border-slate-100 bg-white">
-          <div className="h-1.5 bg-gradient-to-l from-blue-600 via-blue-500 to-orange-400" />
+        <div className="shrink-0 border-b border-slate-100 bg-gradient-to-l from-[#2E72A8] via-[#286B9B] to-[#1F557F] text-white">
+          <div className="h-1.5 bg-gradient-to-l from-[#D17146] via-orange-300 to-white/70" />
 
-          <div className="px-6 py-4">
+          <div className="px-5 py-4 sm:px-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div
@@ -492,10 +498,12 @@ export default function CustomerInfoModal({ customer, close }) {
                     items-center
                     justify-center
                     rounded-2xl
-                    bg-blue-600
+                    bg-white/15
                     text-white
                     shadow-lg
-                    shadow-blue-100
+                    shadow-slate-900/10
+                    ring-1
+                    ring-white/20
                   "
                 >
                   <UserRound size={21} />
@@ -503,7 +511,7 @@ export default function CustomerInfoModal({ customer, close }) {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-extrabold text-slate-900">
+                    <h2 className="text-base font-extrabold text-white">
                       {fullArabicName || fullFrenchName || "معتمر بدون اسم"}
                     </h2>
 
@@ -541,7 +549,7 @@ export default function CustomerInfoModal({ customer, close }) {
                         truncate
                         text-xs
                         font-semibold
-                        text-slate-400
+                        text-white/75
                       "
                     >
                       {fullFrenchName}
@@ -562,13 +570,14 @@ export default function CustomerInfoModal({ customer, close }) {
                   justify-center
                   rounded-xl
                   border
-                  border-slate-200
-                  bg-slate-50
-                  text-slate-500
+                  border-white/20
+                  bg-white/10
+                  text-white
                   transition
-                  hover:border-red-100
-                  hover:bg-red-50
-                  hover:text-red-500
+                  hover:border-red-200
+                  hover:bg-red-500
+                  hover:text-white
+                  active:scale-95
                 "
                 title="إغلاق"
               >
@@ -593,19 +602,24 @@ export default function CustomerInfoModal({ customer, close }) {
                   items-center
                   gap-2
                   rounded-xl
-                  bg-slate-50
+                  border
+                  border-white/10
+                  bg-white/10
                   px-3
                   py-2
                 "
               >
-                <ShieldCheck size={14} className="shrink-0 text-blue-500" />
+                <ShieldCheck
+                  size={14}
+                  className="shrink-0 text-orange-300"
+                />
 
                 <div className="min-w-0">
-                  <p className="text-[9px] font-semibold text-slate-400">
+                  <p className="text-[9px] font-semibold text-white/65">
                     أنشأه
                   </p>
 
-                  <p className="truncate text-[11px] font-extrabold text-slate-700">
+                  <p className="truncate text-[11px] font-extrabold text-white">
                     {createdByName}
                   </p>
                 </div>
@@ -617,15 +631,20 @@ export default function CustomerInfoModal({ customer, close }) {
                   items-center
                   gap-2
                   rounded-xl
-                  bg-slate-50
+                  border
+                  border-white/10
+                  bg-white/10
                   px-3
                   py-2
                 "
               >
-                <FileText size={14} className="shrink-0 text-slate-400" />
+                <FileText
+                  size={14}
+                  className="shrink-0 text-white/65"
+                />
 
                 <div className="min-w-0">
-                  <p className="text-[9px] font-semibold text-slate-400">
+                  <p className="text-[9px] font-semibold text-white/65">
                     تاريخ الإنشاء
                   </p>
 
@@ -634,7 +653,7 @@ export default function CustomerInfoModal({ customer, close }) {
                       truncate
                       text-[11px]
                       font-extrabold
-                      text-slate-700
+                      text-white
                     "
                   >
                     {formatDate(customer.createdAt) || "-"}
@@ -648,15 +667,20 @@ export default function CustomerInfoModal({ customer, close }) {
                   items-center
                   gap-2
                   rounded-xl
-                  bg-slate-50
+                  border
+                  border-white/10
+                  bg-white/10
                   px-3
                   py-2
                 "
               >
-                <FileText size={14} className="shrink-0 text-slate-400" />
+                <FileText
+                  size={14}
+                  className="shrink-0 text-white/65"
+                />
 
                 <div className="min-w-0">
-                  <p className="text-[9px] font-semibold text-slate-400">
+                  <p className="text-[9px] font-semibold text-white/65">
                     آخر تعديل
                   </p>
 
@@ -665,7 +689,7 @@ export default function CustomerInfoModal({ customer, close }) {
                       truncate
                       text-[11px]
                       font-extrabold
-                      text-slate-700
+                      text-white
                     "
                   >
                     {formatDate(customer.updatedAt) || "-"}
@@ -681,7 +705,7 @@ export default function CustomerInfoModal({ customer, close }) {
         ===================================================== */}
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="space-y-4 p-5">
+          <div className="space-y-4 p-4 sm:p-5">
             {/* =================================================
                 CUSTOMER INFORMATION
             ================================================= */}
@@ -760,7 +784,10 @@ export default function CustomerInfoModal({ customer, close }) {
                 {/* ROW 5 - SOURCE */}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <InfoItem label="العميل" value={getSourceName()} />
+                  <InfoItem
+                    label="العميل"
+                    value={getSourceName()}
+                  />
 
                   <InfoItem
                     label="نوع العميل"
@@ -783,23 +810,42 @@ export default function CustomerInfoModal({ customer, close }) {
             <Section icon={Plane} title="الرحلة والسكن">
               <div className="space-y-3">
                 {/* ROW 1 */}
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <InfoItem
                     label="اسم الرحلة"
-                    value={trip?.name || trip?.title || trip?.number || "-"}
+                    value={
+                      trip?.name ||
+                      trip?.title ||
+                      trip?.number ||
+                      "-"
+                    }
                     dir="ltr"
                   />
 
-                  <InfoItem label="الفندق" value={hotel?.name || "-"} />
+                  <InfoItem
+                    label="الفندق"
+                    value={hotel?.name || "-"}
+                  />
 
-                  <InfoItem label="مدينة الفندق" value={hotel?.city || "-"} />
+                  <InfoItem
+                    label="مدينة الفندق"
+                    value={hotel?.city || "-"}
+                  />
                 </div>
 
                 {/* ROW 2 */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <InfoItem label="رقم الغرفة" value={room?.number || "-"} />
 
-                  <InfoItem label="نوع الغرفة" value={room?.type || "-"} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <InfoItem
+                    label="رقم الغرفة"
+                    value={room?.number || "-"}
+                  />
+
+                  <InfoItem
+                    label="نوع الغرفة"
+                    value={room?.type || getRoomType(room?.type)}
+                  />
 
                   <InfoItem
                     label="سعة الغرفة"
@@ -815,9 +861,15 @@ export default function CustomerInfoModal({ customer, close }) {
 
             <Section icon={WalletCards} title="البرنامج والأسعار">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <InfoItem label="اسم البرنامج" value={getProgramName()} />
+                <InfoItem
+                  label="اسم البرنامج"
+                  value={getProgramName()}
+                />
 
-                <InfoItem label="نوع البرنامج" value={program?.type} />
+                <InfoItem
+                  label="نوع البرنامج"
+                  value={program?.type}
+                />
 
                 <InfoItem
                   label="سعر البرنامج"
@@ -863,8 +915,9 @@ export default function CustomerInfoModal({ customer, close }) {
                 overflow-hidden
                 rounded-2xl
                 border
-                border-amber-100
-                bg-amber-50/70
+                border-[#D17146]/20
+                bg-orange-50/60
+                shadow-sm
               "
             >
               <div
@@ -873,7 +926,10 @@ export default function CustomerInfoModal({ customer, close }) {
                   items-center
                   gap-3
                   border-b
-                  border-amber-100
+                  border-[#D17146]/15
+                  bg-gradient-to-l
+                  from-orange-50
+                  to-white/70
                   px-5
                   py-3.5
                 "
@@ -886,19 +942,19 @@ export default function CustomerInfoModal({ customer, close }) {
                     items-center
                     justify-center
                     rounded-xl
-                    bg-amber-100
-                    text-amber-600
+                    bg-[#D17146]/10
+                    text-[#D17146]
                   "
                 >
                   <StickyNote size={17} />
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-extrabold text-amber-900">
+                  <h3 className="text-sm font-extrabold text-slate-800">
                     الملاحظات
                   </h3>
 
-                  <p className="mt-0.5 text-[10px] font-medium text-amber-600">
+                  <p className="mt-0.5 text-[10px] font-medium text-[#D17146]">
                     ملاحظات المعتمر
                   </p>
                 </div>
@@ -913,10 +969,11 @@ export default function CustomerInfoModal({ customer, close }) {
                         className="
                           rounded-xl
                           border
-                          border-amber-100
+                          border-[#D17146]/15
                           bg-white
                           px-4
                           py-3
+                          shadow-sm
                         "
                       >
                         <p className="whitespace-pre-wrap text-xs font-semibold leading-6 text-slate-700">
@@ -934,13 +991,13 @@ export default function CustomerInfoModal({ customer, close }) {
                       rounded-xl
                       border
                       border-dashed
-                      border-amber-200
+                      border-[#D17146]/30
                       bg-white/60
                       px-4
                       py-6
                     "
                   >
-                    <p className="text-xs font-semibold text-amber-500">
+                    <p className="text-xs font-semibold text-[#D17146]">
                       لا توجد ملاحظات
                     </p>
                   </div>
@@ -966,7 +1023,10 @@ export default function CustomerInfoModal({ customer, close }) {
         >
           <div className="flex items-center justify-between gap-3">
             <div className="hidden items-center gap-2 sm:flex">
-              <UserCircle size={15} className="text-slate-400" />
+              <UserCircle
+                size={15}
+                className="text-[#2E72A8]"
+              />
 
               <span className="text-[10px] font-semibold text-slate-400">
                 {fullArabicName || fullFrenchName || "معتمر"}
@@ -983,13 +1043,15 @@ export default function CustomerInfoModal({ customer, close }) {
                 justify-center
                 gap-2
                 rounded-xl
-                bg-slate-900
+                bg-[#2E72A8]
                 px-7
                 text-xs
                 font-extrabold
                 text-white
+                shadow-md
+                shadow-[#2E72A8]/20
                 transition
-                hover:bg-slate-800
+                hover:bg-[#245D8A]
                 active:scale-[0.98]
               "
             >

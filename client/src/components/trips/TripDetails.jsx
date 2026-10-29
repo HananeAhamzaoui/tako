@@ -501,8 +501,6 @@ export default function TripDetails({
   // =====================================================
 
   if (isError || !trip) {
-    console.error("Trip details error:", error);
-
     return (
       <div
         dir="rtl"
@@ -1216,14 +1214,7 @@ export default function TripDetails({
                               src={imageUrl}
                               alt={program?.name || "برنامج"}
                               className="h-44 w-full object-cover transition duration-500 group-hover:scale-105"
-                              onError={(e) => {
-                                console.error(
-                                  "PROGRAM IMAGE ERROR:",
-                                  imageUrl,
-                                );
-
-                                e.currentTarget.style.display = "none";
-                              }}
+                              onError={(e) => { e.currentTarget.style.display = "none"; }}
                             />
                           ) : (
                             <div className="flex h-44 items-center justify-center bg-gradient-to-br from-[#F4F7FB] via-white to-[#2E72A8]/10">

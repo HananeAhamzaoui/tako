@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -12,10 +11,8 @@ import {
   Clock3,
   Activity,
   UserPlus,
-  UserPen,
   UserMinus,
   FilePlus2,
-  FilePen,
   FileX2,
   Ticket,
   ShieldCheck,
@@ -27,6 +24,7 @@ import {
   RefreshCw,
   AlertCircle,
   Loader2,
+  Eraser,
 } from "lucide-react";
 
 import api from "../api";
@@ -122,39 +120,67 @@ const flattenCustomers = (data) => {
 };
 
 // ============================================================
+// ALLOWED DASHBOARD ACTIVITIES
+// Only show:
+// 1. Customer CREATE
+// 2. Customer DELETE
+// 3. Customer MOVE
+// 4. Passport / Visa / Ticket UPLOAD
+// 5. Passport / Visa / Ticket CLEAR
+// ============================================================
+
+const isDashboardActivity = (activity) => {
+  const entity = String(activity?.entity || "")
+    .trim()
+    .toLowerCase();
+
+  const action = String(activity?.action || "")
+    .trim()
+    .toUpperCase();
+
+  if (entity === "customer") {
+    return ["CREATE", "DELETE", "MOVE"].includes(action);
+  }
+
+  if (["passport", "visa", "ticket"].includes(entity)) {
+    return ["UPLOAD", "CLEAR"].includes(action);
+  }
+
+  return false;
+};
+
+// ============================================================
 // ACTIVITY ICON
 // ============================================================
 
 const getActivityIcon = (activity) => {
-  const entity = String(activity?.entity || "").toLowerCase();
-  const action = String(activity?.action || "").toUpperCase();
+  const entity = String(activity?.entity || "")
+    .trim()
+    .toLowerCase();
+
+  const action = String(activity?.action || "")
+    .trim()
+    .toUpperCase();
 
   if (entity === "customer") {
     if (action === "CREATE") return UserPlus;
-    if (action === "UPDATE") return UserPen;
     if (action === "MOVE") return ChevronLeft;
     if (action === "DELETE") return UserMinus;
   }
 
   if (entity === "passport") {
     if (action === "UPLOAD") return FilePlus2;
-    if (action === "CREATE") return FilePlus2;
-    if (action === "UPDATE") return FilePen;
-    if (action === "DELETE") return FileX2;
+    if (action === "CLEAR") return Eraser;
   }
 
   if (entity === "visa") {
     if (action === "UPLOAD") return ShieldCheck;
-    if (action === "CREATE") return ShieldCheck;
-    if (action === "UPDATE") return ShieldCheck;
-    if (action === "DELETE") return FileX2;
+    if (action === "CLEAR") return Eraser;
   }
 
   if (entity === "ticket") {
     if (action === "UPLOAD") return Ticket;
-    if (action === "CREATE") return Ticket;
-    if (action === "UPDATE") return Ticket;
-    if (action === "DELETE") return FileX2;
+    if (action === "CLEAR") return Eraser;
   }
 
   return Activity;
@@ -165,22 +191,27 @@ const getActivityIcon = (activity) => {
 // ============================================================
 
 const getActivityLabel = (activity) => {
-  const entity = String(activity?.entity || "").toLowerCase();
-  const action = String(activity?.action || "").toUpperCase();
+  const entity = String(activity?.entity || "")
+    .trim()
+    .toLowerCase();
+
+  const action = String(activity?.action || "")
+    .trim()
+    .toUpperCase();
 
   const entityLabels = {
-    customer: "عميل",
-    passport: "جواز سفر",
-    visa: "تأشيرة",
-    ticket: "تذكرة",
+    customer: "المعتمر",
+    passport: "جواز السفر",
+    visa: "التأشيرة",
+    ticket: "التذكرة",
   };
 
   const actionLabels = {
     CREATE: "إضافة",
-    UPDATE: "تعديل",
-    MOVE: "نقل",
     DELETE: "حذف",
-    UPLOAD: "رفع",
+    MOVE: "نقل",
+    UPLOAD: "رفع ملف",
+    CLEAR: "إزالة ملف",
   };
 
   return `${actionLabels[action] || ""} ${entityLabels[entity] || activity?.entity || ""
@@ -376,6 +407,7 @@ function TripStatistics({ trip }) {
                   }`}
               >
                 {item.value}
+
                 {index === 0 && totalSeats !== null && (
                   <span className="mr-1 text-xs font-semibold text-gray-400">
                     /{totalSeats}
@@ -393,7 +425,6 @@ function TripStatistics({ trip }) {
 // ============================================================
 // TRIP ROW
 // ============================================================
-
 
 function TripRow({ trip, upcoming = false, navigate }) {
   const tripDate = new Date(trip.startDate);
@@ -417,7 +448,6 @@ function TripRow({ trip, upcoming = false, navigate }) {
   return (
     <div className="group px-4 py-5 transition-colors hover:bg-[#F8FAFC] sm:px-6">
       <div className="flex items-start gap-3 sm:gap-4">
-        {/* DATE — SAME DESIGN FOR BOTH SECTIONS */}
         <div
           className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[15px] border ${accent.border} ${accent.background}`}
         >
@@ -436,7 +466,6 @@ function TripRow({ trip, upcoming = false, navigate }) {
 
         <div className="mt-1 hidden h-12 w-px shrink-0 bg-gray-100 sm:block" />
 
-        {/* TRIP DETAILS */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -483,7 +512,6 @@ function TripRow({ trip, upcoming = false, navigate }) {
             </button>
           </div>
 
-          {/* SAME STATISTICS DESIGN */}
           <TripStatistics trip={trip} />
         </div>
       </div>
@@ -491,36 +519,50 @@ function TripRow({ trip, upcoming = false, navigate }) {
   );
 }
 
-
 // ============================================================
 // ACTIVITY ITEM
+// Shows only the audit description, user and date.
+// No old/new data details are rendered.
 // ============================================================
 
-function ActivityItem({ activity, index }) {
+function ActivityItem({ activity }) {
   const Icon = getActivityIcon(activity);
   const label = getActivityLabel(activity);
 
-  const action = String(activity?.action || "").toUpperCase();
+  const action = String(activity?.action || "")
+    .trim()
+    .toUpperCase();
 
   const isDelete = action === "DELETE";
   const isCreate = action === "CREATE" || action === "UPLOAD";
-  const isUpdate = action === "UPDATE" || action === "MOVE";
+  const isClear = action === "CLEAR";
+  const isMove = action === "MOVE";
 
   const iconColor = isDelete
     ? "text-red-500"
     : isCreate
       ? "text-emerald-600"
-      : isUpdate
+      : isClear
         ? "text-[#D17146]"
-        : "text-[#2E72A8]";
+        : isMove
+          ? "text-[#2E72A8]"
+          : "text-[#2E72A8]";
 
   const iconBackground = isDelete
     ? "bg-red-50"
     : isCreate
       ? "bg-emerald-50"
-      : isUpdate
+      : isClear
         ? "bg-[#D17146]/10"
         : "bg-[#2E72A8]/[0.07]";
+
+  const badgeClass = isDelete
+    ? "bg-red-50 text-red-600"
+    : isCreate
+      ? "bg-emerald-50 text-emerald-700"
+      : isClear
+        ? "bg-[#D17146]/10 text-[#B75B35]"
+        : "bg-[#2E72A8]/[0.07] text-[#2E72A8]";
 
   return (
     <div className="flex items-start gap-3 px-4 py-4 transition-colors hover:bg-[#F8FAFC] sm:gap-4 sm:px-6">
@@ -533,14 +575,7 @@ function ActivityItem({ activity, index }) {
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${isDelete
-              ? "bg-red-50 text-red-600"
-              : isCreate
-                ? "bg-emerald-50 text-emerald-700"
-                : isUpdate
-                  ? "bg-[#D17146]/10 text-[#B75B35]"
-                  : "bg-[#2E72A8]/[0.07] text-[#2E72A8]"
-              }`}
+            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${badgeClass}`}
           >
             {label}
           </span>
@@ -553,26 +588,18 @@ function ActivityItem({ activity, index }) {
         </div>
 
         <p className="mt-2 break-words text-xs font-medium leading-6 text-gray-700 sm:text-sm">
-          {activity.description || "تم تنفيذ عملية على النظام"}
+          {activity.description || label}
         </p>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-400 sm:hidden">
-          <span className="inline-flex items-center gap-1">
-            <Clock3 size={12} />
-            {formatDate(activity.createdAt)}
-          </span>
-
-          <span>{formatDate(activity.createdAt)}</span>
+        <div className="mt-2 flex items-center gap-1.5 text-[10px] text-gray-400 sm:hidden">
+          <Clock3 size={12} />
+          {formatDate(activity.createdAt)}
         </div>
       </div>
 
       <div className="hidden shrink-0 flex-col items-end pt-1 sm:flex">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500">
           <Clock3 size={13} className="text-[#2E72A8]/60" />
-          {formatDate(activity.createdAt)}
-        </div>
-
-        <div className="mt-1.5 text-[10px] text-gray-400">
           {formatDate(activity.createdAt)}
         </div>
       </div>
@@ -586,10 +613,6 @@ function ActivityItem({ activity, index }) {
 
 function Dashboard() {
   const navigate = useNavigate();
-
-  // ==========================================================
-  // ACTIVITY PAGE
-  // ==========================================================
 
   const [activityPage, setActivityPage] = useState(1);
 
@@ -622,7 +645,12 @@ function Dashboard() {
 
   const upcomingTrips = dashboardData?.upcomingTrips || [];
 
-  const activities = dashboardData?.activities || [];
+  // Only show the requested audit events.
+  const activities = useMemo(() => {
+    const allActivities = dashboardData?.activities || [];
+
+    return allActivities.filter(isDashboardActivity);
+  }, [dashboardData?.activities]);
 
   const activityPagination = dashboardData?.activityPagination || {
     page: 1,
@@ -686,7 +714,6 @@ function Dashboard() {
 
                   <div className="space-y-2">
                     <div className="h-4 w-28 animate-pulse rounded bg-gray-100" />
-
                     <div className="h-3 w-40 animate-pulse rounded bg-gray-100" />
                   </div>
                 </div>
@@ -803,9 +830,7 @@ function Dashboard() {
       className="min-h-full bg-[#F5F7FA] px-4 py-5 sm:px-6 sm:py-7 lg:px-8"
     >
       <div className="mx-auto max-w-[1600px] space-y-7">
-        {/* ================================================== */}
         {/* HERO HEADER */}
-        {/* ================================================== */}
 
         <header className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-l from-[#245D87] via-[#2E72A8] to-[#4389B8] px-5 py-7 text-white shadow-lg shadow-[#2E72A8]/10 sm:px-8 sm:py-9">
           <div className="pointer-events-none absolute -left-12 -top-20 h-64 w-64 rounded-full border border-white/10" />
@@ -857,14 +882,10 @@ function Dashboard() {
           </div>
         </header>
 
-        {/* ================================================== */}
         {/* TRIPS GRID */}
-        {/* ================================================== */}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          {/* ================================================= */}
           {/* TODAY'S TRIPS */}
-          {/* ================================================= */}
 
           <section className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
             <SectionHeading
@@ -893,9 +914,7 @@ function Dashboard() {
             )}
           </section>
 
-          {/* ================================================= */}
           {/* UPCOMING TRIPS */}
-          {/* ================================================= */}
 
           <section className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
             <SectionHeading
@@ -927,19 +946,15 @@ function Dashboard() {
           </section>
         </div>
 
-        {/* ================================================== */}
         {/* RECENT ACTIVITY */}
-        {/* ================================================== */}
 
         <section className="overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-sm">
           <SectionHeading
             icon={Activity}
             title="آخر العمليات"
-            description="آخر التعديلات والإجراءات في النظام"
-            count={activityPagination.total}
+            description="إنشاء وحذف ونقل المعتمرين ورفع أو إزالة وثائق السفر"
+            count={activities.length}
           />
-
-          {/* LOADING INDICATOR */}
 
           {isFetching && (
             <div className="h-1 w-full overflow-hidden bg-gray-100">
@@ -947,13 +962,11 @@ function Dashboard() {
             </div>
           )}
 
-          {/* ACTIVITIES */}
-
           {activities.length === 0 ? (
             <EmptyState
               icon={Activity}
-              title="لا توجد عمليات حديثة"
-              description="ستظهر هنا آخر العمليات التي تتم على المعتمرين والوثائق."
+              title="لا توجد عمليات مطابقة"
+              description="ستظهر هنا عمليات إنشاء المعتمرين وحذفهم ونقلهم، بالإضافة إلى رفع جوازات السفر والتأشيرات والتذاكر أو إزالتها."
             />
           ) : (
             <>
@@ -962,19 +975,12 @@ function Dashboard() {
                   <ActivityItem
                     key={activity._id || index}
                     activity={activity}
-                    index={index}
                   />
                 ))}
               </div>
 
-              {/* ================================================== */}
-              {/* PAGINATION */}
-              {/* ================================================== */}
-
               {activityPagination.totalPages > 1 && (
                 <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 bg-[#F8FAFC]/70 px-5 py-5 sm:flex-row sm:px-6">
-                  {/* RESULT INFO */}
-
                   <div className="text-xs text-gray-400">
                     الصفحة{" "}
                     <span className="font-extrabold text-gray-800">
@@ -985,8 +991,6 @@ function Dashboard() {
                       {activityPagination.totalPages}
                     </span>
                   </div>
-
-                  {/* PAGE BUTTONS */}
 
                   <div className="flex flex-wrap items-center justify-center gap-1.5">
                     <button
@@ -1018,8 +1022,8 @@ function Dashboard() {
                         disabled={isFetching}
                         onClick={() => setActivityPage(page)}
                         className={`flex h-9 min-w-9 items-center justify-center rounded-xl px-2.5 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${page === activityPagination.page
-                          ? "bg-[#2E72A8] text-white shadow-sm shadow-[#2E72A8]/20"
-                          : "border border-gray-200 bg-white text-gray-500 hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/[0.06] hover:text-[#2E72A8]"
+                            ? "bg-[#2E72A8] text-white shadow-sm shadow-[#2E72A8]/20"
+                            : "border border-gray-200 bg-white text-gray-500 hover:border-[#2E72A8]/30 hover:bg-[#2E72A8]/[0.06] hover:text-[#2E72A8]"
                           }`}
                       >
                         {page}
@@ -1049,9 +1053,7 @@ function Dashboard() {
           )}
         </section>
 
-        {/* ================================================== */}
         {/* FOOTER */}
-        {/* ================================================== */}
 
         <div className="flex flex-wrap items-center justify-center gap-2 py-1 text-[11px] text-gray-400">
           <span className="flex h-5 w-5 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">

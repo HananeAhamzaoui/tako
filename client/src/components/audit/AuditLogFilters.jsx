@@ -1,3 +1,4 @@
+
 import { Search, RotateCcw } from "lucide-react";
 
 export default function AuditLogFilters({
@@ -40,8 +41,11 @@ export default function AuditLogFilters({
         <option value="CREATE">إنشاء</option>
         <option value="UPDATE">تعديل</option>
         <option value="DELETE">حذف</option>
+        <option value="UPLOAD">رفع ملف</option>
+        <option value="CLEAR">إزالة ملف</option>
       </select>
 
+      {/* Entity */}
       {/* Entity */}
       <select
         value={entity}
@@ -49,8 +53,7 @@ export default function AuditLogFilters({
         className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
       >
         <option value="">جميع العناصر</option>
-
-        <option value="Customer">المعتمرين</option>
+        <option value="Customer">المعتمرون</option>
         <option value="Account">الحسابات</option>
         <option value="Program">البرامج</option>
         <option value="Trip">الرحلات</option>
@@ -60,9 +63,7 @@ export default function AuditLogFilters({
         <option value="Visa">التأشيرات</option>
         <option value="Ticket">التذاكر</option>
         <option value="Payment">المدفوعات</option>
-        <option value="Receipt">الإيصالات</option>
         <option value="Source">العملاء</option>
-        <option value="User">المستخدمون</option>
       </select>
 
       {/* Reset */}
@@ -72,7 +73,6 @@ export default function AuditLogFilters({
         className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
       >
         <RotateCcw size={16} />
-
         <span>إعادة ضبط</span>
       </button>
     </div>

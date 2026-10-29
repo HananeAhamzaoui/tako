@@ -236,8 +236,6 @@ export default function CustomerCard({
 
       setInfoCustomer(fullCustomer);
     } catch (error) {
-      console.error("GET CUSTOMER INFO ERROR:", error);
-
       const data = error?.response?.data;
 
       await swalError(
@@ -340,8 +338,6 @@ export default function CustomerCard({
 
       await swalSuccess("تمت إضافة الملاحظة");
     } catch (error) {
-      console.error("ADD CUSTOMER NOTE ERROR:", error);
-
       const data = error?.response?.data;
 
       await swalError(
@@ -396,8 +392,6 @@ export default function CustomerCard({
 
       await swalSuccess("تم حذف الملاحظة");
     } catch (error) {
-      console.error("DELETE CUSTOMER NOTE ERROR:", error);
-
       const data = error?.response?.data;
 
       await swalError(
@@ -455,8 +449,6 @@ export default function CustomerCard({
 
       await swalSuccess("تم حذف المعتمر");
     } catch (error) {
-      console.error("DELETE CUSTOMER ERROR:", error);
-
       const data = error?.response?.data;
 
       await swalError(
@@ -520,7 +512,7 @@ export default function CustomerCard({
         className={`
           group
           relative
-          overflow-visible
+          overflow-hidden
           rounded-[20px]
           border
           ${isSelected
@@ -537,17 +529,17 @@ export default function CustomerCard({
         `}
       >
         {/* STATUS LINE */}
-
         <div
           className={`
-            absolute
-            right-0
-            top-0
-            h-full
-            w-1
-            rounded-r-[20px]
-            ${isConfirmed ? "bg-emerald-500" : "bg-amber-400"}
-          `}
+    absolute
+    right-0
+    top-0
+    bottom-0
+    w-1
+    rounded-r-[20px]
+    pointer-events-none
+    ${isConfirmed ? "bg-emerald-500" : "bg-amber-400"}
+  `}
         />
 
         {/* =====================================================
@@ -1083,8 +1075,8 @@ export default function CustomerCard({
           </div>
 
           {/* =====================================================
-    CONFIRMATION STATUS + NOTES COUNT
-===================================================== */}
+              CONFIRMATION STATUS + NOTES COUNT
+          ===================================================== */}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {/* CONFIRMATION STATUS */}
@@ -1114,25 +1106,29 @@ export default function CustomerCard({
             </span>
 
             {/* NOTES COUNT */}
-            <span
-              className="
-                inline-flex
-                items-center
-                gap-1.5
-                rounded-full
-                bg-slate-100
-                px-2.5
-                py-1
-                text-[10px]
-                font-bold
-                text-slate-600
-              "
-            >
-              <StickyNote size={11} />
 
-              {customerNotes.length}{" "}
-              {customerNotes.length === 1 ? "ملاحظة" : "ملاحظات"}
-            </span>
+            {customerNotes.length > 0 && (
+              <span
+                className="
+                  inline-flex
+                  items-center
+                  gap-1.5
+                  rounded-full
+                  bg-red-50
+                  px-2.5
+                  py-1
+                  text-[10px]
+                  font-bold
+                  text-red-600
+                "
+              >
+                <StickyNote size={11} />
+
+                {customerNotes.length}{" "}
+                {customerNotes.length === 1 ? "ملاحظة" : "ملاحظات"}
+              </span>
+            )}
+
           </div>
         </div>
 
@@ -1523,87 +1519,44 @@ export default function CustomerCard({
         createPortal(
           <div
             dir="rtl"
-            className="
-              fixed
-              inset-0
-              z-[9999]
-              flex
-              items-center
-              justify-center
-              bg-slate-950/40
-              p-4
-              backdrop-blur-sm
-            "
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
             onMouseDown={(event) => {
-              if (
-                event.target === event.currentTarget
-              ) {
+              if (event.target === event.currentTarget) {
                 closeAddNote();
               }
             }}
           >
-            <div
-              className="
-                flex
-                max-h-[95vh]
-                w-full
-                max-w-2xl
-                flex-col
-                overflow-hidden
-                rounded-3xl
-                bg-white
-                shadow-2xl
-              "
-            >
+            <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+
+              {/* HEADER */}
+
               <div
-                className="
-                  shrink-0
-                  border-b
-                  border-slate-100
-                  bg-white
-                  px-6
-                  py-5
-                "
+                className="relative shrink-0 overflow-hidden px-6 py-5"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
+                }}
               >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div
-                      className="
-                        flex
-                        h-11
-                        w-11
-                        shrink-0
-                        items-center
-                        justify-center
-                        rounded-2xl
-                        bg-blue-50
-                        text-blue-600
-                        ring-1
-                        ring-blue-100
-                      "
-                    >
-                      <StickyNote size={19} />
+                <div className="absolute -left-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
+
+                <div className="absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-[#d17146]/20" />
+
+                <div className="relative flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner ring-1 ring-white/20">
+                      <StickyNote
+                        size={24}
+                        strokeWidth={1.8}
+                        className="text-white"
+                      />
                     </div>
 
-                    <div className="min-w-0">
-                      <h2
-                        className="
-                          text-base
-                          font-extrabold
-                          text-slate-900
-                        "
-                      >
+                    <div className="min-w-0 text-right">
+                      <h2 className="text-xl font-bold text-white">
                         إضافة ملاحظة
                       </h2>
 
-                      <p
-                        className="
-                          mt-0.5
-                          text-[11px]
-                          font-medium
-                          text-slate-400
-                        "
-                      >
+                      <p className="mt-1 text-sm text-white/75">
                         أضف ملاحظة جديدة لهذا المعتمر
                       </p>
                     </div>
@@ -1613,135 +1566,112 @@ export default function CustomerCard({
                     type="button"
                     onClick={closeAddNote}
                     disabled={addingNote}
-                    className="
-                      flex
-                      h-9
-                      w-9
-                      shrink-0
-                      items-center
-                      justify-center
-                      rounded-xl
-                      border
-                      border-slate-200
-                      bg-slate-50
-                      text-slate-500
-                      transition-all
-                      hover:border-red-100
-                      hover:bg-red-50
-                      hover:text-red-500
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    "
-                    title="إغلاق"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-label="إغلاق"
                   >
-                    <X size={17} />
+                    <X size={20} />
                   </button>
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="p-6">
-                  <label
-                    className="
-                      mb-2.5
-                      block
-                      text-[11px]
-                      font-extrabold
-                      text-slate-700
-                    "
-                  >
-                    الملاحظة
-                  </label>
+              {/* BODY */}
 
-                  <textarea
-                    value={noteText}
-                    onChange={(event) => {
-                      setNoteText(event.target.value);
-                    }}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        event.ctrlKey
-                      ) {
-                        event.preventDefault();
+              <div className="max-h-[70vh] min-h-0 overflow-y-auto">
+                <div className="space-y-5 px-6 py-6">
 
+                  {/* NOTE SECTION */}
+
+                  <section>
+                    <div className="mb-4 flex items-center gap-3">
+                      <div
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: "#d1714615",
+                          color: "#d17146",
+                        }}
+                      >
+                        <StickyNote size={18} />
+                      </div>
+
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-800">
+                          الملاحظة
+                        </h3>
+
+                        <p className="text-xs text-slate-400">
+                          اكتب المعلومات التي تريد إضافتها
+                        </p>
+                      </div>
+                    </div>
+
+                    <textarea
+                      value={noteText}
+                      onChange={(event) => {
+                        setNoteText(event.target.value);
+                      }}
+                      onKeyDown={(event) => {
                         if (
-                          !addingNote &&
-                          noteText.trim()
+                          event.key === "Enter" &&
+                          event.ctrlKey
                         ) {
-                          addNote();
-                        }
-                      }
-                    }}
-                    placeholder="اكتب الملاحظة هنا..."
-                    rows={8}
-                    autoFocus
-                    disabled={addingNote}
-                    maxLength={500}
-                    className="
-                      w-full
-                      resize-none
-                      rounded-2xl
-                      border
-                      border-slate-200
-                      bg-slate-50
-                      px-4
-                      py-3.5
-                      text-right
-                      text-sm
-                      font-medium
-                      leading-7
-                      text-slate-700
-                      outline-none
-                      transition-all
-                      placeholder:text-slate-400
-                      focus:border-blue-300
-                      focus:bg-white
-                      focus:ring-4
-                      focus:ring-blue-50
-                      disabled:cursor-not-allowed
-                      disabled:opacity-60
-                    "
-                  />
+                          event.preventDefault();
 
-                  <div className="mt-2.5 flex items-center justify-between">
-                    <p
-                      className="
-                        text-[9px]
-                        font-medium
-                        text-slate-400
-                      "
-                    >
-                      يمكنك الضغط على Ctrl + Enter للحفظ
-                    </p>
-
-                    <p
-                      className={`
-                        text-[9px]
-                        font-bold
-                        ${noteText.length >= 500
-                          ? "text-red-500"
-                          : "text-slate-400"
+                          if (
+                            !addingNote &&
+                            noteText.trim()
+                          ) {
+                            addNote();
+                          }
                         }
-                      `}
-                    >
-                      {noteText.length}/500
-                    </p>
-                  </div>
+                      }}
+                      placeholder="اكتب الملاحظة هنا..."
+                      rows={6}
+                      autoFocus
+                      disabled={addingNote}
+                      maxLength={500}
+                      className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-right text-sm font-medium leading-7 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#2e72a8] focus:ring-4 focus:ring-[#2e72a8]/10 disabled:cursor-not-allowed disabled:opacity-60"
+                    />
+
+                    {/* NOTE FOOTER INFO */}
+
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <p className="text-xs text-slate-400">
+                        يمكنك الضغط على Ctrl + Enter للحفظ
+                      </p>
+
+                      <span
+                        dir="ltr"
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${noteText.length >= 500
+                          ? "bg-red-50 text-red-500"
+                          : "bg-slate-100 text-slate-500"
+                          }`}
+                      >
+                        {noteText.length}/500
+                      </span>
+                    </div>
+                  </section>
                 </div>
               </div>
 
-              <div
-                className="
-                  shrink-0
-                  border-t
-                  border-slate-100
-                  bg-white
-                  px-6
-                  py-4
-                "
-              >
-                <div className="flex items-center gap-2">
+              {/* FOOTER */}
+
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
+
+                <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+                  <StickyNote size={15} />
+                  <span>إضافة ملاحظة جديدة</span>
+                </div>
+
+                <div className="mr-auto flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={closeAddNote}
+                    disabled={addingNote}
+                    className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    إلغاء
+                  </button>
+
                   <button
                     type="button"
                     onClick={addNote}
@@ -1750,66 +1680,25 @@ export default function CustomerCard({
                       !noteText.trim() ||
                       noteText.length > 500
                     }
-                    className="
-                      inline-flex
-                      h-11
-                      flex-1
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-xl
-                      bg-blue-600
-                      px-5
-                      text-xs
-                      font-extrabold
-                      text-white
-                      shadow-sm
-                      shadow-blue-100
-                      transition-all
-                      hover:bg-blue-700
-                      hover:shadow-md
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    "
+                    className="flex items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                    style={{
+                      backgroundColor: "#2e72a8",
+                    }}
                   >
                     {addingNote ? (
                       <>
                         <Loader2
-                          size={15}
+                          size={17}
                           className="animate-spin"
                         />
-                        جاري الحفظ...
+                        جارٍ الحفظ...
                       </>
                     ) : (
                       <>
-                        <Check size={15} />
+                        <Check size={17} />
                         حفظ الملاحظة
                       </>
                     )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={closeAddNote}
-                    disabled={addingNote}
-                    className="
-                      h-11
-                      rounded-xl
-                      border
-                      border-slate-200
-                      bg-white
-                      px-5
-                      text-xs
-                      font-extrabold
-                      text-slate-600
-                      transition-all
-                      hover:bg-slate-50
-                      hover:text-slate-800
-                      disabled:cursor-not-allowed
-                      disabled:opacity-50
-                    "
-                  >
-                    إلغاء
                   </button>
                 </div>
               </div>

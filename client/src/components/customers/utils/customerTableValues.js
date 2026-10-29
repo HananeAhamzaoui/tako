@@ -11,42 +11,27 @@ import {
 } from "../hooks/useCustomers";
 
 // =====================================================
-// COLUMN VALUE
+// COLUMN VALUES — FILTERING & SORTING
 // =====================================================
 
-export const getColumnValue = (
-  item,
-  key
-) => {
-  const customer =
-    item?.customer || {};
+export const getColumnValue = (item, key) => {
+  const customer = item?.customer || {};
+  const hotel = item?.hotel || null;
+  const room = item?.room || null;
 
-  const hotel =
-    item?.hotel || null;
-
-  const room =
-    item?.room || null;
-
-  const {
-    sourceName,
-    sourcePhone,
-    accountPhone,
-  } =
+  const { sourceName, sourcePhone, accountPhone } =
     getCustomerAccountData(customer);
 
-  const responsibleName =
-    getCustomerResponsibleName(
-      customer
-    );
+  const responsibleName = getCustomerResponsibleName(customer);
+  const passport = customer?.passportId;
+  const visa = customer?.visaId;
+  const ticket = customer?.ticketId;
 
-  const passport =
-    customer?.passportId;
-
-  const visa =
-    customer?.visaId;
-
-  const ticket =
-    customer?.ticketId;
+  // Program name from the populated programId
+  const programName =
+    customer?.programId?.name ||
+    item?.programId?.name ||
+    "";
 
   switch (key) {
     case "arabicFirstName":
@@ -68,38 +53,25 @@ export const getColumnValue = (
       return passport?.expiryDate || "";
 
     case "client":
-      return `${sourceName || ""} ${sourcePhone || ""
-        }`.trim();
+      return `${sourceName || ""} ${sourcePhone || ""} `.trim();
 
     case "account":
-      return `${responsibleName || ""} ${accountPhone || ""
-        }`.trim();
+      return `${responsibleName || ""} ${accountPhone || ""} `.trim();
 
     case "roomCapacity":
-      return Number(
-        getCustomerRoomCapacity(
-          room
-        ) || 0
-      );
+      return Number(getCustomerRoomCapacity(room) || 0);
 
     case "relation":
-      return (
-        getCustomerRoomRelation(
-          room
-        ) || ""
-      );
+      return getCustomerRoomRelation(room) || "";
 
     case "hotel":
-      return (
-        getCustomerHotelName(
-          hotel
-        ) || ""
-      );
+      return getCustomerHotelName(hotel) || "";
+
+    case "program":
+      return programName;
 
     case "notes":
-      return normalizeCustomerNotes(
-        customer
-      ).join(" ");
+      return normalizeCustomerNotes(customer).join(" ");
 
     case "visa":
       return customer?.visaRequired === false
@@ -121,7 +93,7 @@ export const getColumnValue = (
 };
 
 // =====================================================
-// FULL ROW DATA
+// CUSTOMER TABLE ROW DATA
 // =====================================================
 
 export const getCustomerTableRowData = ({
@@ -133,135 +105,70 @@ export const getCustomerTableRowData = ({
   lastCustomerIndexByRoom,
   showAddRoomRows,
 }) => {
-  const customer =
-    item?.customer || {};
+  const customer = item?.customer || {};
+  const hotel = item?.hotel || null;
+  const room = item?.room || null;
 
-  const hotel =
-    item?.hotel || null;
+  const customerId = String(customer?._id || "");
+  const roomId = getCustomerRoomId(room);
 
-  const room =
-    item?.room || null;
+  const roomStyle = roomColorMap.get(String(roomId)) || {
+    row: "bg-slate-50/60 hover:bg-slate-100/70",
+    sticky: "bg-slate-50/80 group-hover:bg-slate-100",
+    border: "border-slate-100",
+  };
 
-  const customerId = String(
-    customer?._id || ""
+  const arabicFirstName = customer?.arFirstName || "";
+  const arabicLastName = customer?.arLastName || "";
+  const frenchFirstName = customer?.frFirstName || "";
+  const frenchLastName = customer?.frLastName || "";
+
+  const passport = customer?.passportId;
+  const passportNumber = passport?.number || "";
+
+  const passportComplete = Boolean(
+    passport &&
+    String(passport?.number || "").trim() &&
+    passport?.image
   );
 
-  const roomId =
-    getCustomerRoomId(room);
+  const passportExpiry = formatCustomerDate(passport?.expiryDate);
 
-  const roomStyle =
-    roomColorMap.get(String(roomId)) || {
-      row: "bg-slate-50/60 hover:bg-slate-100/70",
-      sticky:
-        "bg-slate-50/80 group-hover:bg-slate-100",
-      border: "border-slate-100",
-    };
-
-  const arabicFirstName =
-    customer?.arFirstName || "";
-
-  const arabicLastName =
-    customer?.arLastName || "";
-
-  const frenchFirstName =
-    customer?.frFirstName || "";
-
-  const frenchLastName =
-    customer?.frLastName || "";
-
-  const passport =
-    customer?.passportId;
-
-  const passportNumber =
-    passport?.number || "";
-
-  const passportComplete =
-    Boolean(
-      passport &&
-      String(
-        passport?.number || ""
-      ).trim() &&
-      passport?.image
-    );
-
-  const passportExpiry =
-    formatCustomerDate(
-      passport?.expiryDate
-    );
-
-  const {
-    sourceName,
-    sourcePhone,
-    accountPhone,
-  } =
+  const { sourceName, sourcePhone, accountPhone } =
     getCustomerAccountData(customer);
 
-  const responsibleName =
-    getCustomerResponsibleName(
-      customer
-    );
+  const responsibleName = getCustomerResponsibleName(customer);
+  const roomCapacity = getCustomerRoomCapacity(room);
+  const roomRelation = getCustomerRoomRelation(room);
+  const hotelName = getCustomerHotelName(hotel);
 
-  const roomCapacity =
-    getCustomerRoomCapacity(
-      room
-    );
-
-  const roomRelation =
-    getCustomerRoomRelation(
-      room
-    );
-
-  const hotelName =
-    getCustomerHotelName(
-      hotel
-    );
-
-  const notes =
-    normalizeCustomerNotes(
-      customer
-    );
-
-  const {
-    canUpdateCustomer,
-    canDeleteCustomer,
-  } =
-    getCustomerPermissions(
-      customer
-    );
-
-  const visa =
-    customer?.visaId;
-
-  const ticket =
-    customer?.ticketId;
-
-  const tripId =
-    customer?.tripId?._id ||
-    customer?.tripId ||
+  // New program column
+  const programName =
+    customer?.programId?.name ||
+    item?.programId?.name ||
     "";
 
-  const roomKey =
-    roomId
-      ? String(roomId)
-      : "";
+  const notes = normalizeCustomerNotes(customer);
 
-  const roomStat =
-    roomStats.get(roomKey);
+  const { canUpdateCustomer, canDeleteCustomer } =
+    getCustomerPermissions(customer);
+
+  const visa = customer?.visaId;
+  const ticket = customer?.ticketId;
+
+  const tripId = customer?.tripId?._id || customer?.tripId || "";
+
+  const roomKey = roomId ? String(roomId) : "";
+  const roomStat = roomStats.get(roomKey);
 
   const isLastCustomerInRoom =
-    lastCustomerIndexByRoom.get(
-      roomKey
-    ) === index;
+    lastCustomerIndexByRoom.get(roomKey) === index;
 
   const emptySlots =
     showAddRoomRows &&
       isLastCustomerInRoom &&
       roomStat?.capacity > 0
-      ? Math.max(
-        roomStat.capacity -
-        roomStat.occupied,
-        0
-      )
+      ? Math.max(roomStat.capacity - roomStat.occupied, 0)
       : 0;
 
   return {
@@ -269,7 +176,6 @@ export const getCustomerTableRowData = ({
     customer,
     hotel,
     room,
-
     customerId,
 
     roomId,
@@ -280,6 +186,7 @@ export const getCustomerTableRowData = ({
     roomStat,
 
     hotelName,
+    programName,
     notes,
 
     arabicFirstName,
@@ -293,7 +200,6 @@ export const getCustomerTableRowData = ({
 
     sourceName,
     sourcePhone,
-
     responsibleName,
     accountPhone,
 
@@ -304,7 +210,6 @@ export const getCustomerTableRowData = ({
     canDeleteCustomer,
 
     tripId,
-
     emptySlots,
     isLastCustomerInRoom,
 

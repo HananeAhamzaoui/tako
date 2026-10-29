@@ -188,11 +188,6 @@ export default function useCustomerDocuments({ customer }) {
         confirmed: newConfirmed,
       });
     } catch (error) {
-      console.error(
-        "UPDATE CONFIRMED ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر تحديث حالة التأكيد",
         error.response?.data?.message || "حدث خطأ أثناء تحديث حالة التأكيد",
@@ -603,8 +598,6 @@ export default function useCustomerDocuments({ customer }) {
 
       await refreshCustomerData();
     } catch (error) {
-      console.error("SAVE VISA ERROR:", error.response?.data || error.message);
-
       await swalError(
         "تعذر رفع التأشيرة",
         error.response?.data?.message ||
@@ -705,11 +698,6 @@ export default function useCustomerDocuments({ customer }) {
 
       await refreshCustomerData();
     } catch (error) {
-      console.error(
-        "SAVE TICKET ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "تعذر رفع التذكرة",
         error.response?.data?.message ||

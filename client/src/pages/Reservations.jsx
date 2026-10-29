@@ -127,11 +127,6 @@ export default function Reservations() {
 
       setReservations(data);
     } catch (error) {
-      console.error(
-        "LOAD RESERVATIONS ERROR:",
-        error.response?.data || error.message,
-      );
-
       setReservations([]);
 
       await swalError(
@@ -181,11 +176,6 @@ export default function Reservations() {
 
       setOpenHotels(openState);
     } catch (error) {
-      console.error(
-        "LOAD TRIP HOTELS ERROR:",
-        error.response?.data || error.message,
-      );
-
       setHotels([]);
       setOpenHotels({});
 
@@ -599,11 +589,6 @@ export default function Reservations() {
 
       await swalSuccess("تم الحذف");
     } catch (error) {
-      console.error(
-        "DELETE RESERVATION ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "فشل الحذف",
         error.response?.data?.message ||

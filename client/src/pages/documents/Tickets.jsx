@@ -133,11 +133,6 @@ export default function Tickets() {
         Array.isArray(ticketsResponse.data) ? ticketsResponse.data : [],
       );
     } catch (error) {
-      console.error(
-        "GET TICKET DATA ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message || "تعذر تحميل بيانات التذاكر.",
@@ -333,8 +328,6 @@ export default function Tickets() {
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("DOWNLOAD TICKET ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message || "تعذر تحميل ملف التذكرة.",
@@ -377,8 +370,6 @@ export default function Tickets() {
         `تم إنشاء الملف المضغوط وإضافة ${addedFiles} تذكرة إلى ملف ZIP واحد.`,
       );
     } catch (error) {
-      console.error("DOWNLOAD TICKETS ZIP ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message === "NO_FILES"
@@ -432,11 +423,6 @@ export default function Tickets() {
           const response = await fetch(fileUrl);
 
           if (!response.ok) {
-            console.warn(
-              `Could not download ticket ${ticket._id}:`,
-              response.status,
-            );
-
             skippedFiles++;
             continue;
           }
@@ -454,11 +440,6 @@ export default function Tickets() {
 
           addedFiles++;
         } catch (error) {
-          console.warn(
-            `Could not merge ticket ${ticket._id}:`,
-            error.message,
-          );
-
           skippedFiles++;
         }
       }
@@ -501,8 +482,6 @@ export default function Tickets() {
         );
       }
     } catch (error) {
-      console.error("DOWNLOAD TICKETS PDF ERROR:", error);
-
       await swalError(
         "فشل التحميل",
         error.message === "NO_FILES_DOWNLOADED"
@@ -569,11 +548,6 @@ export default function Tickets() {
 
       await swalSuccess("تمت الإزالة");
     } catch (error) {
-      console.error(
-        "CLEAR TICKET ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "حدث خطأ",
         error.response?.data?.message || "تعذر إزالة بيانات التذكرة.",
@@ -673,11 +647,6 @@ export default function Tickets() {
 
       await fetchData();
     } catch (error) {
-      console.error(
-        "BULK TICKET UPLOAD ERROR:",
-        error.response?.data || error.message,
-      );
-
       await swalError(
         "فشل الاستيراد",
         error.response?.data?.message ||

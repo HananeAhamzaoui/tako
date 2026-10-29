@@ -244,9 +244,8 @@ export default function Passport({
         </label>
 
         <label
-          className={`flex cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-6 transition hover:border-blue-300 hover:bg-blue-50/50 ${
-            saving ? "pointer-events-none opacity-50" : ""
-          }`}
+          className={`flex cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-6 transition hover:border-blue-300 hover:bg-blue-50/50 ${saving ? "pointer-events-none opacity-50" : ""
+            }`}
         >
           <Upload size={20} className="text-slate-400" />
 

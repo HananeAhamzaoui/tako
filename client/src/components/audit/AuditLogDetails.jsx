@@ -141,7 +141,7 @@ function AuditValue({ value, field = "", depth = 0 }) {
         const isArray = Array.isArray(value);
 
         const label = isArray
-          ? `${ prettifyField(field) } ${ Number(key) + 1 } `
+          ? `${prettifyField(field)} ${Number(key) + 1} `
           : prettifyField(key);
 
         return (
@@ -314,9 +314,8 @@ function SectionHeader({ children, color = "slate" }) {
 
   return (
     <div
-      className={`mb - 4 flex items - center gap - 2 text - sm font - semibold ${
-  colorClasses[color] || colorClasses.slate
-} `}
+      className={`mb - 4 flex items - center gap - 2 text - sm font - semibold ${colorClasses[color] || colorClasses.slate
+        } `}
     >
       <FileText size={16} />
       {children}
@@ -336,9 +335,8 @@ function Snapshot({ data, action }) {
 
   return (
     <div
-      className={`rounded - xl p - 4 ${
-  isDelete ? "bg-red-50/50" : "bg-slate-50"
-} `}
+      className={`rounded - xl p - 4 ${isDelete ? "bg-red-50/50" : "bg-slate-50"
+        } `}
     >
       <SectionHeader color={isDelete ? "red" : "slate"}>
         {isDelete
@@ -393,14 +391,14 @@ function Changes({ oldData, newData }) {
             const pathLabel = change.path
               .map((part) =>
                 /^\d+$/.test(part)
-                  ? `#${ Number(part) + 1 } `
+                  ? `#${Number(part) + 1} `
                   : prettifyField(part),
               )
               .join(" / ");
 
             return (
               <div
-                key={`${ pathLabel } -${ index } `}
+                key={`${pathLabel} -${index} `}
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white"
               >
                 <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
