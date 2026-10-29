@@ -1,6 +1,13 @@
+
 const Ticket = require("../models/Ticket");
 const Customer = require("../models/Customer");
 const Trip = require("../models/Trip");
+
+const {
+  auditTicketUpdated,
+  auditTicketDeleted,
+  auditTicketUploaded,
+} = require("../audits");
 
 // =====================================================
 // GET ALL TICKETS
@@ -15,8 +22,6 @@ exports.getTickets = async (req, res) => {
 
     res.json(tickets);
   } catch (error) {
-    console.error("Error fetching tickets:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء جلب التذاكر.",
       error: error.message,
@@ -42,8 +47,6 @@ exports.getTicket = async (req, res) => {
 
     res.json(ticket);
   } catch (error) {
-    console.error("Error fetching ticket:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء جلب التذكرة.",
       error: error.message,
@@ -65,10 +68,6 @@ exports.createTicket = async (req, res) => {
       });
     }
 
-    // -------------------------------------------------
-    // Find customer
-    // -------------------------------------------------
-
     const customer = await Customer.findById(customerId);
 
     if (!customer) {
@@ -77,19 +76,11 @@ exports.createTicket = async (req, res) => {
       });
     }
 
-    // -------------------------------------------------
-    // Customer must have a trip
-    // -------------------------------------------------
-
     if (!customer.tripId) {
       return res.status(400).json({
         message: "المعتمر غير مرتبط برحلة.",
       });
     }
-
-    // -------------------------------------------------
-    // Create ticket
-    // -------------------------------------------------
 
     const image = req.file
       ? req.file.path
@@ -104,17 +95,45 @@ exports.createTicket = async (req, res) => {
       status,
     });
 
-    // -------------------------------------------------
-    // Link ticket to customer
-    // -------------------------------------------------
-
     customer.ticketId = ticket._id;
     await customer.save();
 
+    // -------------------------------------------------
+    // AUDIT UPLOAD (ONLY WHEN AN IMAGE IS PROVIDED)
+    // -------------------------------------------------
+
+    if (image) {
+      const trip = await Trip.findById(customer.tripId);
+
+      await auditTicketUploaded({
+        ticket,
+        userId: req.user?.id || req.user?._id || null,
+        oldRecord: null,
+        context: {
+          customer,
+          customerName:
+            [
+              customer.arFirstName,
+              customer.arLastName,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .trim() ||
+            [
+              customer.frFirstName,
+              customer.frLastName,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .trim(),
+          trip,
+          tripName: trip?.name || trip?.title || "",
+        },
+      });
+    }
+
     res.status(201).json(ticket);
   } catch (error) {
-    console.error("Error creating ticket:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء إنشاء التذكرة.",
       error: error.message,
@@ -136,19 +155,12 @@ exports.updateTicket = async (req, res) => {
       });
     }
 
+    const oldRecord = oldTicket.toObject();
     const updateData = {};
-
-    // -------------------------------------------------
-    // Customer
-    // -------------------------------------------------
 
     if (req.body.customerId !== undefined) {
       updateData.customerId = req.body.customerId;
     }
-
-    // -------------------------------------------------
-    // Image
-    // -------------------------------------------------
 
     if (req.file) {
       updateData.image = req.file.path;
@@ -159,10 +171,6 @@ exports.updateTicket = async (req, res) => {
         ? "approved"
         : "pending";
     }
-
-    // -------------------------------------------------
-    // Update ticket
-    // -------------------------------------------------
 
     const ticket = await Ticket.findByIdAndUpdate(
       req.params.id,
@@ -179,10 +187,6 @@ exports.updateTicket = async (req, res) => {
       });
     }
 
-    // -------------------------------------------------
-    // Keep customer's ticketId synchronized
-    // -------------------------------------------------
-
     const customer = await Customer.findById(ticket.customerId);
 
     if (customer) {
@@ -190,10 +194,64 @@ exports.updateTicket = async (req, res) => {
       await customer.save();
     }
 
+    // -------------------------------------------------
+    // AUDIT UPLOAD WHEN A NEW IMAGE IS PROVIDED
+    // -------------------------------------------------
+
+    const imageWasProvided =
+      Boolean(req.file) ||
+      (req.body.image !== undefined && Boolean(req.body.image));
+
+    if (imageWasProvided && customer) {
+      const trip = await Trip.findById(
+        customer.tripId || ticket.tripId
+      );
+
+      await auditTicketUploaded({
+        ticket,
+        userId: req.user?.id || req.user?._id || null,
+        oldRecord,
+        context: {
+          customer,
+          customerName:
+            [
+              customer.arFirstName,
+              customer.arLastName,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .trim() ||
+            [
+              customer.frFirstName,
+              customer.frLastName,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .trim(),
+          trip,
+          tripName: trip?.name || trip?.title || "",
+        },
+      });
+    }
+
+    // -------------------------------------------------
+    // AUDIT UPDATE
+    // -------------------------------------------------
+
+    await auditTicketUpdated({
+      oldRecord,
+      newRecord: ticket,
+      userId: req.user?.id || req.user?._id || null,
+      context: {
+        customer,
+        trip: customer?.tripId
+          ? await Trip.findById(customer.tripId)
+          : null,
+      },
+    });
+
     res.json(ticket);
   } catch (error) {
-    console.error("Error updating ticket:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء تحديث التذكرة.",
       error: error.message,
@@ -215,7 +273,11 @@ exports.deleteTicket = async (req, res) => {
       });
     }
 
+    const oldRecord = ticket.toObject();
     const customer = await Customer.findById(ticket.customerId);
+    const trip = customer?.tripId
+      ? await Trip.findById(customer.tripId)
+      : null;
 
     await Ticket.findByIdAndDelete(req.params.id);
 
@@ -224,12 +286,23 @@ exports.deleteTicket = async (req, res) => {
       await customer.save();
     }
 
+    // -------------------------------------------------
+    // AUDIT DELETE
+    // -------------------------------------------------
+
+    await auditTicketDeleted({
+      ticket: oldRecord,
+      userId: req.user?.id || req.user?._id || null,
+      context: {
+        customer,
+        trip,
+      },
+    });
+
     res.json({
       message: "تم حذف التذكرة بنجاح.",
     });
   } catch (error) {
-    console.error("Error deleting ticket:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء حذف التذكرة.",
       error: error.message,

@@ -1,11 +1,19 @@
+
 const Passport = require("../models/Passport");
 const Customer = require("../models/Customer");
+const Trip = require("../models/Trip");
 
 const {
   createPassport,
   checkDuplicatePassportNumber,
   normalizePassportData,
 } = require("../services/passportService");
+
+const {
+  auditPassportUpdated,
+  auditPassportDeleted,
+  auditPassportUploaded,
+} = require("../audits");
 
 // =====================================================
 // GET ALL PASSPORTS
@@ -19,8 +27,6 @@ exports.getPassports = async (req, res) => {
 
     res.json(passports);
   } catch (error) {
-    console.error("GET PASSPORTS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -44,8 +50,6 @@ exports.getPassport = async (req, res) => {
 
     res.json(passport);
   } catch (error) {
-    console.error("GET PASSPORT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -81,8 +85,6 @@ exports.createPassport = async (req, res) => {
 
     return res.status(201).json(passport);
   } catch (error) {
-    console.error("CREATE PASSPORT ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -114,6 +116,8 @@ exports.updatePassport = async (req, res) => {
         message: "Passport not found",
       });
     }
+
+    const oldRecord = passport.toObject();
 
     const customer = await Customer.findById(
       passport.customerId
@@ -166,10 +170,26 @@ exports.updatePassport = async (req, res) => {
 
     await passport.save();
 
+    const trip = customer.tripId
+      ? await Trip.findById(customer.tripId)
+      : null;
+
+    // =====================================================
+    // AUDIT UPDATE
+    // =====================================================
+
+    await auditPassportUpdated({
+      oldRecord,
+      newRecord: passport,
+      userId: req.user?.id || req.user?._id || null,
+      context: {
+        customer,
+        trip,
+      },
+    });
+
     res.json(passport);
   } catch (error) {
-    console.error("UPDATE PASSPORT ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -210,6 +230,22 @@ exports.uploadPassportImage = async (req, res) => {
       });
     }
 
+    const oldRecord = passport.toObject();
+
+    const customer = await Customer.findById(
+      passport.customerId
+    );
+
+    if (!customer) {
+      return res.status(404).json({
+        message: "Customer not found",
+      });
+    }
+
+    const trip = customer.tripId
+      ? await Trip.findById(customer.tripId)
+      : null;
+
     const imagePath = req.file.path;
 
     passport.image = imagePath;
@@ -217,17 +253,42 @@ exports.uploadPassportImage = async (req, res) => {
 
     await passport.save();
 
+    // =====================================================
+    // AUDIT PASSPORT UPLOAD
+    // =====================================================
+
+    await auditPassportUploaded({
+      passport,
+      userId: req.user?.id || req.user?._id || null,
+      oldRecord,
+      context: {
+        customer,
+        customerName:
+          [
+            customer.arFirstName,
+            customer.arLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim() ||
+          [
+            customer.frFirstName,
+            customer.frLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim(),
+        trip,
+        tripName: trip?.name || trip?.title || "",
+      },
+    });
+
     res.json({
       message: "Passport image uploaded successfully",
       passport,
       image: imagePath,
     });
   } catch (error) {
-    console.error(
-      "UPLOAD PASSPORT IMAGE ERROR:",
-      error
-    );
-
     res.status(500).json({
       message: error.message,
     });
@@ -250,6 +311,8 @@ exports.deletePassport = async (req, res) => {
       });
     }
 
+    const oldRecord = passport.toObject();
+
     const customer = await Customer.findById(
       passport.customerId
     );
@@ -260,14 +323,29 @@ exports.deletePassport = async (req, res) => {
       });
     }
 
+    const trip = customer.tripId
+      ? await Trip.findById(customer.tripId)
+      : null;
+
     await Passport.findByIdAndDelete(passport._id);
+
+    // =====================================================
+    // AUDIT DELETE
+    // =====================================================
+
+    await auditPassportDeleted({
+      passport: oldRecord,
+      userId: req.user?.id || req.user?._id || null,
+      context: {
+        customer,
+        trip,
+      },
+    });
 
     res.json({
       message: "Passport deleted",
     });
   } catch (error) {
-    console.error("DELETE PASSPORT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

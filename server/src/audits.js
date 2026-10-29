@@ -1,4 +1,3 @@
-
 const logAudit = require("./utils/auditLogger");
 
 // =====================================================
@@ -225,14 +224,10 @@ const audit = async ({
   newData = null,
 }) => {
   if (!entityId) {
-    console.warn(`AUDIT LOG: Missing entityId for ${entity}`);
     return null;
   }
 
   if (typeof description !== "string" || !description.trim()) {
-    console.warn(
-      `AUDIT LOG: Missing explicit description for ${entity} ${action}.`,
-    );
     return null;
   }
 
@@ -496,7 +491,6 @@ const auditCustomerMoved = async ({
   });
 };
 
-
 // =====================================================
 // SOURCE AUDITS
 // =====================================================
@@ -505,18 +499,7 @@ const auditSourceCreated = async ({
   source,
   userId,
 } = {}) => {
-  console.log("SOURCE AUDIT: Starting", {
-    sourceId: source?._id,
-    sourceName: source?.name,
-    userId,
-  });
-
   if (!source?._id || !source?.name) {
-    console.error(
-      "SOURCE AUDIT: Missing source ID or name",
-      source,
-    );
-
     return null;
   }
 
@@ -534,15 +517,8 @@ const auditSourceCreated = async ({
       newData: sourceData(source),
     });
 
-    console.log("SOURCE AUDIT: Logger result", result);
-
     return result;
   } catch (error) {
-    console.error(
-      "SOURCE AUDIT: Failed to create audit entry",
-      error,
-    );
-
     throw error;
   }
 };
@@ -1031,6 +1007,74 @@ const auditReservationDeleted = async ({
 };
 
 // =====================================================
+// CUSTOMER RESERVATION ASSIGNMENT AUDITS
+// =====================================================
+
+const auditCustomerAssignedToReservation = async ({
+  oldCustomer,
+  newCustomer,
+  reservation,
+  userId,
+  context = {},
+} = {}) => {
+  if (!newCustomer?._id || !reservation?._id) return null;
+
+  const customerName = context.customerName || getCustomerName(newCustomer);
+  const reservationNumber = getReservationNumber(reservation, context);
+  const hotelName = getHotelName(reservation, context);
+  const tripName = getTripName(reservation, context);
+
+  if (!customerName || !reservationNumber || !hotelName || !tripName) {
+    return null;
+  }
+
+  const description =
+    `تم إضافة المعتمر "${customerName}" إلى الحجز رقم "${reservationNumber}" في فندق "${hotelName}" في رحلة "${tripName}".`;
+
+  return audit({
+    action: "UPDATE",
+    entity: "Customer",
+    entityId: newCustomer._id,
+    userId,
+    description,
+    oldData: customerData(oldCustomer),
+    newData: customerData(newCustomer),
+  });
+};
+
+const auditCustomerRemovedFromReservation = async ({
+  oldCustomer,
+  newCustomer,
+  reservation,
+  userId,
+  context = {},
+} = {}) => {
+  if (!newCustomer?._id || !reservation?._id) return null;
+
+  const customerName = context.customerName || getCustomerName(newCustomer);
+  const reservationNumber = getReservationNumber(reservation, context);
+  const hotelName = getHotelName(reservation, context);
+  const tripName = getTripName(reservation, context);
+
+  if (!customerName || !reservationNumber || !hotelName || !tripName) {
+    return null;
+  }
+
+  const description =
+    `تم إزالة المعتمر "${customerName}" من الحجز رقم "${reservationNumber}" في فندق "${hotelName}" في رحلة "${tripName}".`;
+
+  return audit({
+    action: "UPDATE",
+    entity: "Customer",
+    entityId: newCustomer._id,
+    userId,
+    description,
+    oldData: customerData(oldCustomer),
+    newData: customerData(newCustomer),
+  });
+};
+
+// =====================================================
 // TRIP AUDITS
 // =====================================================
 
@@ -1192,6 +1236,101 @@ const auditTicketUploaded = async ({
 };
 
 // =====================================================
+// DOCUMENT CLEAR AUDITS
+// Only explicit descriptions; no generic fallback.
+// =====================================================
+
+const auditPassportCleared = async ({
+  passport,
+  userId,
+  context = {},
+  oldRecord = null,
+} = {}) => {
+  if (!passport?._id) return null;
+
+  const customerName =
+    context.customerName ||
+    getCustomerName(context.customer);
+
+  const tripName = getTripName(passport, context);
+
+  if (!customerName || !tripName) return null;
+
+  const description =
+    `تمت إزالة جواز السفر للمعتمر "${customerName}" في رحلة "${tripName}".`;
+
+  return audit({
+    action: "CLEAR",
+    entity: "Passport",
+    entityId: passport._id,
+    userId,
+    description,
+    oldData: passportData(oldRecord),
+    newData: passportData(passport),
+  });
+};
+
+const auditVisaCleared = async ({
+  visa,
+  userId,
+  context = {},
+  oldRecord = null,
+} = {}) => {
+  if (!visa?._id) return null;
+
+  const customerName =
+    context.customerName ||
+    getCustomerName(context.customer);
+
+  const tripName = getTripName(visa, context);
+
+  if (!customerName || !tripName) return null;
+
+  const description =
+    `تمت إزالة التأشيرة للمعتمر "${customerName}" في رحلة "${tripName}".`;
+
+  return audit({
+    action: "CLEAR",
+    entity: "Visa",
+    entityId: visa._id,
+    userId,
+    description,
+    oldData: visaData(oldRecord),
+    newData: visaData(visa),
+  });
+};
+
+const auditTicketCleared = async ({
+  ticket,
+  userId,
+  context = {},
+  oldRecord = null,
+} = {}) => {
+  if (!ticket?._id) return null;
+
+  const customerName =
+    context.customerName ||
+    getCustomerName(context.customer);
+
+  const tripName = getTripName(ticket, context);
+
+  if (!customerName || !tripName) return null;
+
+  const description =
+    `تمت إزالة التذكرة للمعتمر "${customerName}" في رحلة "${tripName}".`;
+
+  return audit({
+    action: "CLEAR",
+    entity: "Ticket",
+    entityId: ticket._id,
+    userId,
+    description,
+    oldData: ticketData(oldRecord),
+    newData: ticketData(ticket),
+  });
+};
+
+// =====================================================
 // GENERIC CREATE / UPDATE ADAPTERS
 // =====================================================
 
@@ -1272,9 +1411,6 @@ const auditCreate = async ({
   const handler = auditEntityHandlers[entity];
 
   if (!handler) {
-    console.warn(
-      `AUDIT LOG: Unsupported CREATE entity "${entity}"`,
-    );
     return null;
   }
 
@@ -1295,9 +1431,6 @@ const auditUpdate = async ({
   const handler = auditEntityHandlers[entity];
 
   if (!handler) {
-    console.warn(
-      `AUDIT LOG: Unsupported UPDATE entity "${entity}"`,
-    );
     return null;
   }
 
@@ -1411,6 +1544,7 @@ module.exports = {
   auditPassportUpdated,
   auditPassportDeleted,
   auditPassportUploaded,
+  auditPassportCleared,
 
   // Payment
   auditPaymentCreated,
@@ -1431,6 +1565,8 @@ module.exports = {
   auditReservationCreated,
   auditReservationUpdated,
   auditReservationDeleted,
+  auditCustomerAssignedToReservation,
+  auditCustomerRemovedFromReservation,
 
   // Room
   auditRoomCreated,
@@ -1447,6 +1583,7 @@ module.exports = {
   auditTicketUpdated,
   auditTicketDeleted,
   auditTicketUploaded,
+  auditTicketCleared,
 
   // Trip
   auditTripCreated,
@@ -1458,6 +1595,7 @@ module.exports = {
   auditVisaUpdated,
   auditVisaDeleted,
   auditVisaUploaded,
+  auditVisaCleared,
 
   // Generic adapters
   auditCreate,

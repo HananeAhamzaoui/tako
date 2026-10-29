@@ -22,8 +22,6 @@ exports.getCustomers = async (req, res) => {
 
     res.json(customers);
   } catch (error) {
-    console.error("GET CUSTOMERS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -195,8 +193,6 @@ exports.getCustomersByTrip = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error("GET CUSTOMERS BY TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -243,8 +239,6 @@ exports.getCustomersForTrip = async (req, res) => {
 
     res.json(customers);
   } catch (error) {
-    console.error("GET CUSTOMERS FOR TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -283,8 +277,6 @@ exports.getCustomer = async (req, res) => {
 
     res.json(customer);
   } catch (error) {
-    console.error("GET CUSTOMER ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

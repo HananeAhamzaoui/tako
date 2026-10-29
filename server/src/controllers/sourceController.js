@@ -16,11 +16,6 @@ const runAudit = async (auditFunction, data) => {
   try {
     return await auditFunction(data);
   } catch (error) {
-    console.error(
-      `AUDIT ERROR(${ auditFunction.name }): `,
-      error,
-    );
-
     return null;
   }
 };
@@ -37,8 +32,6 @@ exports.getSources = async (req, res) => {
 
     res.json(sources);
   } catch (error) {
-    console.error("GET SOURCES ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -61,8 +54,6 @@ exports.getSource = async (req, res) => {
 
     res.json(source);
   } catch (error) {
-    console.error("GET SOURCE ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -124,8 +115,6 @@ exports.createSource = async (req, res) => {
 
     res.status(201).json(source);
   } catch (error) {
-    console.error("CREATE SOURCE ERROR:", error);
-
     // ===================================================
     // VALIDATION ERROR
     // ===================================================
@@ -133,7 +122,6 @@ exports.createSource = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
-
         errors: Object.fromEntries(
           Object.entries(error.errors).map(([field, value]) => [
             field,
@@ -239,8 +227,6 @@ exports.updateSource = async (req, res) => {
 
     res.json(source);
   } catch (error) {
-    console.error("UPDATE SOURCE ERROR:", error);
-
     // ===================================================
     // VALIDATION ERROR
     // ===================================================
@@ -248,7 +234,6 @@ exports.updateSource = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
-
         errors: Object.fromEntries(
           Object.entries(error.errors).map(([field, value]) => [
             field,
@@ -319,7 +304,6 @@ exports.deleteSource = async (req, res) => {
 
     // ===================================================
     // AUDIT SOURCE DELETED
-    // Record the source before deleting it.
     // ===================================================
 
     await runAudit(auditSourceDeleted, {
@@ -342,8 +326,6 @@ exports.deleteSource = async (req, res) => {
       updatedCustomers,
     });
   } catch (error) {
-    console.error("DELETE SOURCE ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

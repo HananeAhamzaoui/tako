@@ -1,4 +1,3 @@
-
 const Customer = require("../../models/Customer");
 const Account = require("../../models/Account");
 const Payment = require("../../models/Payment");
@@ -24,7 +23,7 @@ const runAudit = async (auditFunction, data) => {
   try {
     await auditFunction(data);
   } catch (error) {
-    console.error("AUDIT ERROR:", error);
+    // Audit failure must not interrupt the deletion process.
   }
 };
 
@@ -202,8 +201,6 @@ exports.deleteCustomer = async (req, res) => {
       message: "Customer deleted",
     });
   } catch (error) {
-    console.error("DELETE CUSTOMER ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -447,8 +444,6 @@ exports.deleteCustomersMany = async (req, res) => {
       deletedAccountIds,
     });
   } catch (error) {
-    console.error("DELETE MANY CUSTOMERS ERROR:", error);
-
     return res.status(500).json({
       message:
         error.message || "Failed to delete customers",

@@ -145,7 +145,6 @@ const runAccountAudit = async (
   try {
     return await auditFunction(payload);
   } catch (error) {
-    console.error("ACCOUNT AUDIT ERROR:", error);
     return null;
   }
 };
@@ -326,8 +325,6 @@ exports.getAccounts = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error("GET ACCOUNTS ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء تحميل الحسابات.",
     });
@@ -372,8 +369,6 @@ exports.getAccountsByTrip = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error("GET ACCOUNTS BY TRIP ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء تحميل حسابات الرحلة.",
     });
@@ -408,8 +403,6 @@ exports.getAccount = async (req, res) => {
 
     res.json(result[0]);
   } catch (error) {
-    console.error("GET ACCOUNT ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء تحميل الحساب.",
     });
@@ -523,8 +516,6 @@ exports.createAccount = async (req, res) => {
 
     res.status(201).json(result[0]);
   } catch (error) {
-    console.error("CREATE ACCOUNT ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء إنشاء الحساب.",
     });
@@ -781,8 +772,6 @@ exports.moveAccountTrip = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("MOVE ACCOUNT ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء نقل الحساب إلى الرحلة.",
     });
@@ -971,8 +960,6 @@ exports.updateAccount = async (req, res) => {
 
     res.json(result[0]);
   } catch (error) {
-    console.error("UPDATE ACCOUNT ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء تحديث الحساب.",
     });
@@ -1057,8 +1044,6 @@ exports.deleteAccount = async (req, res) => {
       message: "تم حذف الحساب بنجاح.",
     });
   } catch (error) {
-    console.error("DELETE ACCOUNT ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء حذف الحساب.",
     });

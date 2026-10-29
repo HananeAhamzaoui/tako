@@ -13,6 +13,15 @@ const {
   getDocumentCloudinaryFolder,
 } = require("../utils/cloudinaryDocument");
 
+const {
+  auditPassportUploaded,
+  auditPassportCleared,
+  auditVisaUploaded,
+  auditVisaCleared,
+  auditTicketUploaded,
+  auditTicketCleared,
+} = require("../audits");
+
 // =====================================================
 // HELPERS
 // =====================================================
@@ -24,6 +33,40 @@ const getCustomerTrip = async (customer) => {
 
   return Trip.findById(customer.tripId);
 };
+
+const getAuditContext = async (document) => {
+  const customer = document?.customerId
+    ? await Customer.findById(document.customerId)
+    : null;
+
+  const trip = await getCustomerTrip(customer);
+
+  return {
+    customer,
+    customerName: [
+      customer?.arFirstName,
+      customer?.arLastName,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim() ||
+      [
+        customer?.frFirstName,
+        customer?.frLastName,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .trim(),
+    trip,
+    tripName: trip?.name || trip?.title || "",
+  };
+};
+
+const getAuditUserId = (req) =>
+  req.user?._id || req.user?.id || null;
+
+const getOldRecord = (record) =>
+  record?.toObject ? record.toObject() : { ...record };
 
 const makeCloudinaryPublicId = (file) => {
   const originalName =
@@ -136,6 +179,8 @@ exports.uploadPassportFile = async (req, res) => {
       });
     }
 
+    const oldRecord = getOldRecord(passport);
+
     const newImage = await uploadDocumentToCloudinary(
       "passport",
       passport._id,
@@ -147,10 +192,34 @@ exports.uploadPassportFile = async (req, res) => {
 
     await passport.save();
 
+    await auditPassportUploaded({
+      passport,
+      userId: getAuditUserId(req),
+      oldRecord,
+      context: {
+        customer,
+        customerName:
+          [
+            customer.arFirstName,
+            customer.arLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim() ||
+          [
+            customer.frFirstName,
+            customer.frLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim(),
+        trip,
+        tripName: trip.name || trip.title || "",
+      },
+    });
+
     return res.json(passport);
   } catch (error) {
-    console.error("UPLOAD PASSPORT ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -171,6 +240,9 @@ exports.clearPassportFile = async (req, res) => {
       });
     }
 
+    const oldRecord = getOldRecord(passport);
+    const context = await getAuditContext(passport);
+
     passport.image = "";
     passport.number = "";
     passport.expiryDate = null;
@@ -178,10 +250,15 @@ exports.clearPassportFile = async (req, res) => {
 
     await passport.save();
 
+    await auditPassportCleared({
+      passport,
+      userId: getAuditUserId(req),
+      oldRecord,
+      context,
+    });
+
     return res.json(passport);
   } catch (error) {
-    console.error("CLEAR PASSPORT ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -236,6 +313,8 @@ exports.uploadVisaFile = async (req, res) => {
       });
     }
 
+    const oldRecord = getOldRecord(visa);
+
     const newImage = await uploadDocumentToCloudinary(
       "visa",
       visa._id,
@@ -247,10 +326,34 @@ exports.uploadVisaFile = async (req, res) => {
 
     await visa.save();
 
+    await auditVisaUploaded({
+      visa,
+      userId: getAuditUserId(req),
+      oldRecord,
+      context: {
+        customer,
+        customerName:
+          [
+            customer.arFirstName,
+            customer.arLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim() ||
+          [
+            customer.frFirstName,
+            customer.frLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim(),
+        trip,
+        tripName: trip.name || trip.title || "",
+      },
+    });
+
     return res.json(visa);
   } catch (error) {
-    console.error("UPLOAD VISA ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -271,24 +374,23 @@ exports.clearVisaFile = async (req, res) => {
       });
     }
 
-    const oldImage = visa.image || "";
-
-    if (!oldImage) {
-      visa.status = "pending";
-      await visa.save();
-
-      return res.json(visa);
-    }
+    const oldRecord = getOldRecord(visa);
+    const context = await getAuditContext(visa);
 
     visa.image = "";
     visa.status = "pending";
 
     await visa.save();
 
+    await auditVisaCleared({
+      visa,
+      userId: getAuditUserId(req),
+      oldRecord,
+      context,
+    });
+
     return res.json(visa);
   } catch (error) {
-    console.error("CLEAR VISA ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -331,6 +433,8 @@ exports.uploadTicketFile = async (req, res) => {
       });
     }
 
+    const oldRecord = getOldRecord(ticket);
+
     const newImage = await uploadDocumentToCloudinary(
       "ticket",
       ticket._id,
@@ -342,10 +446,34 @@ exports.uploadTicketFile = async (req, res) => {
 
     await ticket.save();
 
+    await auditTicketUploaded({
+      ticket,
+      userId: getAuditUserId(req),
+      oldRecord,
+      context: {
+        customer,
+        customerName:
+          [
+            customer.arFirstName,
+            customer.arLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim() ||
+          [
+            customer.frFirstName,
+            customer.frLastName,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .trim(),
+        trip,
+        tripName: trip.name || trip.title || "",
+      },
+    });
+
     return res.json(ticket);
   } catch (error) {
-    console.error("UPLOAD TICKET ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -366,24 +494,23 @@ exports.clearTicketFile = async (req, res) => {
       });
     }
 
-    const oldImage = ticket.image || "";
-
-    if (!oldImage) {
-      ticket.status = "pending";
-      await ticket.save();
-
-      return res.json(ticket);
-    }
+    const oldRecord = getOldRecord(ticket);
+    const context = await getAuditContext(ticket);
 
     ticket.image = "";
     ticket.status = "pending";
 
     await ticket.save();
 
+    await auditTicketCleared({
+      ticket,
+      userId: getAuditUserId(req),
+      oldRecord,
+      context,
+    });
+
     return res.json(ticket);
   } catch (error) {
-    console.error("CLEAR TICKET ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -425,8 +552,6 @@ exports.uploadProgramFile = async (req, res) => {
 
     return res.json(program);
   } catch (error) {
-    console.error("UPLOAD PROGRAM ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });

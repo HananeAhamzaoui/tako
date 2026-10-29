@@ -4,7 +4,7 @@ const auditLogSchema = new mongoose.Schema(
   {
     action: {
       type: String,
-      enum: ["CREATE", "UPDATE", "DELETE", "UPLOAD"],
+      enum: ["CREATE", "UPDATE", "DELETE", "UPLOAD", "CLEAR"],
       required: true,
     },
 

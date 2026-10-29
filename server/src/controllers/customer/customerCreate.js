@@ -46,11 +46,6 @@ const runAudit = async (auditFunction, data) => {
   try {
     return await auditFunction(data);
   } catch (error) {
-    console.error(
-      `AUDIT ERROR (${auditFunction.name}):`,
-      error,
-    );
-
     return null;
   }
 };
@@ -631,8 +626,6 @@ exports.createCustomer = async (req, res) => {
       accountTotals,
     });
   } catch (error) {
-    console.error("CREATE CUSTOMER ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -810,9 +803,7 @@ exports.reserveSeats = async (req, res) => {
       number: nextRoomNumber,
       type: "عائلة",
       capacity: 5,
-      note: [
-        `غرفة انتظار لحجز ${finalQuantity} مقعد.`,
-      ],
+      note: `غرفة انتظار لحجز ${finalQuantity} مقعد.`
     });
 
     // -----------------------------------------------------
@@ -1111,8 +1102,6 @@ exports.reserveSeats = async (req, res) => {
       customers: populatedCustomers,
     });
   } catch (error) {
-    console.error("RESERVE SEATS ERROR:", error);
-
     // -----------------------------------------------------
     // VALIDATION ERROR
     // -----------------------------------------------------

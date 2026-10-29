@@ -19,8 +19,6 @@ exports.getRoles = async (req, res) => {
 
     res.json(roles);
   } catch (error) {
-    console.error("GET ROLES ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -58,8 +56,6 @@ exports.createRole = async (req, res) => {
     });
     res.status(201).json(role);
   } catch (error) {
-    console.error("CREATE ROLE ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -117,8 +113,6 @@ exports.updateRole = async (req, res) => {
 
     res.json(role);
   } catch (error) {
-    console.error("UPDATE ROLE ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -181,8 +175,6 @@ exports.deleteRole = async (req, res) => {
       message: "Role deleted",
     });
   } catch (error) {
-    console.error("DELETE ROLE ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

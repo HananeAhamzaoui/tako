@@ -19,8 +19,6 @@ exports.getReceipts = async (req, res) => {
 
     res.json(receipts);
   } catch (error) {
-    console.error("GET RECEIPTS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -51,8 +49,6 @@ exports.getReceipt = async (req, res) => {
 
     res.json(receipt);
   } catch (error) {
-    console.error("GET RECEIPT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -85,8 +81,6 @@ exports.getReceiptByPayment = async (req, res) => {
 
     res.json(receipt);
   } catch (error) {
-    console.error("GET RECEIPT BY PAYMENT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -114,8 +108,6 @@ exports.getAccountReceipts = async (req, res) => {
 
     res.json(receipts);
   } catch (error) {
-    console.error("GET ACCOUNT RECEIPTS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -157,8 +149,6 @@ exports.downloadReceiptPdf = async (req, res) => {
         "Receipt PDF is not available on Cloudinary. Please regenerate the receipt.",
     });
   } catch (error) {
-    console.error("DOWNLOAD RECEIPT PDF ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -193,8 +183,6 @@ exports.deleteReceipt = async (req, res) => {
       message: "Receipt deleted",
     });
   } catch (error) {
-    console.error("DELETE RECEIPT ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -215,35 +203,3 @@ function getPaymentMethod(method) {
 
   return methods[method] || method || "-";
 }
-
-// // =====================================================
-// // FORMAT MONEY
-// // =====================================================
-
-// function formatMoney(amount) {
-//   const number = Number(amount) || 0;
-
-//   return (
-//     number
-//       .toFixed(2)
-//       .replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DH"
-//   );
-// }
-
-// // =====================================================
-// // FORMAT DATE
-// // =====================================================
-
-// function formatDate(date) {
-//   if (!date) {
-//     return "-";
-//   }
-
-//   const parsed = new Date(date);
-
-//   if (Number.isNaN(parsed.getTime())) {
-//     return "-";
-//   }
-
-//   return parsed.toLocaleDateString("fr-FR");
-// }

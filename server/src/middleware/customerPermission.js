@@ -34,8 +34,6 @@ const customerPermission = (anyPermission) => {
         message: "You are not allowed to modify this customer",
       });
     } catch (error) {
-      console.error("CUSTOMER PERMISSION ERROR:", error);
-
       return res.status(500).json({
         message: error.message,
       });

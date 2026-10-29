@@ -4,6 +4,31 @@ const TripHotel = require("../models/TripHotel");
 const Room = require("../models/Room");
 
 // =====================================================
+// TRIP AUDITS
+// =====================================================
+
+const {
+  auditTripCreated,
+  auditTripUpdated,
+  auditTripDeleted,
+} = require("../audits");
+
+// =====================================================
+// SAFE TRIP AUDIT
+// =====================================================
+
+const safeTripAudit = async (label, callback) => {
+  try {
+    const result = await callback();
+
+    return result;
+  } catch (error) {
+    // An audit failure must not break the trip operation.
+    return null;
+  }
+};
+
+// =====================================================
 // NORMALIZE ROUTE
 // =====================================================
 
@@ -233,8 +258,6 @@ exports.getTrips = async (req, res) => {
 
     res.json(tripsWithPrograms);
   } catch (error) {
-    console.error("GET TRIPS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -275,8 +298,6 @@ exports.getTrip = async (req, res) => {
 
     res.json(tripWithPrograms);
   } catch (error) {
-    console.error("GET TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -370,13 +391,22 @@ exports.createTrip = async (req, res) => {
     };
 
     // =================================================
+    // AUDIT TRIP CREATED
+    // =================================================
+
+    await safeTripAudit("AUDIT TRIP CREATED", () =>
+      auditTripCreated({
+        trip,
+        userId: req.user?.id,
+      })
+    );
+
+    // =================================================
     // RESPONSE
     // =================================================
 
     res.status(201).json(result);
   } catch (error) {
-    console.error("CREATE TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -409,6 +439,12 @@ exports.updateTrip = async (req, res) => {
         message: "Trip not found",
       });
     }
+
+    // =================================================
+    // SAVE OLD DATA FOR AUDIT
+    // =================================================
+
+    const oldRecord = oldTrip.toObject();
 
     // =================================================
     // PREPARE UPDATE DATA
@@ -506,13 +542,23 @@ exports.updateTrip = async (req, res) => {
     };
 
     // =================================================
+    // AUDIT TRIP UPDATED
+    // =================================================
+
+    await safeTripAudit("AUDIT TRIP UPDATED", () =>
+      auditTripUpdated({
+        oldRecord,
+        newRecord: trip,
+        userId: req.user?.id,
+      })
+    );
+
+    // =================================================
     // RESPONSE
     // =================================================
 
     res.json(result);
   } catch (error) {
-    console.error("UPDATE TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -536,6 +582,12 @@ exports.deleteTrip = async (req, res) => {
         message: "Trip not found",
       });
     }
+
+    // =================================================
+    // SAVE TRIP DATA FOR AUDIT
+    // =================================================
+
+    const deletedTrip = trip.toObject();
 
     // =================================================
     // DELETE TRIP-PROGRAM RELATIONSHIPS
@@ -568,6 +620,17 @@ exports.deleteTrip = async (req, res) => {
     await Trip.findByIdAndDelete(trip._id);
 
     // =================================================
+    // AUDIT TRIP DELETED
+    // =================================================
+
+    await safeTripAudit("AUDIT TRIP DELETED", () =>
+      auditTripDeleted({
+        trip: deletedTrip,
+        userId: req.user?.id,
+      })
+    );
+
+    // =================================================
     // RESPONSE
     // =================================================
 
@@ -575,8 +638,6 @@ exports.deleteTrip = async (req, res) => {
       message: "Trip deleted",
     });
   } catch (error) {
-    console.error("DELETE TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

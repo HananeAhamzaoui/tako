@@ -7,6 +7,7 @@ const agencySchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    
     note: {
       type: String,
       default: "",

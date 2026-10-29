@@ -13,8 +13,6 @@ async function test() {
     );
 
     console.log("Upload successful!");
-    console.log("URL:", result.secure_url);
-    console.log("Public ID:", result.public_id);
   } catch (error) {
     console.error("Upload failed:", error);
   }

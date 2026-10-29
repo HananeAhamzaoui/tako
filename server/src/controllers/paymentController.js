@@ -22,8 +22,6 @@ const {
 
 const getPaymentAuditContext = async (account) => {
   if (!account) {
-    console.warn("PAYMENT AUDIT: Account not found.");
-
     return {
       responsibleName: "",
       tripName: "",
@@ -103,34 +101,8 @@ const getPaymentAuditContext = async (account) => {
       tripName,
     };
 
-    // =================================================
-    // DEBUGGING
-    // =================================================
-
-    if (!responsibleName || !tripName) {
-      console.warn(
-        "PAYMENT AUDIT: Missing required context.",
-        {
-          accountId: String(account._id),
-          responsibleCustomerId: customerId
-            ? String(customerId)
-            : null,
-          tripId: tripId ? String(tripId) : null,
-          customerFound: Boolean(customer),
-          responsibleName,
-          tripFound: Boolean(trip),
-          tripName,
-        },
-      );
-    }
-
     return context;
   } catch (error) {
-    console.error(
-      "GET PAYMENT AUDIT CONTEXT ERROR:",
-      error,
-    );
-
     return {
       responsibleName: "",
       tripName: "",
@@ -146,17 +118,9 @@ const safePaymentAudit = async (label, callback) => {
   try {
     const result = await callback();
 
-    if (!result) {
-      console.warn(
-        `${label}: No audit was created. Check the audit helper's required fields.`,
-      );
-    }
-
     return result;
   } catch (error) {
     // An audit failure must not break the payment operation.
-    console.error(`${label} ERROR:`, error);
-
     return null;
   }
 };
@@ -212,8 +176,6 @@ exports.getPayments = async (req, res) => {
 
     res.json(payments);
   } catch (error) {
-    console.error("GET PAYMENTS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -239,8 +201,6 @@ exports.getPayment = async (req, res) => {
 
     res.json(payment);
   } catch (error) {
-    console.error("GET PAYMENT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -296,8 +256,6 @@ exports.getAccountPayments = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("GET ACCOUNT PAYMENTS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -548,268 +506,11 @@ exports.createPayment = async (req, res) => {
 
     res.status(201).json(populatedPayment);
   } catch (error) {
-    console.error("CREATE PAYMENT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
   }
 };
-
-// =====================================================
-// UPDATE PAYMENT
-// ENTIRE SECTION COMMENTED OUT AS REQUESTED
-// =====================================================
-
-// exports.updatePayment = async (req, res) => {
-//   try {
-//     const payment = await Payment.findById(req.params.id);
-//
-//     if (!payment) {
-//       return res.status(404).json({
-//         message: "Payment not found",
-//       });
-//     }
-//
-//     // =================================================
-//     // OLD DATA
-//     // =================================================
-//
-//     const oldData = payment.toObject();
-//
-//     // =================================================
-//     // ACCOUNT
-//     // =================================================
-//
-//     const account = await Account.findById(payment.accountId);
-//
-//     if (!account) {
-//       return res.status(404).json({
-//         message: "Account not found",
-//       });
-//     }
-//
-//     const {
-//       paidBy,
-//       receivedBy,
-//       amount,
-//       amountInWords,
-//       method,
-//       paymentDate,
-//       issueDate,
-//       bank,
-//       reference,
-//       chequeNumber,
-//       note,
-//     } = req.body;
-//
-//     // =================================================
-//     // PAID BY
-//     // =================================================
-//
-//     if (!paidBy || !paidBy.trim()) {
-//       return res.status(400).json({
-//         message: "Le nom du payeur est obligatoire.",
-//       });
-//     }
-//
-//     // =================================================
-//     // RECEIVED BY
-//     // =================================================
-//
-//     if (!receivedBy || !receivedBy.trim()) {
-//       return res.status(400).json({
-//         message:
-//           "Le nom de la personne qui a reçu le paiement est obligatoire.",
-//       });
-//     }
-//
-//     // =================================================
-//     // AMOUNT
-//     // =================================================
-//
-//     const numericAmount = Number(amount);
-//
-//     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-//       return res.status(400).json({
-//         message: "Montant invalide.",
-//       });
-//     }
-//
-//     // =================================================
-//     // AMOUNT IN WORDS
-//     // =================================================
-//
-//     if (!amountInWords || !amountInWords.trim()) {
-//       return res.status(400).json({
-//         message: "Le montant en lettres est obligatoire.",
-//       });
-//     }
-//
-//     // =================================================
-//     // METHOD
-//     // =================================================
-//
-//     const validMethods = ["espece", "cheque", "virement", "versement"];
-//
-//     if (!validMethods.includes(method)) {
-//       return res.status(400).json({
-//         message: "Mode de paiement invalide.",
-//       });
-//     }
-//
-//     // =================================================
-//     // PAYMENT DATE — DATE ONLY
-//     // =================================================
-//
-//     const finalPaymentDate = parsePaymentDate(paymentDate);
-//
-//     if (!finalPaymentDate) {
-//       return res.status(400).json({
-//         message: "Date du paiement invalide.",
-//       });
-//     }
-//
-//     // =================================================
-//     // ISSUE DATE
-//     // =================================================
-//
-//     let finalIssueDate = payment.issueDate;
-//
-//     if (issueDate !== undefined) {
-//       finalIssueDate = new Date(issueDate);
-//
-//       if (Number.isNaN(finalIssueDate.getTime())) {
-//         return res.status(400).json({
-//           message: "Date d'émission invalide.",
-//         });
-//       }
-//     }
-//
-//     // =================================================
-//     // BANK
-//     // =================================================
-//
-//     if (
-//       method === "cheque" ||
-//       method === "virement" ||
-//       method === "versement"
-//     ) {
-//       if (!bank || !bank.trim()) {
-//         return res.status(400).json({
-//           message: "La banque est obligatoire.",
-//         });
-//       }
-//     }
-//
-//     // =================================================
-//     // CHEQUE
-//     // =================================================
-//
-//     if (method === "cheque") {
-//       if (!chequeNumber || !chequeNumber.trim()) {
-//         return res.status(400).json({
-//           message: "Le numéro du chèque est obligatoire.",
-//         });
-//       }
-//     }
-//
-//     // =================================================
-//     // REFERENCE
-//     // =================================================
-//
-//     if (method === "virement" || method === "versement") {
-//       if (!reference || !reference.trim()) {
-//         return res.status(400).json({
-//           message: "La référence bancaire est obligatoire.",
-//         });
-//       }
-//     }
-//
-//     // =================================================
-//     // UPDATE PAYMENT
-//     // =================================================
-//
-//     payment.paidBy = paidBy.trim();
-//
-//     payment.receivedBy = receivedBy.trim();
-//
-//     payment.amount = numericAmount;
-//
-//     payment.amountInWords = amountInWords.trim();
-//
-//     payment.method = method;
-//
-//     // Store the selected calendar date at midnight UTC
-//     payment.paymentDate = finalPaymentDate;
-//
-//     payment.issueDate = finalIssueDate;
-//
-//     payment.bank =
-//       method === "cheque" ||
-//       method === "virement" ||
-//       method === "versement"
-//         ? bank.trim()
-//         : null;
-//
-//     payment.reference =
-//       method === "virement" || method === "versement"
-//         ? reference.trim()
-//         : "";
-//
-//     payment.chequeNumber =
-//       method === "cheque"
-//         ? chequeNumber.trim()
-//         : null;
-//
-//     payment.note = note ? note.trim() : "";
-//
-//     await payment.save();
-//
-//     // =================================================
-//     // NEW DATA
-//     // =================================================
-//
-//     const newData = payment.toObject();
-//
-//     // =================================================
-//     // AUDIT LOG
-//     // =================================================
-//
-//     const { customerName, tripName } =
-//       await getPaymentAuditContext(account);
-//
-//     await logAudit({
-//       action: "UPDATE",
-//       entity: "Payment",
-//       entityId: payment._id,
-//       userId: req.user.id,
-//
-//       description:
-//         `تم تحديث دفعة للحساب ${customerName} في رحلة ${tripName}.`,
-//
-//       oldData,
-//       newData,
-//     });
-//
-//     // =================================================
-//     // RETURN
-//     // =================================================
-//
-//     const populatedPayment = await Payment.findById(payment._id)
-//       .populate("accountId")
-//       .populate("createdBy")
-//       .populate("receiptId");
-//
-//     res.json(populatedPayment);
-//   } catch (error) {
-//     console.error("UPDATE PAYMENT ERROR:", error);
-//
-//     res.status(500).json({
-//       message: error.message,
-//     });
-//   }
-// };
 
 // =====================================================
 // CHECK ACCOUNT PAYMENTS
@@ -836,8 +537,6 @@ exports.checkAccountPayments = async (req, res) => {
       paymentCount,
     });
   } catch (error) {
-    console.error("CHECK ACCOUNT PAYMENTS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -894,8 +593,6 @@ exports.deletePayment = async (req, res) => {
       message: "Payment deleted. Receipt kept.",
     });
   } catch (error) {
-    console.error("DELETE PAYMENT ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

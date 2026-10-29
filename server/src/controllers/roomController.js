@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const Room = require("../models/Room");
@@ -18,7 +19,7 @@ const {
 // =====================================================
 
 const isValidObjectId = (id) => {
-  return id && mongoose.Types.ObjectId.isValid(id);
+  return Boolean(id && mongoose.Types.ObjectId.isValid(id));
 };
 
 const allowedRoomTypes = ["عائلة", "رجال", "نساء"];
@@ -30,23 +31,19 @@ const safeAudit = async (auditName, auditAction) => {
   try {
     await auditAction();
   } catch (error) {
-    console.error(`${ auditName } ERROR: `, error);
   }
 };
 
 // =====================================================
-// NORMALIZE NOTES
+// NORMALIZE NOTE — STRING
 // =====================================================
 
-const normalizeNotes = (note) => {
-  if (!Array.isArray(note)) {
-    return [];
+const normalizeNote = (note) => {
+  if (typeof note !== "string") {
+    return "";
   }
 
-  return note
-    .filter((item) => typeof item === "string")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return note.trim();
 };
 
 // =====================================================
@@ -73,7 +70,7 @@ const isHotelAttachedToTrip = async (tripId, hotelId) => {
     hotelId,
   }).lean();
 
-  return !!relation;
+  return Boolean(relation);
 };
 
 // =====================================================
@@ -85,9 +82,7 @@ exports.getRooms = async (req, res) => {
     const rooms = await Room.find()
       .populate("tripId")
       .populate("hotelId")
-      .sort({
-        number: 1,
-      })
+      .sort({ number: 1 })
       .lean();
 
     // =================================================
@@ -96,23 +91,26 @@ exports.getRooms = async (req, res) => {
 
     const roomIds = rooms.map((room) => room._id);
 
-    const occupancy = await Customer.aggregate([
-      {
-        $match: {
-          roomId: {
-            $in: roomIds,
+    const occupancy =
+      roomIds.length > 0
+        ? await Customer.aggregate([
+          {
+            $match: {
+              roomId: {
+                $in: roomIds,
+              },
+            },
           },
-        },
-      },
-      {
-        $group: {
-          _id: "$roomId",
-          count: {
-            $sum: 1,
+          {
+            $group: {
+              _id: "$roomId",
+              count: {
+                $sum: 1,
+              },
+            },
           },
-        },
-      },
-    ]);
+        ])
+        : [];
 
     // =================================================
     // CREATE OCCUPANCY MAP
@@ -139,11 +137,9 @@ exports.getRooms = async (req, res) => {
     // RESPONSE
     // =================================================
 
-    res.json(roomsWithOccupancy);
+    return res.json(roomsWithOccupancy);
   } catch (error) {
-    console.error("GET ROOMS ERROR:", error);
-
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -181,11 +177,9 @@ exports.getRoom = async (req, res) => {
       });
     }
 
-    res.json(room);
+    return res.json(room);
   } catch (error) {
-    console.error("GET ROOM ERROR:", error);
-
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -268,15 +262,11 @@ exports.getRoomsByHotel = async (req, res) => {
     })
       .populate("tripId")
       .populate("hotelId")
-      .sort({
-        number: 1,
-      });
+      .sort({ number: 1 });
 
-    res.json(rooms);
+    return res.json(rooms);
   } catch (error) {
-    console.error("GET ROOMS BY HOTEL ERROR:", error);
-
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -326,11 +316,9 @@ exports.getRoomsByTrip = async (req, res) => {
         number: 1,
       });
 
-    res.json(rooms);
+    return res.json(rooms);
   } catch (error) {
-    console.error("GET ROOMS BY TRIP ERROR:", error);
-
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -412,18 +400,11 @@ exports.getRoomsByTripAndHotel = async (req, res) => {
     })
       .populate("tripId")
       .populate("hotelId")
-      .sort({
-        number: 1,
-      });
+      .sort({ number: 1 });
 
-    res.json(rooms);
+    return res.json(rooms);
   } catch (error) {
-    console.error(
-      "GET ROOMS BY TRIP AND HOTEL ERROR:",
-      error,
-    );
-
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -502,16 +483,16 @@ exports.createRoom = async (req, res) => {
     }
 
     // =================================================
-    // VALIDATE NOTE
+    // VALIDATE NOTE — STRING
     // =================================================
 
-    if (note !== undefined && !Array.isArray(note)) {
+    if (note !== undefined && typeof note !== "string") {
       return res.status(400).json({
-        message: "Note must be an array",
+        message: "Note must be a string",
       });
     }
 
-    const normalizedNote = normalizeNotes(note);
+    const normalizedNote = normalizeNote(note);
 
     // =================================================
     // FIND TRIP
@@ -611,10 +592,8 @@ exports.createRoom = async (req, res) => {
     // RESPONSE
     // =================================================
 
-    res.status(201).json(populatedRoom);
+    return res.status(201).json(populatedRoom);
   } catch (error) {
-    console.error("CREATE ROOM ERROR:", error);
-
     // =================================================
     // DUPLICATE ROOM
     // =================================================
@@ -633,7 +612,6 @@ exports.createRoom = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
-
         errors: Object.fromEntries(
           Object.entries(error.errors).map(
             ([field, value]) => [
@@ -645,7 +623,7 @@ exports.createRoom = async (req, res) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -696,12 +674,6 @@ exports.updateRoom = async (req, res) => {
       Hotel.findById(room.hotelId),
     ]);
 
-    const auditContext = buildRoomAuditContext({
-      roomNumber: room.number,
-      hotel,
-      trip,
-    });
-
     // =================================================
     // ONLY ACCEPT EDITABLE FIELDS
     // =================================================
@@ -741,19 +713,19 @@ exports.updateRoom = async (req, res) => {
     }
 
     // =================================================
-    // VALIDATE NOTE
+    // VALIDATE NOTE — STRING
     // =================================================
 
     let normalizedNote;
 
     if (note !== undefined) {
-      if (!Array.isArray(note)) {
+      if (typeof note !== "string") {
         return res.status(400).json({
-          message: "Note must be an array",
+          message: "Note must be a string",
         });
       }
 
-      normalizedNote = normalizeNotes(note);
+      normalizedNote = normalizeNote(note);
     }
 
     // =================================================
@@ -808,8 +780,8 @@ exports.updateRoom = async (req, res) => {
         userId: getUserId(req),
         context: buildRoomAuditContext({
           roomNumber: updatedRoom.number,
-          hotel: updatedRoom.hotelId,
-          trip: updatedRoom.tripId,
+          hotel: updatedRoom.hotelId || hotel,
+          trip: updatedRoom.tripId || trip,
         }),
       }),
     );
@@ -818,10 +790,8 @@ exports.updateRoom = async (req, res) => {
     // RESPONSE
     // =================================================
 
-    res.json(updatedRoom);
+    return res.json(updatedRoom);
   } catch (error) {
-    console.error("UPDATE ROOM ERROR:", error);
-
     // =================================================
     // DUPLICATE ROOM
     // =================================================
@@ -840,7 +810,6 @@ exports.updateRoom = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
-
         errors: Object.fromEntries(
           Object.entries(error.errors).map(
             ([field, value]) => [
@@ -856,7 +825,7 @@ exports.updateRoom = async (req, res) => {
     // SERVER ERROR
     // =================================================
 
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }
@@ -904,7 +873,6 @@ exports.deleteRoom = async (req, res) => {
       return res.status(400).json({
         message:
           "Cannot delete this room because customers are assigned to it.",
-
         customersCount,
       });
     }
@@ -952,13 +920,11 @@ exports.deleteRoom = async (req, res) => {
     // RESPONSE
     // =================================================
 
-    res.json({
+    return res.json({
       message: "Room deleted",
     });
   } catch (error) {
-    console.error("DELETE ROOM ERROR:", error);
-
-    res.status(500).json({
+    return res.status(500).json({
       message: error.message || "Server error",
     });
   }

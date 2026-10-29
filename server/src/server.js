@@ -95,12 +95,6 @@ app.use("/api/receipts", require("./routes/receiptRoutes"));
 app.use("/api/audit-logs", require("./routes/auditLogRoutes"));
 
 // =====================================================
-// UPLOADS
-// =====================================================
-
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
-// =====================================================
 // SERVER
 // =====================================================
 

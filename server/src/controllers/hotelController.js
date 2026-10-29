@@ -1,3 +1,4 @@
+
 const Hotel = require("../models/Hotel");
 const Trip = require("../models/Trip");
 const TripHotel = require("../models/TripHotel");
@@ -21,7 +22,6 @@ const safeAudit = async (auditName, auditAction) => {
   try {
     await auditAction();
   } catch (error) {
-    console.error(`${ auditName } ERROR: `, error);
   }
 };
 
@@ -37,8 +37,6 @@ exports.getHotels = async (req, res) => {
 
     res.json(hotels);
   } catch (error) {
-    console.error("GET HOTELS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -120,8 +118,6 @@ exports.getHotelsByTrip = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error("GET HOTELS BY TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -144,8 +140,6 @@ exports.getHotel = async (req, res) => {
 
     res.json(hotel);
   } catch (error) {
-    console.error("GET HOTEL ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -204,8 +198,6 @@ exports.createHotel = async (req, res) => {
 
     res.status(201).json(hotel);
   } catch (error) {
-    console.error("CREATE HOTEL ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -310,8 +302,6 @@ exports.attachHotelToTrip = async (req, res) => {
       tripId: trip._id,
     });
   } catch (error) {
-    console.error("ATTACH HOTEL TO TRIP ERROR:", error);
-
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Hotel is already connected to this trip",
@@ -409,8 +399,6 @@ exports.createHotelForTrip = async (req, res) => {
       tripId: trip._id,
     });
   } catch (error) {
-    console.error("CREATE HOTEL FOR TRIP ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -494,10 +482,10 @@ exports.removeHotelFromTrip = async (req, res) => {
     const customersCount =
       roomIds.length > 0
         ? await Customer.countDocuments({
-            roomId: {
-              $in: roomIds,
-            },
-          })
+          roomId: {
+            $in: roomIds,
+          },
+        })
         : 0;
 
     // =================================================
@@ -536,8 +524,6 @@ exports.removeHotelFromTrip = async (req, res) => {
       deletedRooms: deletedRooms.deletedCount,
     });
   } catch (error) {
-    console.error("REMOVE HOTEL FROM TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -635,8 +621,6 @@ exports.updateHotel = async (req, res) => {
 
     res.json(hotel);
   } catch (error) {
-    console.error("UPDATE HOTEL ERROR:", error);
-
     if (error.name === "ValidationError") {
       return res.status(400).json({
         message: "Validation failed",
@@ -686,10 +670,10 @@ exports.deleteHotel = async (req, res) => {
     const customersCount =
       roomIds.length > 0
         ? await Customer.countDocuments({
-            roomId: {
-              $in: roomIds,
-            },
-          })
+          roomId: {
+            $in: roomIds,
+          },
+        })
         : 0;
 
     // =================================================
@@ -753,8 +737,6 @@ exports.deleteHotel = async (req, res) => {
       deletedTripHotels: deletedTripHotels.deletedCount,
     });
   } catch (error) {
-    console.error("DELETE HOTEL ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

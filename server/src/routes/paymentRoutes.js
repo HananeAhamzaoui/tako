@@ -38,9 +38,6 @@ router.get("/:id", auth, permission("payments.read"), getPayment);
 // CREATE
 router.post("/", auth, permission("payments.create"), createPayment);
 
-// UPDATE
-// router.put("/:id", auth, permission("payments.update"), updatePayment);
-
 // DELETE
 router.delete("/:id", auth, permission("payments.delete"), deletePayment);
 

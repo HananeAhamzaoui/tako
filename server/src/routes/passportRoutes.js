@@ -16,10 +16,6 @@ const { passportUpload } = require("../middleware/upload");
 const auth = require("../middleware/auth");
 const permission = require("../middleware/permission");
 
-// =====================================================
-// ROUTES
-// =====================================================
-
 router.get("/", auth, permission("passports.read"), getPassports);
 
 router.get("/:id", auth, permission("passports.read"), getPassport);

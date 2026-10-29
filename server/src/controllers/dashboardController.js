@@ -1,5 +1,6 @@
 const Trip = require("../models/Trip");
 const Customer = require("../models/Customer");
+const AuditLog = require("../models/AuditLog");
 
 // ============================================================
 // GET DASHBOARD
@@ -79,7 +80,6 @@ const getDashboard = async (req, res) => {
             },
           },
         },
-
         {
           $group: {
             _id: "$tripId",
@@ -92,7 +92,10 @@ const getDashboard = async (req, res) => {
     }
 
     const customerCountMap = new Map(
-      customerCounts.map((item) => [String(item._id), item.count]),
+      customerCounts.map((item) => [
+        String(item._id),
+        item.count,
+      ]),
     );
 
     // --------------------------------------------------------
@@ -101,27 +104,106 @@ const getDashboard = async (req, res) => {
 
     const formatTrip = (trip) => ({
       _id: trip._id,
-
       name: trip.name || "",
-
       startDate: trip.startDate || null,
-
       endDate: trip.endDate || null,
-
       airline: trip.airline || "",
-
       departureAirport: trip.departureAirport || "",
-
       arrivalAirport: trip.arrivalAirport || "",
-
-      bookedSeats: typeof trip.bookedSeats === "number" ? trip.bookedSeats : 0,
-
-      customerCount: customerCountMap.get(String(trip._id)) || 0,
+      bookedSeats:
+        typeof trip.bookedSeats === "number"
+          ? trip.bookedSeats
+          : 0,
+      customerCount:
+        customerCountMap.get(String(trip._id)) || 0,
     });
 
     const formattedTodayTrips = todayTrips.map(formatTrip);
-
     const formattedUpcomingTrips = upcomingTrips.map(formatTrip);
+
+    // --------------------------------------------------------
+    // AUDIT ACTIVITIES
+    // Only the requested audit actions
+    // --------------------------------------------------------
+
+    const page = Math.max(
+      1,
+      parseInt(req.query.page, 10) || 1,
+    );
+
+    const limit = 10;
+    const skip = (page - 1) * limit;
+
+    const allowedAuditFilters = {
+      $or: [
+        // Create, delete, and move customers
+        {
+          entity: { $regex: /^customer$/i },
+          action: {
+            $in: ["CREATE", "DELETE", "MOVE"],
+          },
+        },
+
+        // Upload or clear passports
+        {
+          entity: { $regex: /^passport$/i },
+          action: {
+            $in: ["UPLOAD", "CLEAR"],
+          },
+        },
+
+        // Upload or clear visas
+        {
+          entity: { $regex: /^visa$/i },
+          action: {
+            $in: ["UPLOAD", "CLEAR"],
+          },
+        },
+
+        // Upload or clear tickets
+        {
+          entity: { $regex: /^ticket$/i },
+          action: {
+            $in: ["UPLOAD", "CLEAR"],
+          },
+        },
+      ],
+    };
+
+    const totalActivities = await AuditLog.countDocuments(
+      allowedAuditFilters,
+    );
+
+    const auditRecords = await AuditLog.find(
+      allowedAuditFilters,
+    )
+      .select(
+        "entity action userId description createdAt",
+      )
+      .populate("userId", "name")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
+
+    // Expose only the fields needed by the dashboard.
+    // Old/new data and other audit details are not returned.
+    const activities = auditRecords.map((audit) => ({
+      _id: audit._id,
+      entity: audit.entity,
+      action: audit.action,
+      userId: audit.userId
+        ? {
+          name: audit.userId.name || "",
+        }
+        : null,
+      description: audit.description || "",
+      createdAt: audit.createdAt || null,
+    }));
+
+    const totalPages = Math.ceil(
+      totalActivities / limit,
+    );
 
     // --------------------------------------------------------
     // RESPONSE
@@ -129,36 +211,26 @@ const getDashboard = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-
       todayTrips: formattedTodayTrips,
-
       upcomingTrips: formattedUpcomingTrips,
-
-      activities: [],
-
+      activities,
       activityPagination: {
-        page: 1,
-
-        limit: 10,
-
-        total: 0,
-
-        totalPages: 0,
-
-        hasNextPage: false,
-
-        hasPreviousPage: false,
+        page,
+        limit,
+        total: totalActivities,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
       },
     });
   } catch (error) {
-    console.error("GET DASHBOARD ERROR:", error);
-
     return res.status(500).json({
       success: false,
-
       message: "Failed to load dashboard",
-
-      error: process.env.NODE_ENV === "development" ? error.message : undefined,
+      error:
+        process.env.NODE_ENV === "development"
+          ? error.message
+          : undefined,
     });
   }
 };

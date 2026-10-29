@@ -36,8 +36,9 @@ const roomSchema = new mongoose.Schema(
     },
 
     note: {
-      type: [String],
-      default: [],
+      type: String,
+      default: "",
+      trim: true,
     },
   },
   {

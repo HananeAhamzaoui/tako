@@ -61,8 +61,6 @@ const customerBulkPermission = (anyPermission) => {
 
       next();
     } catch (error) {
-      console.error("CUSTOMER BULK PERMISSION ERROR:", error);
-
       return res.status(500).json({
         message: error.message,
       });

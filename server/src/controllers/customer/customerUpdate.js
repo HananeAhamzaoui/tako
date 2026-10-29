@@ -57,8 +57,6 @@ const runAudit = async (auditFunction, data) => {
   try {
     return await auditFunction(data);
   } catch (error) {
-    // Audit failure should not turn a successful update into a failure.
-    console.error("AUDIT ERROR:", error);
     return null;
   }
 };
@@ -1063,25 +1061,7 @@ exports.updateCustomer = async (req, res) => {
             tripName,
             tripChanged: false,
           });
-        } else {
-          console.error(
-            "ROOM AUDIT SKIPPED: Missing room number or hotel name.",
-            {
-              oldRoomNumber: oldRoom.number,
-              oldHotelName,
-              newRoomNumber: newRoom.number,
-              newHotelName,
-            },
-          );
         }
-      } else {
-        console.error(
-          "ROOM AUDIT SKIPPED: Could not find both rooms.",
-          {
-            oldRoomId,
-            newRoomId,
-          },
-        );
       }
     }
 
@@ -1183,8 +1163,6 @@ exports.updateCustomer = async (req, res) => {
       account: finalUpdatedAccount,
     });
   } catch (error) {
-    console.error("UPDATE CUSTOMER ERROR:", error);
-
     if (error.statusCode) {
       return res.status(error.statusCode).json({
         message: error.message,

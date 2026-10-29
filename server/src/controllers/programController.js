@@ -1,7 +1,33 @@
+
 const Program = require("../models/Program");
 const TripProgram = require("../models/TripProgram");
 const Customer = require("../models/Customer");
 const Trip = require("../models/Trip");
+
+// =====================================================
+// PROGRAM AUDITS
+// =====================================================
+
+const {
+  auditProgramCreated,
+  auditProgramUpdated,
+  auditProgramDeleted,
+} = require("../audits");
+
+// =====================================================
+// SAFE PROGRAM AUDIT
+// =====================================================
+
+const safeProgramAudit = async (label, callback) => {
+  try {
+    const result = await callback();
+
+    return result;
+  } catch (error) {
+    // Audit errors must not break program operations.
+    return null;
+  }
+};
 
 // =====================================================
 // GET ALL PROGRAMS
@@ -41,8 +67,6 @@ exports.getPrograms = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error("GET PROGRAMS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -85,8 +109,6 @@ exports.getProgram = async (req, res) => {
       })),
     });
   } catch (error) {
-    console.error("GET PROGRAM ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -116,8 +138,6 @@ exports.getProgramsByTrip = async (req, res) => {
 
     res.json(programs);
   } catch (error) {
-    console.error("GET PROGRAMS BY TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -157,6 +177,17 @@ exports.createProgram = async (req, res) => {
     }
 
     // ===============================================
+    // AUDIT PROGRAM CREATED
+    // ===============================================
+
+    await safeProgramAudit("AUDIT PROGRAM CREATED", () =>
+      auditProgramCreated({
+        program,
+        userId: req.user?.id,
+      }),
+    );
+
+    // ===============================================
     // RESPONSE
     // ===============================================
 
@@ -170,8 +201,6 @@ exports.createProgram = async (req, res) => {
       tripId: tripProgram?.trip ?? null,
     });
   } catch (error) {
-    console.error("CREATE PROGRAM ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -195,6 +224,12 @@ exports.updateProgram = async (req, res) => {
     }
 
     // ===============================================
+    // OLD DATA FOR AUDIT
+    // ===============================================
+
+    const oldRecord = program.toObject();
+
+    // ===============================================
     // UPDATE ONLY PROGRAM INFORMATION
     // ===============================================
 
@@ -209,13 +244,23 @@ exports.updateProgram = async (req, res) => {
     await program.save();
 
     // ===============================================
+    // AUDIT PROGRAM UPDATED
+    // ===============================================
+
+    await safeProgramAudit("AUDIT PROGRAM UPDATED", () =>
+      auditProgramUpdated({
+        oldRecord,
+        newRecord: program,
+        userId: req.user?.id,
+      }),
+    );
+
+    // ===============================================
     // RESPONSE
     // ===============================================
 
     res.json(program);
   } catch (error) {
-    console.error("UPDATE PROGRAM ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -259,8 +304,6 @@ exports.updateProgramNumber = async (req, res) => {
 
     res.json(tripProgram);
   } catch (error) {
-    console.error("UPDATE PROGRAM NUMBER ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -286,6 +329,12 @@ exports.deleteProgram = async (req, res) => {
         message: "Program not found",
       });
     }
+
+    // ===============================================
+    // SAVE PROGRAM DATA FOR AUDIT
+    // ===============================================
+
+    const deletedProgram = program.toObject();
 
     // ===============================================
     // SAVE TRIP RELATIONSHIPS
@@ -325,6 +374,17 @@ exports.deleteProgram = async (req, res) => {
     await Program.findByIdAndDelete(program._id);
 
     // ===============================================
+    // AUDIT PROGRAM DELETED
+    // ===============================================
+
+    await safeProgramAudit("AUDIT PROGRAM DELETED", () =>
+      auditProgramDeleted({
+        program: deletedProgram,
+        userId: req.user?.id,
+      }),
+    );
+
+    // ===============================================
     // RESPONSE
     // ===============================================
 
@@ -336,8 +396,6 @@ exports.deleteProgram = async (req, res) => {
       customersUpdated: updatedCustomers.modifiedCount ?? 0,
     });
   } catch (error) {
-    console.error("DELETE PROGRAM ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -396,8 +454,6 @@ exports.attachProgramToTrip = async (req, res) => {
       tripId: tripProgram.trip,
     });
   } catch (error) {
-    console.error("ATTACH PROGRAM TO TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -441,8 +497,6 @@ exports.detachProgramFromTrip = async (req, res) => {
       message: "Program removed from trip",
     });
   } catch (error) {
-    console.error("DETACH PROGRAM FROM TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

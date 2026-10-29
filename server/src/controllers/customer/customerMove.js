@@ -27,7 +27,6 @@ const runAudit = async (auditFunction, data) => {
   try {
     return await auditFunction(data);
   } catch (error) {
-    console.error("AUDIT ERROR:", error);
     return null;
   }
 };
@@ -184,7 +183,7 @@ exports.moveCustomerTrip = async (req, res) => {
     if (
       !destinationRoom.tripId ||
       String(destinationRoom.tripId) !==
-        String(newTrip._id)
+      String(newTrip._id)
     ) {
       return res.status(400).json({
         message:
@@ -199,7 +198,7 @@ exports.moveCustomerTrip = async (req, res) => {
     if (
       customer.tripId &&
       String(customer.tripId) ===
-        String(newTrip._id)
+      String(newTrip._id)
     ) {
       const oldRoom = await loadRoomWithHotel(
         customer.roomId,
@@ -319,8 +318,8 @@ exports.moveCustomerTrip = async (req, res) => {
 
     const oldTrips = oldTripIds.length
       ? await Trip.find({
-          _id: { $in: oldTripIds },
-        }).select("_id name title")
+        _id: { $in: oldTripIds },
+      }).select("_id name title")
       : [];
 
     const oldTripNameById = new Map(
@@ -477,8 +476,8 @@ exports.moveCustomerTrip = async (req, res) => {
 
       const previousTripName = previousTripId
         ? oldTripNameById.get(
-            String(previousTripId),
-          ) || ""
+          String(previousTripId),
+        ) || ""
         : "";
 
       // Update the customer.
@@ -581,8 +580,6 @@ exports.moveCustomerTrip = async (req, res) => {
       movedCustomersCount: movedCustomers.length,
     });
   } catch (error) {
-    console.error("MOVE CUSTOMER TRIP ERROR:", error);
-
     return res.status(error.statusCode || 500).json({
       message:
         error.message || "Failed to move customer",

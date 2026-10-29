@@ -1,4 +1,3 @@
-
 const path = require("path");
 
 const { PDFDocument } = require("pdf-lib");
@@ -738,11 +737,6 @@ const splitTickets = async (req, res) => {
           file: imagePath,
         });
       } catch (pageError) {
-        console.error(
-          `TICKET PAGE ${pageNumber} ERROR:`,
-          pageError,
-        );
-
         errors.push({
           page: pageNumber,
           message: pageError.message,
@@ -766,8 +760,6 @@ const splitTickets = async (req, res) => {
       errors,
     });
   } catch (error) {
-    console.error("SPLIT TICKETS ERROR:", error);
-
     return res.status(500).json({
       message: "Failed to split tickets",
       error: error.message,
@@ -776,12 +768,7 @@ const splitTickets = async (req, res) => {
     if (pdf) {
       try {
         await pdf.destroy();
-      } catch (cleanupError) {
-        console.error(
-          "PDF CLEANUP ERROR:",
-          cleanupError,
-        );
-      }
+      } catch (cleanupError) { }
     }
   }
 };

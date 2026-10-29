@@ -2,10 +2,6 @@ const express = require("express");
 
 const router = express.Router();
 
-// =====================================================
-// CONTROLLER
-// =====================================================
-
 const {
   getCustomers,
   getCustomer,
@@ -23,25 +19,16 @@ const {
   deleteCustomersMany,
 } = require("../controllers/customerController");
 
-// =====================================================
 // AUTH & PERMISSIONS
-// =====================================================
-
 const auth = require("../middleware/auth");
 const permission = require("../middleware/permission");
 const customerPermission = require("../middleware/customerPermission");
 const customerBulkPermission = require("../middleware/customerBulkPermission");
 
-// =====================================================
 // GET ALL
-// =====================================================
-
 router.get("/", auth, permission("customers.read"), getCustomers);
 
-// =====================================================
 // GET BY TRIP
-// =====================================================
-
 router.get(
   "/trip/:tripId",
   auth,
@@ -49,10 +36,7 @@ router.get(
   getCustomersByTrip,
 );
 
-// =====================================================
 // GET ALL FOR TRIP
-// =====================================================
-
 router.get(
   "/trip/:tripId/all",
   auth,
@@ -60,23 +44,13 @@ router.get(
   getCustomersForTrip,
 );
 
-// =====================================================
 // GET ONE
-// =====================================================
-
 router.get("/:id", auth, permission("customers.read"), getCustomer);
 
-// =====================================================
 // CREATE
-// =====================================================
-
 router.post("/", auth, permission("customers.create"), createCustomer);
 
-// =====================================================
 // RESERVE SEATS
-// IMPORTANT: MUST BE BEFORE /:id
-// =====================================================
-
 router.post(
   "/reserve",
   auth,
@@ -84,11 +58,7 @@ router.post(
   reserveSeats,
 );
 
-
-// =====================================================
 // MOVE SINGLE CUSTOMER TO ANOTHER TRIP
-// =====================================================
-
 router.put(
   "/:id/move-trip",
   auth,
@@ -97,10 +67,7 @@ router.put(
   moveCustomerTrip,
 );
 
-// =====================================================
 // UPDATE SINGLE CUSTOMER
-// =====================================================
-
 router.put(
   "/:id",
   auth,
@@ -109,11 +76,7 @@ router.put(
   updateCustomer,
 );
 
-// =====================================================
 // DELETE MANY
-// IMPORTANT: MUST BE BEFORE /:id
-// =====================================================
-
 router.delete(
   "/delete-many",
   auth,
@@ -122,10 +85,7 @@ router.delete(
   deleteCustomersMany,
 );
 
-// =====================================================
 // DELETE SINGLE CUSTOMER
-// =====================================================
-
 router.delete(
   "/:id",
   auth,

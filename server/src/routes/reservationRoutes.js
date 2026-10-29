@@ -7,10 +7,7 @@ const reservationController = require("../controllers/reservationController");
 const auth = require("../middleware/auth");
 const permission = require("../middleware/permission");
 
-// =====================================================
 // GET ALL RESERVATIONS
-// =====================================================
-
 router.get(
   "/",
   auth,
@@ -18,10 +15,7 @@ router.get(
   reservationController.getReservations,
 );
 
-// =====================================================
 // GET RESERVATIONS BY TRIP
-// =====================================================
-
 router.get(
   "/trip/:tripId",
   auth,
@@ -29,10 +23,7 @@ router.get(
   reservationController.getReservationsByTrip,
 );
 
-// =====================================================
 // GET ALL CUSTOMERS FOR TRIP
-// =====================================================
-
 router.get(
   "/trip/:tripId/customers",
   auth,
@@ -40,10 +31,7 @@ router.get(
   reservationController.getCustomersForTrip,
 );
 
-// =====================================================
 // GET ONE RESERVATION
-// =====================================================
-
 router.get(
   "/:id",
   auth,
@@ -51,10 +39,7 @@ router.get(
   reservationController.getReservation,
 );
 
-// =====================================================
 // CREATE RESERVATION
-// =====================================================
-
 router.post(
   "/",
   auth,
@@ -62,10 +47,7 @@ router.post(
   reservationController.createReservation,
 );
 
-// =====================================================
 // ASSIGN CUSTOMER TO RESERVATION
-// =====================================================
-
 router.post(
   "/:reservationId/customers",
   auth,
@@ -73,10 +55,7 @@ router.post(
   reservationController.assignCustomerToReservation,
 );
 
-// =====================================================
 // REMOVE CUSTOMER FROM RESERVATION
-// =====================================================
-
 router.delete(
   "/:reservationId/customers/:customerId",
   auth,
@@ -84,10 +63,7 @@ router.delete(
   reservationController.removeCustomerFromReservation,
 );
 
-// =====================================================
 // UPDATE RESERVATION
-// =====================================================
-
 router.put(
   "/:id",
   auth,
@@ -95,10 +71,7 @@ router.put(
   reservationController.updateReservation,
 );
 
-// =====================================================
 // DELETE RESERVATION
-// =====================================================
-
 router.delete(
   "/:id",
   auth,

@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const Reservation = require("../models/Reservation");
@@ -5,6 +6,18 @@ const Hotel = require("../models/Hotel");
 const Trip = require("../models/Trip");
 const TripHotel = require("../models/TripHotel");
 const Customer = require("../models/Customer");
+
+// =====================================================
+// RESERVATION AUDITS
+// =====================================================
+
+const {
+  auditReservationCreated,
+  auditReservationUpdated,
+  auditReservationDeleted,
+  auditCustomerAssignedToReservation,
+  auditCustomerRemovedFromReservation,
+} = require("../audits");
 
 // =====================================================
 // CUSTOMER CONTROLLER
@@ -30,6 +43,91 @@ const isHotelAttachedToTrip = async (tripId, hotelId) => {
 };
 
 // =====================================================
+// RESERVATION AUDIT HELPERS
+// =====================================================
+
+const getReservationAuditContext = async (
+  reservation,
+  trip = null,
+) => {
+  if (!reservation) {
+    return {
+      reservationNumber: "",
+      tripName: "",
+    };
+  }
+
+  try {
+    const reservationNumber = String(
+      reservation.number ?? "",
+    ).trim();
+
+    let resolvedTrip = trip;
+
+    if (!resolvedTrip) {
+      const tripId =
+        reservation.tripId?._id ||
+        reservation.tripId;
+
+      if (tripId) {
+        resolvedTrip = await Trip.findById(tripId).lean();
+      }
+    }
+
+    const tripName =
+      resolvedTrip?.name ||
+      resolvedTrip?.title ||
+      "";
+
+    return {
+      reservationNumber,
+      tripName,
+      trip: resolvedTrip,
+    };
+  } catch (error) {
+    return {
+      reservationNumber: "",
+      tripName: "",
+    };
+  }
+};
+
+// =====================================================
+// CUSTOMER RESERVATION AUDIT CONTEXT
+// =====================================================
+
+const getCustomerReservationAuditContext = async (reservation) => {
+  const tripId = reservation.tripId?._id || reservation.tripId;
+  const hotelId = reservation.hotelId?._id || reservation.hotelId;
+
+  const [trip, hotel] = await Promise.all([
+    tripId ? Trip.findById(tripId).lean() : null,
+    hotelId ? Hotel.findById(hotelId).lean() : null,
+  ]);
+
+  return {
+    reservationNumber: String(reservation.number ?? "").trim(),
+    tripName: trip?.name || trip?.title || "",
+    hotelName: hotel?.name || "",
+  };
+};
+
+// =====================================================
+// SAFE RESERVATION AUDIT
+// =====================================================
+
+const safeReservationAudit = async (label, callback) => {
+  try {
+    const result = await callback();
+
+    return result;
+  } catch (error) {
+    // Audit failures must not break reservation operations.
+    return null;
+  }
+};
+
+// =====================================================
 // GET ALL RESERVATIONS
 // =====================================================
 
@@ -45,8 +143,6 @@ exports.getReservations = async (req, res) => {
 
     res.json(reservations);
   } catch (error) {
-    console.error("GET RESERVATIONS ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -99,8 +195,6 @@ exports.getReservation = async (req, res) => {
       remaining: Math.max(reservation.capacity - occupancy, 0),
     });
   } catch (error) {
-    console.error("GET RESERVATION ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -227,8 +321,6 @@ exports.getReservationsByTrip = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    console.error("GET RESERVATIONS BY TRIP ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -390,10 +482,27 @@ exports.createReservation = async (req, res) => {
       .populate("hotelId")
       .lean();
 
+    // -------------------------------------------------
+    // AUDIT RESERVATION CREATED
+    // -------------------------------------------------
+
+    const auditContext = await getReservationAuditContext(
+      reservation,
+      trip,
+    );
+
+    await safeReservationAudit(
+      "AUDIT RESERVATION CREATED",
+      () =>
+        auditReservationCreated({
+          reservation,
+          userId: req.user?.id,
+          context: auditContext,
+        }),
+    );
+
     res.status(201).json(populatedReservation);
   } catch (error) {
-    console.error("CREATE RESERVATION ERROR:", error);
-
     if (error.code === 11000) {
       return res.status(409).json({
         message:
@@ -441,6 +550,12 @@ exports.updateReservation = async (req, res) => {
         message: "الحجز غير موجود",
       });
     }
+
+    // -------------------------------------------------
+    // OLD DATA FOR AUDIT
+    // -------------------------------------------------
+
+    const oldRecord = reservation.toObject();
 
     // -------------------------------------------------
     // VALIDATE TRIP
@@ -579,10 +694,28 @@ exports.updateReservation = async (req, res) => {
       .populate("hotelId")
       .lean();
 
+    // -------------------------------------------------
+    // AUDIT RESERVATION UPDATED
+    // -------------------------------------------------
+
+    const auditContext = await getReservationAuditContext(
+      reservation,
+      trip,
+    );
+
+    await safeReservationAudit(
+      "AUDIT RESERVATION UPDATED",
+      () =>
+        auditReservationUpdated({
+          oldRecord,
+          newRecord: reservation,
+          userId: req.user?.id,
+          context: auditContext,
+        }),
+    );
+
     res.json(populatedReservation);
   } catch (error) {
-    console.error("UPDATE RESERVATION ERROR:", error);
-
     if (error.code === 11000) {
       return res.status(409).json({
         message:
@@ -643,10 +776,32 @@ exports.deleteReservation = async (req, res) => {
     }
 
     // -------------------------------------------------
+    // GET AUDIT CONTEXT BEFORE DELETION
+    // -------------------------------------------------
+
+    const auditContext = await getReservationAuditContext(
+      reservation,
+    );
+
+    // -------------------------------------------------
     // DELETE
     // -------------------------------------------------
 
     await Reservation.findByIdAndDelete(id);
+
+    // -------------------------------------------------
+    // AUDIT RESERVATION DELETED
+    // -------------------------------------------------
+
+    await safeReservationAudit(
+      "AUDIT RESERVATION DELETED",
+      () =>
+        auditReservationDeleted({
+          reservation,
+          userId: req.user?.id,
+          context: auditContext,
+        }),
+    );
 
     // -------------------------------------------------
     // RESPONSE
@@ -656,8 +811,6 @@ exports.deleteReservation = async (req, res) => {
       message: "تم حذف الحجز بنجاح",
     });
   } catch (error) {
-    console.error("DELETE RESERVATION ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });
@@ -766,9 +919,29 @@ exports.assignCustomerToReservation = async (req, res) => {
       });
     }
 
+    const oldCustomer = customer.toObject();
+
     customer.reservationId = reservation._id;
 
     await customer.save();
+
+    // -------------------------------------------------
+    // AUDIT CUSTOMER ASSIGNED TO RESERVATION
+    // -------------------------------------------------
+
+    await safeReservationAudit(
+      "AUDIT CUSTOMER ASSIGNED TO RESERVATION",
+      async () => {
+        const context = await getCustomerReservationAuditContext(reservation);
+        return auditCustomerAssignedToReservation({
+          oldCustomer,
+          newCustomer: customer,
+          reservation,
+          userId: req.user?.id,
+          context,
+        });
+      },
+    );
 
     // -------------------------------------------------
     // RESPONSE
@@ -786,8 +959,6 @@ exports.assignCustomerToReservation = async (req, res) => {
       customer: updatedCustomer,
     });
   } catch (error) {
-    console.error("ASSIGN CUSTOMER ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -861,9 +1032,29 @@ exports.removeCustomerFromReservation = async (req, res) => {
     // REMOVE
     // -------------------------------------------------
 
+    const oldCustomer = customer.toObject();
+
     customer.reservationId = null;
 
     await customer.save();
+
+    // -------------------------------------------------
+    // AUDIT CUSTOMER REMOVED FROM RESERVATION
+    // -------------------------------------------------
+
+    await safeReservationAudit(
+      "AUDIT CUSTOMER REMOVED FROM RESERVATION",
+      async () => {
+        const context = await getCustomerReservationAuditContext(reservation);
+        return auditCustomerRemovedFromReservation({
+          oldCustomer,
+          newCustomer: customer,
+          reservation,
+          userId: req.user?.id,
+          context,
+        });
+      },
+    );
 
     // -------------------------------------------------
     // RESPONSE
@@ -873,8 +1064,6 @@ exports.removeCustomerFromReservation = async (req, res) => {
       message: "تمت إزالة المعتمر من الحجز بنجاح",
     });
   } catch (error) {
-    console.error("REMOVE CUSTOMER ERROR:", error);
-
     res.status(500).json({
       message: error.message,
     });

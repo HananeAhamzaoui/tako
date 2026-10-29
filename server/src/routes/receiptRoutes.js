@@ -13,16 +13,10 @@ const permission = require("../middleware/permission");
 
 const router = express.Router();
 
-// =====================================================
 // GET ALL RECEIPTS
-// =====================================================
-
 router.get("/", auth, permission("payments.read"), getReceipts);
 
-// =====================================================
 // GET RECEIPTS FOR ACCOUNT
-// =====================================================
-
 router.get(
   "/account/:accountId",
   auth,
@@ -30,10 +24,7 @@ router.get(
   getAccountReceipts,
 );
 
-// =====================================================
 // GET RECEIPT FOR PAYMENT
-// =====================================================
-
 router.get(
   "/payment/:paymentId",
   auth,
@@ -41,17 +32,10 @@ router.get(
   getReceiptByPayment,
 );
 
-// =====================================================
 // PDF
-// IMPORTANT: PUT THIS BEFORE /:id
-// =====================================================
-
 router.get("/:id/pdf", auth, permission("payments.read"), downloadReceiptPdf);
 
-// =====================================================
 // GET ONE RECEIPT
-// =====================================================
-
 router.get("/:id", auth, permission("payments.read"), getReceipt);
 
 module.exports = router;

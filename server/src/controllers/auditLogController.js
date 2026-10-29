@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const AuditLog = require("../models/AuditLog");
@@ -6,50 +7,79 @@ const AuditLog = require("../models/AuditLog");
 // HELPERS
 // =====================================================
 
+const PER_PAGE = 10;
+
 const isValidObjectId = (id) => {
-  return id && mongoose.Types.ObjectId.isValid(id);
+  return Boolean(id && mongoose.Types.ObjectId.isValid(id));
 };
 
-const PER_PAGE = 50;
+const getPagination = (page) => {
+  const parsedPage = Number.parseInt(page, 10);
+
+  const currentPage =
+    Number.isSafeInteger(parsedPage) && parsedPage > 0
+      ? parsedPage
+      : 1;
+
+  return {
+    page: currentPage,
+    limit: PER_PAGE,
+    skip: (currentPage - 1) * PER_PAGE,
+  };
+};
+
+const getPaginationResponse = (page, total) => ({
+  page,
+  limit: PER_PAGE,
+  total,
+  pages: Math.ceil(total / PER_PAGE),
+});
 
 // =====================================================
 // GET ALL AUDIT LOGS
+// GET /api/audit-logs
 // =====================================================
 
 exports.getAuditLogs = async (req, res) => {
   try {
-    const { action, entity, userId, entityId, search, page = 1 } = req.query;
+    const {
+      action,
+      entity,
+      userId,
+      entityId,
+      search,
+      page = 1,
+    } = req.query;
 
     const filter = {};
 
-    // ===================================================
     // ACTION
-    // ===================================================
-
     if (action) {
-      const allowedActions = ["CREATE", "UPDATE", "DELETE", "UPLOAD"];
+      const normalizedAction = action.trim().toUpperCase();
 
-      if (!allowedActions.includes(action.toUpperCase())) {
+      const allowedActions = [
+        "CREATE",
+        "UPDATE",
+        "DELETE",
+        "UPLOAD",
+        "CLEAR",
+      ];
+
+      if (!allowedActions.includes(normalizedAction)) {
         return res.status(400).json({
           message: "Invalid audit action",
         });
       }
 
-      filter.action = action.toUpperCase();
+      filter.action = normalizedAction;
     }
 
-    // ===================================================
     // ENTITY
-    // ===================================================
-
     if (entity) {
       filter.entity = entity.trim();
     }
 
-    // ===================================================
     // USER
-    // ===================================================
-
     if (userId) {
       if (!isValidObjectId(userId)) {
         return res.status(400).json({
@@ -60,10 +90,7 @@ exports.getAuditLogs = async (req, res) => {
       filter.userId = userId;
     }
 
-    // ===================================================
     // ENTITY ID
-    // ===================================================
-
     if (entityId) {
       if (!isValidObjectId(entityId)) {
         return res.status(400).json({
@@ -74,38 +101,25 @@ exports.getAuditLogs = async (req, res) => {
       filter.entityId = entityId;
     }
 
-    // ===================================================
     // SEARCH
-    // ===================================================
-
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), "i");
+      const escapedSearch = search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      const searchRegex = new RegExp(escapedSearch, "i");
 
       filter.$or = [
-        {
-          description: searchRegex,
-        },
-        {
-          entity: searchRegex,
-        },
-        {
-          action: searchRegex,
-        },
+        { description: searchRegex },
+        { entity: searchRegex },
+        { action: searchRegex },
       ];
     }
 
-    // ===================================================
     // PAGINATION
-    // =====================================================
+    const pagination = getPagination(page);
 
-    const currentPage = Math.max(Number(page) || 1, 1);
-
-    const skip = (currentPage - 1) * PER_PAGE;
-
-    // =====================================================
     // QUERY
-    // =====================================================
-
     const [logs, total] = await Promise.all([
       AuditLog.find(filter)
         .populate({
@@ -114,31 +128,24 @@ exports.getAuditLogs = async (req, res) => {
         })
         .sort({
           createdAt: -1,
+          _id: -1,
         })
-        .skip(skip)
+        .skip(pagination.skip)
         .limit(PER_PAGE)
         .lean(),
 
       AuditLog.countDocuments(filter),
     ]);
 
-    // =====================================================
     // RESPONSE
-    // =====================================================
-
     return res.json({
       logs,
-
-      pagination: {
-        page: currentPage,
-        limit: PER_PAGE,
+      pagination: getPaginationResponse(
+        pagination.page,
         total,
-        pages: Math.ceil(total / PER_PAGE),
-      },
+      ),
     });
   } catch (error) {
-    console.error("GET AUDIT LOGS ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -147,6 +154,7 @@ exports.getAuditLogs = async (req, res) => {
 
 // =====================================================
 // GET ONE AUDIT LOG
+// GET /api/audit-logs/:id
 // =====================================================
 
 exports.getAuditLog = async (req, res) => {
@@ -177,8 +185,6 @@ exports.getAuditLog = async (req, res) => {
 
     return res.json(auditLog);
   } catch (error) {
-    console.error("GET AUDIT LOG ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -187,6 +193,7 @@ exports.getAuditLog = async (req, res) => {
 
 // =====================================================
 // GET AUDIT LOGS FOR ENTITY
+// GET /api/audit-logs/entity/:entity/:entityId
 // =====================================================
 
 exports.getEntityAuditLogs = async (req, res) => {
@@ -206,9 +213,7 @@ exports.getEntityAuditLogs = async (req, res) => {
       });
     }
 
-    const currentPage = Math.max(Number(page) || 1, 1);
-
-    const skip = (currentPage - 1) * PER_PAGE;
+    const pagination = getPagination(page);
 
     const filter = {
       entity,
@@ -226,8 +231,9 @@ exports.getEntityAuditLogs = async (req, res) => {
         })
         .sort({
           createdAt: -1,
+          _id: -1,
         })
-        .skip(skip)
+        .skip(pagination.skip)
         .limit(PER_PAGE)
         .lean(),
 
@@ -236,17 +242,12 @@ exports.getEntityAuditLogs = async (req, res) => {
 
     return res.json({
       logs,
-
-      pagination: {
-        page: currentPage,
-        limit: PER_PAGE,
+      pagination: getPaginationResponse(
+        pagination.page,
         total,
-        pages: Math.ceil(total / PER_PAGE),
-      },
+      ),
     });
   } catch (error) {
-    console.error("GET ENTITY AUDIT LOGS ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });
@@ -255,6 +256,7 @@ exports.getEntityAuditLogs = async (req, res) => {
 
 // =====================================================
 // GET AUDIT LOGS FOR USER
+// GET /api/audit-logs/user/:userId
 // =====================================================
 
 exports.getUserAuditLogs = async (req, res) => {
@@ -268,9 +270,7 @@ exports.getUserAuditLogs = async (req, res) => {
       });
     }
 
-    const currentPage = Math.max(Number(page) || 1, 1);
-
-    const skip = (currentPage - 1) * PER_PAGE;
+    const pagination = getPagination(page);
 
     const filter = {
       userId,
@@ -287,8 +287,9 @@ exports.getUserAuditLogs = async (req, res) => {
         })
         .sort({
           createdAt: -1,
+          _id: -1,
         })
-        .skip(skip)
+        .skip(pagination.skip)
         .limit(PER_PAGE)
         .lean(),
 
@@ -297,17 +298,12 @@ exports.getUserAuditLogs = async (req, res) => {
 
     return res.json({
       logs,
-
-      pagination: {
-        page: currentPage,
-        limit: PER_PAGE,
+      pagination: getPaginationResponse(
+        pagination.page,
         total,
-        pages: Math.ceil(total / PER_PAGE),
-      },
+      ),
     });
   } catch (error) {
-    console.error("GET USER AUDIT LOGS ERROR:", error);
-
     return res.status(500).json({
       message: error.message,
     });

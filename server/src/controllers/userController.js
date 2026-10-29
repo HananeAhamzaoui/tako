@@ -34,8 +34,6 @@ exports.getUsers = async (req, res) => {
 
     res.json(users);
   } catch (error) {
-    console.error("GET USERS ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء تحميل المستخدمين.",
     });
@@ -110,8 +108,6 @@ exports.createUser = async (req, res) => {
 
     res.status(201).json(user);
   } catch (error) {
-    console.error("CREATE USER ERROR:", error);
-
     if (error.code === 11000) {
       return res.status(409).json({
         message: "اسم المستخدم موجود بالفعل. اختر اسم مستخدم آخر.",
@@ -238,8 +234,6 @@ exports.updateUser = async (req, res) => {
 
     res.json(user);
   } catch (error) {
-    console.error("UPDATE USER ERROR:", error);
-
     if (error.code === 11000) {
       return res.status(409).json({
         message: "اسم المستخدم مستخدم من قبل حساب آخر.",
@@ -298,8 +292,6 @@ exports.deleteUser = async (req, res) => {
       message: "تم حذف المستخدم بنجاح.",
     });
   } catch (error) {
-    console.error("DELETE USER ERROR:", error);
-
     res.status(500).json({
       message: "حدث خطأ أثناء حذف المستخدم.",
     });
