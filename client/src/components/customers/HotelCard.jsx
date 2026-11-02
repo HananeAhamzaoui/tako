@@ -8,6 +8,7 @@ import {
   Users,
   Layers3,
   Plus,
+  Pencil,
   ChevronLeft,
   ChevronUp,
   StickyNote,
@@ -21,15 +22,13 @@ export default function HotelCard({
   openRoomModal,
   openCustomerModal,
   openEditRoomModal,
+  openEditHotelModal,
   onDeleteRoom,
   canCreateRoom,
   canCreateCustomer,
   canUpdateRoom,
   canDeleteRoom,
-
-  // =====================================================
-  // BULK CUSTOMER SELECTION
-  // =====================================================
+  canUpdateHotel = false,
 
   selectedCustomerIds = [],
   isCustomerSelected,
@@ -49,164 +48,104 @@ export default function HotelCard({
   const colorPalettes = [
     {
       name: "blue",
-
       header: "from-blue-50 via-indigo-50 to-blue-100",
-
       headerHover:
         "group-hover:from-blue-100 group-hover:via-indigo-100 group-hover:to-blue-200",
-
       border: "border-blue-200/70",
       borderHover: "hover:border-blue-300",
-
       accent: "from-blue-500 via-indigo-500 to-blue-600",
-
       icon: "bg-blue-100 text-blue-600",
-
       stat: "bg-blue-50/70",
       statIcon: "text-blue-500",
-
       room: "from-blue-50/70 via-indigo-50/50 to-white",
-
       roomHover:
         "group-hover:from-blue-100 group-hover:via-indigo-50 group-hover:to-blue-50",
-
       roomBorder: "border-blue-100/80",
-
       progress: "from-blue-500 to-indigo-500",
     },
     {
       name: "emerald",
-
       header: "from-emerald-50 via-teal-50 to-emerald-100",
-
       headerHover:
         "group-hover:from-emerald-100 group-hover:via-teal-100 group-hover:to-emerald-200",
-
       border: "border-emerald-200/70",
       borderHover: "hover:border-emerald-300",
-
       accent: "from-emerald-500 via-teal-500 to-emerald-600",
-
       icon: "bg-emerald-100 text-emerald-600",
-
       stat: "bg-emerald-50/70",
       statIcon: "text-emerald-500",
-
       room: "from-emerald-50/70 via-teal-50/50 to-white",
-
       roomHover:
         "group-hover:from-emerald-100 group-hover:via-teal-50 group-hover:to-emerald-50",
-
       roomBorder: "border-emerald-100/80",
-
       progress: "from-emerald-500 to-teal-500",
     },
     {
       name: "violet",
-
       header: "from-violet-50 via-purple-50 to-violet-100",
-
       headerHover:
         "group-hover:from-violet-100 group-hover:via-purple-100 group-hover:to-violet-200",
-
       border: "border-violet-200/70",
       borderHover: "hover:border-violet-300",
-
       accent: "from-violet-500 via-purple-500 to-violet-600",
-
       icon: "bg-violet-100 text-violet-600",
-
       stat: "bg-violet-50/70",
       statIcon: "text-violet-500",
-
       room: "from-violet-50/70 via-purple-50/50 to-white",
-
       roomHover:
         "group-hover:from-violet-100 group-hover:via-purple-50 group-hover:to-violet-50",
-
       roomBorder: "border-violet-100/80",
-
       progress: "from-violet-500 to-purple-500",
     },
     {
       name: "orange",
-
       header: "from-orange-50 via-amber-50 to-orange-100",
-
       headerHover:
         "group-hover:from-orange-100 group-hover:via-amber-100 group-hover:to-orange-200",
-
       border: "border-orange-200/70",
       borderHover: "hover:border-orange-300",
-
       accent: "from-orange-500 via-amber-500 to-orange-600",
-
       icon: "bg-orange-100 text-orange-600",
-
       stat: "bg-orange-50/70",
       statIcon: "text-orange-500",
-
       room: "from-orange-50/70 via-amber-50/50 to-white",
-
       roomHover:
         "group-hover:from-orange-100 group-hover:via-amber-50 group-hover:to-orange-50",
-
       roomBorder: "border-orange-100/80",
-
       progress: "from-orange-500 to-amber-500",
     },
     {
       name: "rose",
-
       header: "from-rose-50 via-pink-50 to-rose-100",
-
       headerHover:
         "group-hover:from-rose-100 group-hover:via-pink-100 group-hover:to-rose-200",
-
       border: "border-rose-200/70",
       borderHover: "hover:border-rose-300",
-
       accent: "from-rose-500 via-pink-500 to-rose-600",
-
       icon: "bg-rose-100 text-rose-600",
-
       stat: "bg-rose-50/70",
       statIcon: "text-rose-500",
-
       room: "from-rose-50/70 via-pink-50/50 to-white",
-
       roomHover:
         "group-hover:from-rose-100 group-hover:via-pink-50 group-hover:to-rose-50",
-
       roomBorder: "border-rose-100/80",
-
       progress: "from-rose-500 to-pink-500",
     },
     {
       name: "cyan",
-
       header: "from-cyan-50 via-sky-50 to-cyan-100",
-
       headerHover:
         "group-hover:from-cyan-100 group-hover:via-sky-100 group-hover:to-cyan-200",
-
       border: "border-cyan-200/70",
       borderHover: "hover:border-cyan-300",
-
       accent: "from-cyan-500 via-sky-500 to-cyan-600",
-
       icon: "bg-cyan-100 text-cyan-600",
-
       stat: "bg-cyan-50/70",
       statIcon: "text-cyan-500",
-
       room: "from-cyan-50/70 via-sky-50/50 to-white",
-
       roomHover:
         "group-hover:from-cyan-100 group-hover:via-sky-50 group-hover:to-cyan-50",
-
       roomBorder: "border-cyan-100/80",
-
       progress: "from-cyan-500 to-sky-500",
     },
   ];
@@ -231,20 +170,29 @@ export default function HotelCard({
   const totalCustomers = rooms.reduce(
     (total, room) =>
       total +
-      (Array.isArray(room?.customers) ? room.customers.length : 0),
+      (Array.isArray(room?.customers)
+        ? room.customers.length
+        : 0),
     0
   );
 
   const totalCapacity = rooms.reduce(
-    (total, room) => total + Number(room?.capacity || 0),
+    (total, room) =>
+      total + Number(room?.capacity || 0),
     0
   );
 
-  const availableBeds = Math.max(totalCapacity - totalCustomers, 0);
+  const availableBeds = Math.max(
+    totalCapacity - totalCustomers,
+    0
+  );
 
   const occupancyPercentage =
     totalCapacity > 0
-      ? Math.min((totalCustomers / totalCapacity) * 100, 100)
+      ? Math.min(
+        (totalCustomers / totalCapacity) * 100,
+        100
+      )
       : 0;
 
   // =====================================================
@@ -277,6 +225,24 @@ export default function HotelCard({
       openEditRoomModal(room, hotelInfo);
     }
   };
+
+  // =====================================================
+  // EDIT HOTEL
+  // =====================================================
+
+  const handleEditHotel = () => {
+    if (!canUpdateHotel || !hotelInfo?._id) {
+      return;
+    }
+
+    if (typeof openEditHotelModal === "function") {
+      openEditHotelModal(hotelInfo);
+    }
+  };
+
+  // =====================================================
+  // DELETE ROOM
+  // =====================================================
 
   const handleDeleteRoom = (room) => {
     if (typeof onDeleteRoom === "function") {
@@ -372,8 +338,13 @@ export default function HotelCard({
 
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 sm:text-sm">
                     <span>(</span>
+
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span>{hotelInfo?.city || "لا توجد مدينة"}</span>
+
+                    <span>
+                      {hotelInfo?.city || "لا توجد مدينة"}
+                    </span>
+
                     <span>)</span>
                   </span>
                 </div>
@@ -392,38 +363,69 @@ export default function HotelCard({
               </div>
             </div>
 
-            {/* COLLAPSE BUTTON */}
+            {/* HOTEL ACTION BUTTONS */}
 
-            <button
-              type="button"
-              onClick={() => setCollapsed((prev) => !prev)}
-              className="
-                flex
-                h-9
-                w-9
-                shrink-0
-                items-center
-                justify-center
-                rounded-xl
-                bg-white/60
-                text-slate-500
-                shadow-sm
-                backdrop-blur-sm
-                transition-all
-                duration-200
-                hover:bg-white
-                hover:text-slate-800
-                active:scale-95
-              "
-              aria-label={collapsed ? "فتح الفندق" : "طي الفندق"}
-              aria-expanded={!collapsed}
-            >
-              {collapsed ? (
-                <ChevronLeft className="h-4 w-4" />
-              ) : (
-                <ChevronUp className="h-4 w-4" />
+            <div className="flex shrink-0 items-center gap-2">
+              {/* =================================================
+                  EDIT HOTEL
+              ================================================= */}
+
+              {canUpdateHotel && (
+                <button
+                  type="button"
+                  onClick={handleEditHotel}
+                  disabled={
+                    !hotelInfo?._id ||
+                    typeof openEditHotelModal !== "function"
+                  }
+                  title="تعديل الفندق"
+                  aria-label="تعديل الفندق"
+                  className="
+                    flex h-9 w-9 items-center justify-center
+                    rounded-xl bg-white/60 text-[#2E72A8]
+                    shadow-sm backdrop-blur-sm
+                    transition-all duration-200
+                    hover:bg-white hover:text-[#245f8d]
+                    active:scale-95
+                    disabled:cursor-not-allowed
+                    disabled:opacity-40
+                  "
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
               )}
-            </button>
+
+              {/* =================================================
+                  COLLAPSE BUTTON
+              ================================================= */}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setCollapsed((prev) => !prev)
+                }
+                className="
+                  flex h-9 w-9 items-center justify-center
+                  rounded-xl bg-white/60 text-slate-500
+                  shadow-sm backdrop-blur-sm
+                  transition-all duration-200
+                  hover:bg-white hover:text-slate-800
+                  active:scale-95
+                "
+                aria-label={
+                  collapsed
+                    ? "فتح الفندق"
+                    : "طي الفندق"
+                }
+                aria-expanded={!collapsed}
+              >
+                {collapsed ? (
+                  <ChevronLeft className="h-4 w-4" />
+                ) : (
+                  <ChevronUp className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* =================================================
@@ -554,9 +556,13 @@ export default function HotelCard({
             </div>
 
             <div className="mt-1 flex justify-between text-[8px] font-medium text-slate-400">
-              <span>{totalCustomers} معتمر</span>
+              <span>
+                {totalCustomers} معتمر
+              </span>
 
-              <span>{totalCapacity} سرير</span>
+              <span>
+                {totalCapacity} سرير
+              </span>
             </div>
           </div>
         </div>

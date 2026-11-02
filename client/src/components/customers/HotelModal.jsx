@@ -14,6 +14,7 @@ import {
   Building2,
   Sparkles,
   AlertCircle,
+  Pencil,
 } from "lucide-react";
 
 import { swalError } from "../../utils/swal";
@@ -24,34 +25,39 @@ export default function HotelModal({
   refresh,
   onSelect,
   selectedHotel = null,
+  editingHotel = null,
   tripId,
 }) {
   // =====================================================
   // MODE
   // =====================================================
 
-  const [mode, setMode] = useState("existing");
+  const isEditing = Boolean(editingHotel?._id);
+
+  const [mode, setMode] = useState(
+    isEditing ? "edit" : "existing"
+  );
 
   // =====================================================
   // EXISTING HOTELS
   // =====================================================
 
   const [hotels, setHotels] = useState([]);
-  const [loadingHotels, setLoadingHotels] = useState(true);
+  const [loadingHotels, setLoadingHotels] = useState(false);
   const [search, setSearch] = useState("");
 
   const [selectedExistingHotel, setSelectedExistingHotel] =
     useState(selectedHotel);
 
   // =====================================================
-  // CREATE FORM
+  // CREATE / EDIT FORM
   // =====================================================
 
   const [form, setForm] = useState({
-    name: "",
-    city: "",
-    type: "اقتصادي",
-    note: "",
+    name: editingHotel?.name || "",
+    city: editingHotel?.city || "",
+    type: editingHotel?.type || "اقتصادي",
+    note: editingHotel?.note || "",
   });
 
   // =====================================================
@@ -61,24 +67,53 @@ export default function HotelModal({
   const [loading, setLoading] = useState(false);
 
   // =====================================================
-  // LOAD HOTELS
+  // SYNC EDIT MODE AND FORM
   // =====================================================
 
   useEffect(() => {
-    if (!tripId) {
-      setLoadingHotels(false);
+    if (isEditing) {
+      setMode("edit");
+
+      setForm({
+        name: editingHotel?.name || "",
+        city: editingHotel?.city || "",
+        type: editingHotel?.type || "اقتصادي",
+        note: editingHotel?.note || "",
+      });
+    } else {
+      setMode("existing");
+
+      setForm({
+        name: "",
+        city: "",
+        type: "اقتصادي",
+        note: "",
+      });
+    }
+  }, [editingHotel, isEditing]);
+
+  useEffect(() => {
+    setSelectedExistingHotel(selectedHotel);
+  }, [selectedHotel]);
+
+  // =====================================================
+  // LOAD HOTELS ONLY IN ADD MODE
+  // =====================================================
+
+  useEffect(() => {
+    if (isEditing || !tripId || mode !== "existing") {
       return;
     }
 
     loadHotels();
-  }, [tripId]);
+  }, [tripId, isEditing, mode]);
 
   // =====================================================
   // LOAD AVAILABLE HOTELS
   // =====================================================
 
   const loadHotels = async () => {
-    if (!tripId) {
+    if (!tripId || isEditing) {
       setHotels([]);
       setLoadingHotels(false);
       return;
@@ -100,11 +135,11 @@ export default function HotelModal({
       // GET HOTELS ALREADY ATTACHED TO THIS TRIP
 
       const tripHotelsResponse = await api.get(
-        `/hotels/trip/${tripId}`,
+        `/hotels/trip/${tripId}`
       );
 
       const currentTripHotels = Array.isArray(
-        tripHotelsResponse.data,
+        tripHotelsResponse.data
       )
         ? tripHotelsResponse.data
         : [];
@@ -121,13 +156,13 @@ export default function HotelModal({
             );
           })
           .filter(Boolean)
-          .map(String),
+          .map(String)
       );
 
       // ONLY SHOW HOTELS NOT ALREADY IN THIS TRIP
 
       const availableHotels = allHotels.filter(
-        (hotel) => !usedHotelIds.has(String(hotel?._id)),
+        (hotel) => !usedHotelIds.has(String(hotel?._id))
       );
 
       setHotels(availableHotels);
@@ -178,7 +213,7 @@ export default function HotelModal({
   // =====================================================
 
   const handleSelectExistingHotel = (hotel) => {
-    if (loading) return;
+    if (loading || isEditing) return;
 
     setSelectedExistingHotel(hotel);
   };
@@ -188,28 +223,39 @@ export default function HotelModal({
   // =====================================================
 
   const confirmExistingHotel = async () => {
-    if (loading) return;
+    if (loading || isEditing) return;
 
     if (!tripId) {
-      await swalError("الرحلة مطلوبة", "يجب اختيار رحلة أولاً");
+      await swalError(
+        "الرحلة مطلوبة",
+        "يجب اختيار رحلة أولاً"
+      );
       return;
     }
 
     if (!selectedExistingHotel?._id) {
-      await swalError("الفندق مطلوب", "اختر فندقًا أولاً");
+      await swalError(
+        "الفندق مطلوب",
+        "اختر فندقًا أولاً"
+      );
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await api.post("/hotels/attach-to-trip", {
-        tripId,
-        hotelId: selectedExistingHotel._id,
-      });
+      const response = await api.post(
+        "/hotels/attach-to-trip",
+        {
+          tripId,
+          hotelId: selectedExistingHotel._id,
+        }
+      );
 
       if (typeof onSelect === "function") {
-        await onSelect(response.data?.hotel || selectedExistingHotel);
+        await onSelect(
+          response.data?.hotel || selectedExistingHotel
+        );
       }
 
       if (typeof refresh === "function") {
@@ -222,7 +268,10 @@ export default function HotelModal({
         error.response?.data?.message ||
         "حدث خطأ أثناء إضافة الفندق إلى الرحلة";
 
-      await swalError("تعذر إضافة الفندق", message);
+      await swalError(
+        "تعذر إضافة الفندق",
+        message
+      );
 
       if (error.response?.status === 409) {
         await loadHotels();
@@ -234,37 +283,61 @@ export default function HotelModal({
   };
 
   // =====================================================
+  // VALIDATE FORM
+  // =====================================================
+
+  const validateForm = async () => {
+    if (!form.name.trim()) {
+      await swalError(
+        "اسم الفندق مطلوب",
+        "أدخل اسم الفندق"
+      );
+      return false;
+    }
+
+    if (!form.city.trim()) {
+      await swalError(
+        "المدينة مطلوبة",
+        "أدخل المدينة"
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  // =====================================================
   // CREATE HOTEL + ATTACH TO TRIP
   // =====================================================
 
   const createHotel = async () => {
-    if (loading) return;
+    if (loading || isEditing) return;
 
     if (!tripId) {
-      await swalError("الرحلة مطلوبة", "يجب اختيار رحلة أولاً");
+      await swalError(
+        "الرحلة مطلوبة",
+        "يجب اختيار رحلة أولاً"
+      );
       return;
     }
 
-    if (!form.name.trim()) {
-      await swalError("اسم الفندق مطلوب", "أدخل اسم الفندق");
-      return;
-    }
+    const isValid = await validateForm();
 
-    if (!form.city.trim()) {
-      await swalError("المدينة مطلوبة", "أدخل المدينة");
-      return;
-    }
+    if (!isValid) return;
 
     try {
       setLoading(true);
 
-      const response = await api.post("/hotels/create-for-trip", {
-        tripId,
-        name: form.name.trim(),
-        city: form.city.trim(),
-        type: form.type,
-        note: form.note.trim(),
-      });
+      const response = await api.post(
+        "/hotels/create-for-trip",
+        {
+          tripId,
+          name: form.name.trim(),
+          city: form.city.trim(),
+          type: form.type,
+          note: form.note.trim(),
+        }
+      );
 
       const newHotel =
         response.data?.hotel ||
@@ -284,7 +357,55 @@ export default function HotelModal({
       await swalError(
         "تعذر إنشاء الفندق",
         error.response?.data?.message ||
-        "حدث خطأ أثناء إنشاء الفندق وإضافته إلى الرحلة",
+        "حدث خطأ أثناء إنشاء الفندق وإضافته إلى الرحلة"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // =====================================================
+  // UPDATE EXISTING HOTEL
+  // =====================================================
+
+  const updateHotel = async () => {
+    if (loading || !isEditing) return;
+
+    if (!editingHotel?._id) {
+      await swalError(
+        "الفندق غير موجود",
+        "تعذر تحديد الفندق المطلوب تعديله"
+      );
+      return;
+    }
+
+    const isValid = await validateForm();
+
+    if (!isValid) return;
+
+    try {
+      setLoading(true);
+
+      await api.put(
+        `/hotels/${editingHotel._id}`,
+        {
+          name: form.name.trim(),
+          city: form.city.trim(),
+          type: form.type,
+          note: form.note.trim(),
+        }
+      );
+
+      if (typeof refresh === "function") {
+        await refresh();
+      }
+
+      close();
+    } catch (error) {
+      await swalError(
+        "تعذر تعديل الفندق",
+        error.response?.data?.message ||
+        "حدث خطأ أثناء تعديل بيانات الفندق"
       );
     } finally {
       setLoading(false);
@@ -296,10 +417,39 @@ export default function HotelModal({
   // =====================================================
 
   const switchMode = (newMode) => {
-    if (loading) return;
+    if (loading || isEditing) return;
 
     setMode(newMode);
   };
+
+  // =====================================================
+  // SHARED STYLES
+  // =====================================================
+
+  const inputClass = `
+    h-12 w-full rounded-xl border border-slate-200
+    bg-slate-50/70 py-3 pl-4 pr-10
+    text-xs font-medium text-slate-700
+    outline-none transition-all duration-200
+    placeholder:text-slate-400
+    hover:border-slate-300
+    focus:border-[#2E72A8] focus:bg-white
+    focus:ring-4 focus:ring-blue-50
+    disabled:cursor-not-allowed disabled:opacity-60
+  `;
+
+  const saveButtonClass = `
+    flex h-11 flex-1 items-center justify-center gap-2
+    rounded-xl bg-gradient-to-l from-[#245f8d] to-[#2E72A8]
+    px-5 text-xs font-extrabold text-white
+    shadow-md shadow-blue-900/15
+    transition-all duration-200
+    hover:-translate-y-0.5 hover:shadow-lg
+    disabled:cursor-not-allowed disabled:translate-y-0
+    disabled:bg-none disabled:bg-slate-200
+    disabled:text-slate-400 disabled:shadow-none
+    sm:flex-none sm:min-w-[175px]
+  `;
 
   // =====================================================
   // NO TRIP
@@ -340,7 +490,7 @@ export default function HotelModal({
                 </h2>
 
                 <p className="mt-2 text-xs leading-6 text-slate-500">
-                  يجب اختيار رحلة أولاً حتى يمكن إضافة الفندق وربطه بها.
+                  يجب اختيار رحلة أولاً حتى يمكن إدارة الفندق وربطه بها.
                 </p>
               </div>
             </div>
@@ -381,7 +531,10 @@ export default function HotelModal({
         backdrop-blur-md sm:p-5
       "
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !loading) {
+        if (
+          event.target === event.currentTarget &&
+          !loading
+        ) {
           close();
         }
       }}
@@ -411,13 +564,19 @@ export default function HotelModal({
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3.5">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-white shadow-lg shadow-blue-950/10 backdrop-blur-sm sm:h-14 sm:w-14">
-                  <Hotel size={24} strokeWidth={2} />
+                  {isEditing ? (
+                    <Pencil size={24} strokeWidth={2} />
+                  ) : (
+                    <Hotel size={24} strokeWidth={2} />
+                  )}
                 </div>
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-extrabold tracking-tight text-white sm:text-lg">
-                      إضافة فندق للرحلة
+                      {isEditing
+                        ? "تعديل بيانات الفندق"
+                        : "إضافة فندق للرحلة"}
                     </h2>
 
                     <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[9px] font-bold text-white/90">
@@ -426,7 +585,9 @@ export default function HotelModal({
                   </div>
 
                   <p className="mt-1.5 text-[11px] leading-5 text-blue-100/90 sm:text-xs">
-                    اختر فندقًا موجودًا أو أضف فندقًا جديدًا
+                    {isEditing
+                      ? "تعديل معلومات الفندق الحالي"
+                      : "اختر فندقًا موجودًا أو أضف فندقًا جديدًا"}
                   </p>
                 </div>
               </div>
@@ -448,45 +609,49 @@ export default function HotelModal({
               </button>
             </div>
 
-            {/* Mode switch */}
+            {/* =================================================
+                MODE SWITCH - ADD ONLY
+            ================================================= */}
 
-            <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-white/15 bg-black/[0.08] p-1.5">
-              <button
-                type="button"
-                onClick={() => switchMode("existing")}
-                disabled={loading}
-                className={`
-                  flex min-h-11 items-center justify-center gap-2
-                  rounded-xl px-2.5 py-2.5 text-[10px] font-extrabold
-                  transition-all duration-200 sm:text-xs
-                  ${mode === "existing"
-                    ? "bg-white text-[#2E72A8] shadow-md"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
-                  }
-                `}
-              >
-                <Building2 size={15} />
-                <span>اختيار فندق موجود</span>
-              </button>
+            {!isEditing && (
+              <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-white/15 bg-black/[0.08] p-1.5">
+                <button
+                  type="button"
+                  onClick={() => switchMode("existing")}
+                  disabled={loading}
+                  className={`
+                    flex min-h-11 items-center justify-center gap-2
+                    rounded-xl px-2.5 py-2.5 text-[10px] font-extrabold
+                    transition-all duration-200 sm:text-xs
+                    ${mode === "existing"
+                      ? "bg-white text-[#2E72A8] shadow-md"
+                      : "text-white/75 hover:bg-white/10 hover:text-white"
+                    }
+                  `}
+                >
+                  <Building2 size={15} />
+                  <span>اختيار فندق موجود</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => switchMode("new")}
-                disabled={loading}
-                className={`
-                  flex min-h-11 items-center justify-center gap-2
-                  rounded-xl px-2.5 py-2.5 text-[10px] font-extrabold
-                  transition-all duration-200 sm:text-xs
-                  ${mode === "new"
-                    ? "bg-white text-[#2E72A8] shadow-md"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
-                  }
-                `}
-              >
-                <Plus size={16} />
-                <span>إنشاء فندق جديد</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => switchMode("new")}
+                  disabled={loading}
+                  className={`
+                    flex min-h-11 items-center justify-center gap-2
+                    rounded-xl px-2.5 py-2.5 text-[10px] font-extrabold
+                    transition-all duration-200 sm:text-xs
+                    ${mode === "new"
+                      ? "bg-white text-[#2E72A8] shadow-md"
+                      : "text-white/75 hover:bg-white/10 hover:text-white"
+                    }
+                  `}
+                >
+                  <Plus size={16} />
+                  <span>إنشاء فندق جديد</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="relative h-1 w-full bg-white/10">
@@ -495,7 +660,12 @@ export default function HotelModal({
                 absolute right-0 top-0 h-full rounded-l-full
                 bg-gradient-to-l from-[#D17146] to-[#e8a077]
                 transition-all duration-300
-                ${mode === "existing" ? "w-1/3" : "w-2/3"}
+                ${isEditing
+                  ? "w-full"
+                  : mode === "existing"
+                    ? "w-1/3"
+                    : "w-2/3"
+                }
               `}
             />
           </div>
@@ -511,7 +681,7 @@ export default function HotelModal({
                 EXISTING HOTELS
             ================================================= */}
 
-            {mode === "existing" && (
+            {!isEditing && mode === "existing" && (
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.02]">
                 <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-l from-blue-50/80 to-white px-4 py-4 sm:px-5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white text-[#2E72A8] shadow-sm">
@@ -570,19 +740,11 @@ export default function HotelModal({
                         type="text"
                         placeholder="اسم الفندق أو المدينة..."
                         value={search}
-                        onChange={(event) => setSearch(event.target.value)}
+                        onChange={(event) =>
+                          setSearch(event.target.value)
+                        }
                         disabled={loading}
-                        className="
-                          h-12 w-full rounded-xl border border-slate-200
-                          bg-slate-50/70 py-3 pl-4 pr-10
-                          text-xs font-medium text-slate-700
-                          outline-none transition-all duration-200
-                          placeholder:text-slate-400
-                          hover:border-slate-300
-                          focus:border-[#2E72A8] focus:bg-white
-                          focus:ring-4 focus:ring-blue-50
-                          disabled:cursor-not-allowed disabled:opacity-60
-                        "
+                        className={inputClass}
                       />
                     </div>
                   </div>
@@ -672,7 +834,10 @@ export default function HotelModal({
                                 `}
                               >
                                 {isSelected ? (
-                                  <Check size={18} strokeWidth={2.5} />
+                                  <Check
+                                    size={18}
+                                    strokeWidth={2.5}
+                                  />
                                 ) : (
                                   <Hotel size={18} />
                                 )}
@@ -706,14 +871,18 @@ export default function HotelModal({
                                   />
 
                                   <span>
-                                    {hotel?.city || "المدينة غير محددة"}
+                                    {hotel?.city ||
+                                      "المدينة غير محددة"}
                                   </span>
                                 </div>
                               </div>
 
                               {isSelected && (
                                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[#2E72A8]">
-                                  <Check size={15} strokeWidth={2.7} />
+                                  <Check
+                                    size={15}
+                                    strokeWidth={2.7}
+                                  />
                                 </div>
                               )}
                             </button>
@@ -751,40 +920,59 @@ export default function HotelModal({
             )}
 
             {/* =================================================
-                CREATE HOTEL
+                CREATE / EDIT HOTEL
             ================================================= */}
 
-            {mode === "new" && (
+            {(mode === "new" || isEditing) && (
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.02]">
                 <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-l from-blue-50/80 to-white px-4 py-4 sm:px-5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white text-[#2E72A8] shadow-sm">
-                    <Sparkles size={18} />
+                    {isEditing ? (
+                      <Pencil size={18} />
+                    ) : (
+                      <Sparkles size={18} />
+                    )}
                   </div>
 
                   <div className="min-w-0">
                     <h3 className="text-sm font-extrabold text-slate-800">
-                      إنشاء فندق جديد
+                      {isEditing
+                        ? "تعديل الفندق"
+                        : "إنشاء فندق جديد"}
                     </h3>
 
                     <p className="mt-1 text-[10px] text-slate-400">
-                      أدخل بيانات الفندق لإضافته إلى الرحلة
+                      {isEditing
+                        ? "قم بتعديل بيانات الفندق ثم احفظ التغييرات"
+                        : "أدخل بيانات الفندق لإضافته إلى الرحلة"}
                     </p>
                   </div>
 
                   <span className="mr-auto rounded-full border border-orange-100 bg-orange-50 px-2.5 py-1 text-[9px] font-bold text-[#D17146]">
-                    جديد
+                    {isEditing ? "تعديل" : "جديد"}
                   </span>
                 </div>
 
                 <div className="space-y-5 p-4 sm:p-5">
+                  {/* Info */}
+
                   <div className="flex items-start gap-2.5 rounded-xl border border-orange-100 bg-orange-50/60 px-3.5 py-3">
-                    <Sparkles
-                      size={15}
-                      className="mt-0.5 shrink-0 text-[#D17146]"
-                    />
+                    {isEditing ? (
+                      <Pencil
+                        size={15}
+                        className="mt-0.5 shrink-0 text-[#D17146]"
+                      />
+                    ) : (
+                      <Sparkles
+                        size={15}
+                        className="mt-0.5 shrink-0 text-[#D17146]"
+                      />
+                    )}
 
                     <p className="text-[10px] leading-5 text-orange-800">
-                      سيتم إنشاء الفندق وإضافته مباشرة إلى الرحلة الحالية.
+                      {isEditing
+                        ? "سيتم حفظ التعديلات على بيانات الفندق الحالي."
+                        : "سيتم إنشاء الفندق وإضافته مباشرة إلى الرحلة الحالية."}
                     </p>
                   </div>
 
@@ -798,7 +986,9 @@ export default function HotelModal({
 
                       اسم الفندق
 
-                      <span className="text-[#D17146]">*</span>
+                      <span className="text-[#D17146]">
+                        *
+                      </span>
                     </label>
 
                     <div className="relative">
@@ -812,21 +1002,14 @@ export default function HotelModal({
                         placeholder="مثال: فندق تيسير الخيمة"
                         value={form.name}
                         onChange={(event) =>
-                          updateForm("name", event.target.value)
+                          updateForm(
+                            "name",
+                            event.target.value
+                          )
                         }
                         disabled={loading}
                         autoFocus
-                        className="
-                          h-12 w-full rounded-xl border border-slate-200
-                          bg-slate-50/70 py-3 pl-4 pr-10
-                          text-xs font-medium text-slate-700
-                          outline-none transition-all duration-200
-                          placeholder:text-slate-400
-                          hover:border-slate-300
-                          focus:border-[#2E72A8] focus:bg-white
-                          focus:ring-4 focus:ring-blue-50
-                          disabled:cursor-not-allowed disabled:opacity-60
-                        "
+                        className={inputClass}
                       />
                     </div>
                   </div>
@@ -834,6 +1017,8 @@ export default function HotelModal({
                   {/* CITY + TYPE */}
 
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    {/* CITY */}
+
                     <div>
                       <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-[#D17146]">
@@ -842,7 +1027,9 @@ export default function HotelModal({
 
                         المدينة
 
-                        <span className="text-[#D17146]">*</span>
+                        <span className="text-[#D17146]">
+                          *
+                        </span>
                       </label>
 
                       <div className="relative">
@@ -856,23 +1043,22 @@ export default function HotelModal({
                           placeholder="مثال: مكة المكرمة"
                           value={form.city}
                           onChange={(event) =>
-                            updateForm("city", event.target.value)
+                            updateForm(
+                              "city",
+                              event.target.value
+                            )
                           }
                           disabled={loading}
-                          className="
-                            h-12 w-full rounded-xl border border-slate-200
-                            bg-slate-50/70 py-3 pl-4 pr-10
-                            text-xs font-medium text-slate-700
-                            outline-none transition-all duration-200
-                            placeholder:text-slate-400
-                            hover:border-slate-300
-                            focus:border-[#D17146] focus:bg-white
-                            focus:ring-4 focus:ring-orange-50
-                            disabled:cursor-not-allowed disabled:opacity-60
-                          "
+                          className={`
+                            ${inputClass}
+                            focus:border-[#D17146]
+                            focus:ring-orange-50
+                          `}
                         />
                       </div>
                     </div>
+
+                    {/* TYPE */}
 
                     <div>
                       <label className="mb-2.5 flex items-center gap-2 text-xs font-bold text-slate-700">
@@ -887,7 +1073,10 @@ export default function HotelModal({
                         <select
                           value={form.type}
                           onChange={(event) =>
-                            updateForm("type", event.target.value)
+                            updateForm(
+                              "type",
+                              event.target.value
+                            )
                           }
                           disabled={loading}
                           className="
@@ -901,9 +1090,17 @@ export default function HotelModal({
                             disabled:cursor-not-allowed disabled:opacity-60
                           "
                         >
-                          <option value="اقتصادي">اقتصادي</option>
-                          <option value="متوسط">متوسط</option>
-                          <option value="سياحي">سياحي</option>
+                          <option value="اقتصادي">
+                            اقتصادي
+                          </option>
+
+                          <option value="متوسط">
+                            متوسط
+                          </option>
+
+                          <option value="سياحي">
+                            سياحي
+                          </option>
                         </select>
 
                         <Tag
@@ -933,7 +1130,10 @@ export default function HotelModal({
                       placeholder="أضف أي ملاحظات خاصة بالفندق..."
                       value={form.note}
                       onChange={(event) =>
-                        updateForm("note", event.target.value)
+                        updateForm(
+                          "note",
+                          event.target.value
+                        )
                       }
                       disabled={loading}
                       rows={3}
@@ -966,13 +1166,17 @@ export default function HotelModal({
               <span className="h-1.5 w-1.5 rounded-full bg-[#D17146]" />
 
               <span>
-                {mode === "existing"
-                  ? "اختر الفندق الذي تريد ربطه بالرحلة"
-                  : "أكمل بيانات الفندق المطلوبة"}
+                {isEditing
+                  ? "راجع البيانات قبل حفظ التعديلات"
+                  : mode === "existing"
+                    ? "اختر الفندق الذي تريد ربطه بالرحلة"
+                    : "أكمل بيانات الفندق المطلوبة"}
               </span>
             </div>
 
             <div className="flex items-center gap-2.5">
+              {/* CANCEL */}
+
               <button
                 type="button"
                 onClick={close}
@@ -992,7 +1196,9 @@ export default function HotelModal({
                 إلغاء
               </button>
 
-              {mode === "existing" && (
+              {/* ADD EXISTING HOTEL */}
+
+              {!isEditing && mode === "existing" && (
                 <button
                   type="button"
                   onClick={confirmExistingHotel}
@@ -1002,65 +1208,74 @@ export default function HotelModal({
                     !tripId ||
                     !selectedExistingHotel?._id
                   }
-                  className="
-                    flex h-11 flex-1 items-center justify-center gap-2
-                    rounded-xl bg-gradient-to-l from-[#245f8d] to-[#2E72A8]
-                    px-5 text-xs font-extrabold text-white
-                    shadow-md shadow-blue-900/15
-                    transition-all duration-200
-                    hover:-translate-y-0.5 hover:shadow-lg
-                    disabled:cursor-not-allowed disabled:translate-y-0
-                    disabled:bg-none disabled:bg-slate-200
-                    disabled:text-slate-400 disabled:shadow-none
-                    sm:flex-none sm:min-w-[175px]
-                  "
+                  className={saveButtonClass}
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
+                      <Loader2
+                        size={16}
+                        className="animate-spin"
+                      />
                       جاري إضافة الفندق...
                     </>
                   ) : (
                     <>
-                      <Check size={16} strokeWidth={2.5} />
+                      <Check
+                        size={16}
+                        strokeWidth={2.5}
+                      />
                       إضافة الفندق للرحلة
                     </>
                   )}
                 </button>
               )}
 
-              {mode === "new" && (
+              {/* CREATE OR EDIT HOTEL */}
+
+              {(mode === "new" || isEditing) && (
                 <button
                   type="button"
-                  onClick={createHotel}
+                  onClick={
+                    isEditing
+                      ? updateHotel
+                      : createHotel
+                  }
                   disabled={
                     loading ||
-                    !tripId ||
                     !form.name.trim() ||
-                    !form.city.trim()
+                    !form.city.trim() ||
+                    (!isEditing && !tripId)
                   }
-                  className="
-                    flex h-11 flex-1 items-center justify-center gap-2
-                    rounded-xl bg-gradient-to-l from-[#245f8d] to-[#2E72A8]
-                    px-5 text-xs font-extrabold text-white
-                    shadow-md shadow-blue-900/15
-                    transition-all duration-200
-                    hover:-translate-y-0.5 hover:shadow-lg
-                    disabled:cursor-not-allowed disabled:translate-y-0
-                    disabled:bg-none disabled:bg-slate-200
-                    disabled:text-slate-400 disabled:shadow-none
-                    sm:flex-none sm:min-w-[175px]
-                  "
+                  className={saveButtonClass}
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
-                      جاري الإنشاء والإضافة...
+                      <Loader2
+                        size={16}
+                        className="animate-spin"
+                      />
+
+                      {isEditing
+                        ? "جاري حفظ التعديلات..."
+                        : "جاري الإنشاء والإضافة..."}
                     </>
                   ) : (
                     <>
-                      <Plus size={16} strokeWidth={2.5} />
-                      إنشاء وإضافة للرحلة
+                      {isEditing ? (
+                        <Check
+                          size={16}
+                          strokeWidth={2.5}
+                        />
+                      ) : (
+                        <Plus
+                          size={16}
+                          strokeWidth={2.5}
+                        />
+                      )}
+
+                      {isEditing
+                        ? "حفظ التعديلات"
+                        : "إنشاء وإضافة للرحلة"}
                     </>
                   )}
                 </button>

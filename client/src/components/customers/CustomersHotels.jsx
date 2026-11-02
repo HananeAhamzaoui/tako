@@ -1,8 +1,12 @@
+
 import HotelCard from "./HotelCard";
 
 export default function CustomersHotels({
   hotels = [],
   tripId,
+
+  // HOTEL ACTIONS
+  onOpenHotelEdit,
 
   // ROOM / CUSTOMER ACTIONS
   onOpenRoom,
@@ -11,6 +15,7 @@ export default function CustomersHotels({
   onDeleteRoom,
 
   // PERMISSIONS
+  canUpdateHotel = false,
   canCreateRoom = false,
   canCreateCustomer = false,
   canUpdateRoom = false,
@@ -21,6 +26,22 @@ export default function CustomersHotels({
   onToggleCustomer,
   canSelectCustomers = false,
 }) {
+  // =====================================================
+  // OPEN EDIT HOTEL
+  // =====================================================
+
+  const handleOpenHotelEdit = (hotel) => {
+    if (!canUpdateHotel) {
+      return;
+    }
+
+    if (typeof onOpenHotelEdit !== "function") {
+      return;
+    }
+
+    onOpenHotelEdit(hotel?.hotel || hotel);
+  };
+
   // =====================================================
   // OPEN ADD ROOM
   // =====================================================
@@ -83,7 +104,7 @@ export default function CustomersHotels({
     }
 
     return selectedCustomerIds.some(
-      (id) => String(id) === String(customer._id),
+      (id) => String(id) === String(customer._id)
     );
   };
 
@@ -105,7 +126,11 @@ export default function CustomersHotels({
 
   if (!Array.isArray(hotels) || hotels.length === 0) {
     return (
-      <section dir="rtl" className="space-y-4" aria-label="الفنادق">
+      <section
+        dir="rtl"
+        className="space-y-4"
+        aria-label="الفنادق"
+      >
         <div
           className="
             rounded-[24px]
@@ -135,7 +160,11 @@ export default function CustomersHotels({
   // =====================================================
 
   return (
-    <section dir="rtl" className="space-y-4" aria-label="الفنادق">
+    <section
+      dir="rtl"
+      className="space-y-4"
+      aria-label="الفنادق"
+    >
       {hotels.map((item, index) => {
         const hotelInfo = item?.hotel || item;
 
@@ -163,17 +192,38 @@ export default function CustomersHotels({
             <HotelCard
               hotel={item}
               tripId={tripId}
-              // ROOM ACTIONS
+
+              // =================================================
+              // HOTEL ACTIONS
+              // =================================================
+
+              openEditHotelModal={handleOpenHotelEdit}
+
+              // =================================================
+              // ROOM / CUSTOMER ACTIONS
+              // =================================================
+
               openRoomModal={handleOpenRoom}
-              openEditRoomModal={(room) => handleOpenRoomEdit(room, item)}
+              openEditRoomModal={(room) =>
+                handleOpenRoomEdit(room, item)
+              }
               openCustomerModal={handleOpenCustomer}
               onDeleteRoom={handleDeleteRoom}
+
+              // =================================================
               // PERMISSIONS
+              // =================================================
+
+              canUpdateHotel={canUpdateHotel}
               canCreateRoom={canCreateRoom}
               canCreateCustomer={canCreateCustomer}
               canUpdateRoom={canUpdateRoom}
               canDeleteRoom={canDeleteRoom}
+
+              // =================================================
               // BULK CUSTOMER SELECTION
+              // =================================================
+
               selectedCustomerIds={selectedCustomerIds}
               isCustomerSelected={isCustomerSelected}
               onToggleCustomer={handleToggleCustomer}

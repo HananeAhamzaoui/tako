@@ -92,7 +92,11 @@ export default function Customers() {
   const [infoCustomer, setInfoCustomer] = useState(null);
   const [tripRoomCustomer, setTripRoomCustomer] = useState(null);
   const [roomModal, setRoomModal] = useState(null);
+
+  // HOTEL MODAL — ADD / EDIT
   const [hotelModal, setHotelModal] = useState(false);
+  const [editingHotel, setEditingHotel] = useState(null);
+
   const [reserveSeatsModal, setReserveSeatsModal] = useState(false);
 
   // =====================================================
@@ -245,13 +249,69 @@ export default function Customers() {
     if (!tripId) {
       await swalInfo(
         "اختر رحلة أولاً",
-        "يجب تحديد الرحلة قبل إضافة فندق.",
+        "يجب تحديد الرحلة قبل إضافة فندق."
       );
 
       return;
     }
 
+    // Reset editing state to open ADD mode.
+    setEditingHotel(null);
     setHotelModal(true);
+  };
+
+  // =====================================================
+  // EDIT HOTEL
+  // =====================================================
+
+  const handleOpenHotelEdit = async (hotel) => {
+    if (!hasPermission("hotels.update")) {
+      return;
+    }
+
+    if (!tripId) {
+      await swalInfo(
+        "اختر رحلة أولاً",
+        "يجب تحديد الرحلة قبل تعديل الفندق."
+      );
+
+      return;
+    }
+
+    const hotelInfo = hotel?.hotel || hotel;
+
+    if (!hotelInfo?._id) {
+      await swalError(
+        "الفندق غير موجود",
+        "تعذر تحديد الفندق المطلوب تعديله."
+      );
+
+      return;
+    }
+
+    setEditingHotel(hotelInfo);
+    setHotelModal(true);
+  };
+
+  // =====================================================
+  // CLOSE HOTEL MODAL
+  // =====================================================
+
+  const handleCloseHotelModal = () => {
+    setHotelModal(false);
+    setEditingHotel(null);
+  };
+
+  // =====================================================
+  // HOTEL SAVED — ADD / EDIT
+  // =====================================================
+
+  const handleHotelSaved = async () => {
+    if (editingHotel) {
+      await refreshCustomers();
+    } else {
+      await handleHotelAdded();
+    }
   };
 
   // =====================================================
@@ -262,7 +322,7 @@ export default function Customers() {
     if (!tripId) {
       await swalInfo(
         "اختر رحلة أولاً",
-        "يجب تحديد الرحلة قبل حجز المقاعد.",
+        "يجب تحديد الرحلة قبل حجز المقاعد."
       );
 
       return;
@@ -281,7 +341,7 @@ export default function Customers() {
     } catch (error) {
       await swalError(
         "تم الحجز ولكن تعذر التحديث",
-        "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة.",
+        "تم حفظ الحجز، لكن تعذر تحديث بيانات الرحلة."
       );
     }
   };
@@ -294,7 +354,7 @@ export default function Customers() {
     if (!tripId) {
       await swalInfo(
         "الرحلة غير موجودة",
-        "اختر رحلة أولاً قبل إضافة غرفة.",
+        "اختر رحلة أولاً قبل إضافة غرفة."
       );
 
       return;
@@ -305,7 +365,7 @@ export default function Customers() {
     if (!result) {
       await swalError(
         "الفندق غير موجود",
-        "تعذر تحديد الفندق الذي ستضاف إليه الغرفة.",
+        "تعذر تحديد الفندق الذي ستضاف إليه الغرفة."
       );
 
       return;
@@ -324,7 +384,7 @@ export default function Customers() {
     if (!result) {
       await swalError(
         "تعذر فتح الغرفة",
-        "تعذر تحديد الغرفة أو الفندق المرتبط بها.",
+        "تعذر تحديد الغرفة أو الفندق المرتبط بها."
       );
 
       return;
@@ -388,7 +448,7 @@ export default function Customers() {
     } catch (error) {
       await swalError(
         "تعذر تحميل بيانات المعتمر",
-        "حدث خطأ أثناء تحميل بيانات المعتمر.",
+        "حدث خطأ أثناء تحميل بيانات المعتمر."
       );
     }
   };
@@ -409,7 +469,7 @@ export default function Customers() {
     } catch (error) {
       await swalError(
         "تعذر تحديث البيانات",
-        "حدث خطأ أثناء تحديث المعلومات.",
+        "حدث خطأ أثناء تحديث المعلومات."
       );
     }
   };
@@ -435,7 +495,11 @@ export default function Customers() {
     setInfoCustomer(null);
     setTripRoomCustomer(null);
     setRoomModal(null);
+
+    // Close hotel modal and reset edit mode.
     setHotelModal(false);
+    setEditingHotel(null);
+
     setReserveSeatsModal(false);
 
     handleTripChange(id);
@@ -613,8 +677,8 @@ export default function Customers() {
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${selectedCount > 0
-                        ? "bg-[#2E72A8]"
-                        : "bg-gray-700"
+                          ? "bg-[#2E72A8]"
+                          : "bg-gray-700"
                         }`}
                     >
                       {selectedCount > 0 ? (
@@ -772,14 +836,36 @@ export default function Customers() {
                   <CustomersHotels
                     hotels={filteredHotels}
                     tripId={tripId}
+
+                    // =================================================
+                    // HOTEL ACTIONS
+                    // =================================================
+
+                    onOpenHotelEdit={handleOpenHotelEdit}
+
+                    // =================================================
+                    // ROOM / CUSTOMER ACTIONS
+                    // =================================================
+
                     onOpenRoom={openRoomModal}
                     onOpenRoomEdit={openRoomEditModal}
                     onOpenCustomer={openCustomerModal}
                     onDeleteRoom={handleDeleteRoom}
+
+                    // =================================================
+                    // PERMISSIONS
+                    // =================================================
+
+                    canUpdateHotel={hasPermission("hotels.update")}
                     canCreateRoom={hasPermission("rooms.create")}
                     canCreateCustomer={hasPermission("customers.create")}
                     canUpdateRoom={hasPermission("rooms.update")}
                     canDeleteRoom={hasPermission("rooms.delete")}
+
+                    // =================================================
+                    // BULK CUSTOMER SELECTION
+                    // =================================================
+
                     selectedCustomerIds={selectedCustomerIds}
                     isCustomerSelected={(customer) =>
                       selectedCustomerIds.includes(
@@ -848,14 +934,16 @@ export default function Customers() {
       </div>
 
       {/* =====================================================
-          HOTEL MODAL
+          HOTEL MODAL — ADD / EDIT
       ===================================================== */}
 
       {hotelModal && tripId && (
         <HotelModal
+          key={editingHotel?._id || "add-hotel"}
           tripId={tripId}
-          close={() => setHotelModal(false)}
-          refresh={handleHotelAdded}
+          editingHotel={editingHotel}
+          close={handleCloseHotelModal}
+          refresh={handleHotelSaved}
         />
       )}
 
