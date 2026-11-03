@@ -206,7 +206,7 @@ export default function Trips() {
   }, [trips, selectedYear]);
 
   // =====================================================
-  // SELECTED TRIPS
+  // SELECTED TRIPS (SORTED BY NAME)
   // =====================================================
 
   const selectedTrips = useMemo(() => {
@@ -214,22 +214,30 @@ export default function Trips() {
       return [];
     }
 
-    return trips.filter((trip) => {
-      if (!trip?.startDate) {
-        return false;
-      }
+    return trips
+      .filter((trip) => {
+        if (!trip?.startDate) {
+          return false;
+        }
 
-      const date = new Date(trip.startDate);
+        const date = new Date(trip.startDate);
 
-      if (Number.isNaN(date.getTime())) {
-        return false;
-      }
+        if (Number.isNaN(date.getTime())) {
+          return false;
+        }
 
-      return (
-        date.getFullYear() === selectedYear &&
-        date.getMonth() + 1 === selectedMonth
+        return (
+          date.getFullYear() === selectedYear &&
+          date.getMonth() + 1 === selectedMonth
+        );
+      })
+      .sort((a, b) =>
+        (a.name || "").localeCompare(
+          b.name || "",
+          "en",
+          { numeric: true }
+        )
       );
-    });
   }, [trips, selectedYear, selectedMonth]);
 
   // =====================================================

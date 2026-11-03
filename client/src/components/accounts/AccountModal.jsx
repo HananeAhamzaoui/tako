@@ -205,15 +205,6 @@ export default function AccountModal({
       return;
     }
 
-    if (!form.phone.trim()) {
-      await swalWarning(
-        "رقم الهاتف مطلوب",
-        "المرجو إدخال رقم الهاتف",
-      );
-
-      return;
-    }
-
     try {
       setLoading(true);
 

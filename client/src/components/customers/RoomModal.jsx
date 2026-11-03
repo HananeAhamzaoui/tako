@@ -159,7 +159,7 @@ export default function RoomModal({
       setSaving(true);
 
       if (isEditMode) {
-        await api.put(`/ rooms / ${editingRoom._id} `, {
+        await api.put(`/rooms/${editingRoom._id}`, {
           type: room.type,
           capacity,
           note,

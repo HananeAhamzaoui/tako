@@ -670,82 +670,7 @@ export default function useCustomerModal({
         return false;
       }
     }
-
-    // -------------------------------------------------------
-    // PROGRAM REQUIRED
-    // -------------------------------------------------------
-
-    if (!form.programId) {
-      await swalWarning(
-        "البرنامج مطلوب",
-        "يرجى اختيار برنامج للمعتمر.",
-      );
-
-      return false;
-    }
-
-    // -------------------------------------------------------
-    // PROGRAM PRICE REQUIRED
-    // -------------------------------------------------------
-
-    const programPriceInput = String(
-      form.programPrice ?? "",
-    ).trim();
-
-    if (programPriceInput === "") {
-      await swalWarning(
-        "ثمن البرنامج مطلوب",
-        "يرجى إدخال ثمن البرنامج.",
-      );
-
-      return false;
-    }
-
-    const programPrice = Number(programPriceInput);
-
-    if (
-      !Number.isFinite(programPrice) ||
-      programPrice < 0
-    ) {
-      await swalWarning(
-        "ثمن البرنامج غير صحيح",
-        "يرجى إدخال ثمن صحيح أكبر من أو يساوي صفرًا.",
-      );
-
-      return false;
-    }
-
-    // -------------------------------------------------------
-    // AGREED PRICE REQUIRED
-    // -------------------------------------------------------
-
-    const agreedPriceInput = String(
-      form.agreedPrice ?? "",
-    ).trim();
-
-    if (agreedPriceInput === "") {
-      await swalWarning(
-        "الثمن المتفق عليه مطلوب",
-        "يرجى إدخال الثمن المتفق عليه.",
-      );
-
-      return false;
-    }
-
-    const agreedPrice = Number(agreedPriceInput);
-
-    if (
-      !Number.isFinite(agreedPrice) ||
-      agreedPrice < 0
-    ) {
-      await swalWarning(
-        "الثمن المتفق عليه غير صحيح",
-        "يرجى إدخال ثمن صحيح أكبر من أو يساوي صفرًا.",
-      );
-
-      return false;
-    }
-
+    
     return true;
   };
 
@@ -877,13 +802,21 @@ export default function useCustomerModal({
 
       // =====================================================
       // PROGRAM AND PRICES
-      // Both prices are required and validated above.
       // =====================================================
 
-      payload.programId = String(form.programId);
+      payload.programId = form.programId
+        ? String(form.programId)
+        : null;
 
-      payload.programPrice = Number(form.programPrice);
-      payload.agreedPrice = Number(form.agreedPrice);
+      payload.programPrice =
+        form.programPrice !== "" && form.programPrice != null
+          ? Number(form.programPrice)
+          : null;
+
+      payload.agreedPrice =
+        form.agreedPrice !== "" && form.agreedPrice != null
+          ? Number(form.agreedPrice)
+          : null;
 
       // =====================================================
       // REQUIREMENTS

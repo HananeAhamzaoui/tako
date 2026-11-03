@@ -15,39 +15,55 @@ import EmptyRoomSlotRow from "./EmptyRoomSlotRow";
 const getPassportExpiryColor = (expiryDate) => {
   if (!expiryDate) return "text-slate-700";
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  let year;
+  let month;
+  let day;
 
-  const expiry = new Date(expiryDate);
-  expiry.setHours(0, 0, 0, 0);
+  const dateString = String(expiryDate).trim();
 
-  if (Number.isNaN(expiry.getTime())) {
+  // YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    [year, month, day] = dateString.split("-").map(Number);
+  }
+  // DD/MM/YYYY
+  else if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
+    [day, month, year] = dateString.split("/").map(Number);
+  } else {
     return "text-slate-700";
   }
 
-  // 6 months from today
+  const expiry = new Date(year, month - 1, day);
+
+  // Validate date
+  if (
+    expiry.getFullYear() !== year ||
+    expiry.getMonth() !== month - 1 ||
+    expiry.getDate() !== day
+  ) {
+    return "text-slate-700";
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
   const sixMonthsFromToday = new Date(today);
   sixMonthsFromToday.setMonth(
-    sixMonthsFromToday.getMonth() + 6,
+    sixMonthsFromToday.getMonth() + 6
   );
 
-  // 1 year from today
   const oneYearFromToday = new Date(today);
   oneYearFromToday.setFullYear(
-    oneYearFromToday.getFullYear() + 1,
+    oneYearFromToday.getFullYear() + 1
   );
 
-  // Less than 6 months
   if (expiry < sixMonthsFromToday) {
     return "text-red-600";
   }
 
-  // 6 months to less than 1 year
   if (expiry < oneYearFromToday) {
     return "text-yellow-600";
   }
 
-  // 1 year or more
   return "text-green-600";
 };
 

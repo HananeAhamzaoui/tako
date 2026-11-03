@@ -1,4 +1,12 @@
-import { UserRound, Plus } from "lucide-react";
+
+import { useMemo, useState } from "react";
+import {
+  UserRound,
+  Plus,
+  Search,
+  X,
+  SlidersHorizontal,
+} from "lucide-react";
 
 export default function SourceSelector({
   sourceMode,
@@ -19,6 +27,9 @@ export default function SourceSelector({
   inputClass,
   labelClass,
 }) {
+  const [showSearch, setShowSearch] = useState(false);
+  const [search, setSearch] = useState("");
+
   const getSourceTypeLabel = (source) => {
     if (!source) return "-";
 
@@ -28,11 +39,32 @@ export default function SourceSelector({
     return "-";
   };
 
+  const filteredSources = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return sources;
+
+    return sources.filter((source) => {
+      const name = String(source.name || "").toLowerCase();
+      const phone = String(source.phone || "").toLowerCase();
+      const type = getSourceTypeLabel(source).toLowerCase();
+
+      return (
+        name.includes(query) ||
+        phone.includes(query) ||
+        type.includes(query)
+      );
+    });
+  }, [sources, search]);
+
+  const toggleSearch = () => {
+    setShowSearch((prev) => !prev);
+    setSearch("");
+  };
+
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
+      {/* HEADER */}
 
       <div className="mb-4 flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -50,9 +82,7 @@ export default function SourceSelector({
         </div>
       </div>
 
-      {/* =====================================================
-          MODE
-      ===================================================== */}
+      {/* MODE */}
 
       <div className="mb-4 grid grid-cols-2 gap-3">
         <button
@@ -106,16 +136,67 @@ export default function SourceSelector({
         </button>
       </div>
 
-      {/* =====================================================
-          EXISTING SOURCE
-      ===================================================== */}
+      {/* EXISTING SOURCE */}
 
       {sourceMode === "existing" && (
         <div className="space-y-4">
           <div>
-            <label className={labelClass}>
-              اختيار العميل
-            </label>
+            <div className="mb-2 flex items-center justify-between">
+              <label className={labelClass}>
+                اختيار العميل
+              </label>
+
+              <button
+                type="button"
+                disabled={saving || sourcesLoading}
+                onClick={toggleSearch}
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition ${showSearch
+                    ? "border-indigo-200 bg-indigo-50 text-indigo-600"
+                    : "border-slate-200 bg-white text-slate-500 hover:border-indigo-200 hover:text-indigo-600"
+                  }`}
+              >
+                {showSearch ? (
+                  <X size={14} />
+                ) : (
+                  <SlidersHorizontal size={14} />
+                )}
+
+                {showSearch ? "إغلاق البحث" : "بحث / تصفية"}
+              </button>
+            </div>
+
+            {/* SEARCH INPUT */}
+
+            {showSearch && (
+              <div className="relative mb-3">
+                <Search
+                  size={16}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  disabled={saving}
+                  autoFocus
+                  placeholder="ابحث بالاسم أو الهاتف أو النوع..."
+                  className={`${inputClass} pr-10 pl-10`}
+                />
+
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* SELECT */}
 
             <select
               value={currentSourceId || ""}
@@ -129,7 +210,7 @@ export default function SourceSelector({
                   : "بدون عميل"}
               </option>
 
-              {sources.map((source) => (
+              {filteredSources.map((source) => (
                 <option key={source._id} value={source._id}>
                   {source.name || "بدون اسم"}
                   {" — "}
@@ -137,13 +218,19 @@ export default function SourceSelector({
                 </option>
               ))}
             </select>
+
+            {showSearch && (
+              <p className="mt-2 text-[11px] text-slate-400">
+                {filteredSources.length} عميل من أصل {sources.length}
+              </p>
+            )}
           </div>
+
+          {/* SELECTED SOURCE */}
 
           {selectedSource && (
             <div className="rounded-xl bg-slate-50 p-4">
               <div className="grid grid-cols-2 gap-3">
-                {/* NAME */}
-
                 <div>
                   <p className="text-[10px] font-bold text-slate-400">
                     الاسم
@@ -154,8 +241,6 @@ export default function SourceSelector({
                   </p>
                 </div>
 
-                {/* TYPE */}
-
                 <div>
                   <p className="text-[10px] font-bold text-slate-400">
                     النوع
@@ -165,8 +250,6 @@ export default function SourceSelector({
                     {getSourceTypeLabel(selectedSource)}
                   </p>
                 </div>
-
-                {/* PHONE */}
 
                 {selectedSource.phone && (
                   <div>
@@ -185,19 +268,11 @@ export default function SourceSelector({
         </div>
       )}
 
-      {/* =====================================================
-          NEW SOURCE
-
-          Nothing is created here.
-          The data stays locally in newSource until the
-          customer is finally saved.
-      ===================================================== */}
+      {/* NEW SOURCE */}
 
       {sourceMode === "new" && (
         <div className="space-y-4 rounded-xl bg-slate-50 p-4">
           <div className="grid grid-cols-2 gap-4">
-            {/* TYPE */}
-
             <div>
               <label className={labelClass}>
                 نوع العميل
@@ -211,17 +286,10 @@ export default function SourceSelector({
                 disabled={saving}
                 className={inputClass}
               >
-                <option value="person">
-                  شخص
-                </option>
-
-                <option value="agency">
-                  وكالة
-                </option>
+                <option value="person">شخص</option>
+                <option value="agency">وكالة</option>
               </select>
             </div>
-
-            {/* NAME */}
 
             <div>
               <label className={labelClass}>
@@ -240,8 +308,6 @@ export default function SourceSelector({
               />
             </div>
           </div>
-
-          {/* PHONE */}
 
           <div>
             <label className={labelClass}>
