@@ -202,7 +202,7 @@ export default function CustomerModal({
                       "المعلومات الشخصية والوثائق"}
 
                     {currentPage === 2 &&
-                      "معلومات الحساب والمصدر"}
+                      "معلومات الحساب والعميل"}
 
                     {currentPage === 3 &&
                       "البرنامج والتأكيدات"}

@@ -72,6 +72,9 @@ export default function AccountTable({
   const canCreatePayments =
     hasPermission("payments.create");
 
+  const canUpdatePayments =
+    hasPermission("payments.update");
+
   const canReadReceipts =
     hasPermission("receipts.read");
 
@@ -91,7 +94,11 @@ export default function AccountTable({
   const [accounts, setAccounts] = useState([]);
 
   const [paymentOpen, setPaymentOpen] = useState(false);
+
   const [selectedAccount, setSelectedAccount] =
+    useState(null);
+
+  const [selectedPayment, setSelectedPayment] =
     useState(null);
 
   const [receiptsOpen, setReceiptsOpen] =
@@ -316,6 +323,21 @@ export default function AccountTable({
     }
 
     setSelectedAccount(account);
+    setSelectedPayment(null);
+    setPaymentOpen(true);
+  };
+
+  // =====================================================
+  // OPEN EDIT PAYMENT
+  // =====================================================
+
+  const openEditPayment = (payment) => {
+    if (!canUpdatePayments || !selectedReceiptAccount) {
+      return;
+    }
+
+    setSelectedAccount(selectedReceiptAccount);
+    setSelectedPayment(payment);
     setPaymentOpen(true);
   };
 
@@ -326,6 +348,7 @@ export default function AccountTable({
   const closePayment = () => {
     setPaymentOpen(false);
     setSelectedAccount(null);
+    setSelectedPayment(null);
   };
 
   // =====================================================
@@ -336,6 +359,10 @@ export default function AccountTable({
     closePayment();
 
     await load();
+
+    if (selectedReceiptAccount?._id && receiptsOpen) {
+      await loadReceipts(selectedReceiptAccount._id);
+    }
 
     if (setRefresh) {
       setRefresh((prev) => !prev);
@@ -700,7 +727,6 @@ export default function AccountTable({
                 تصدير Excel
               </button>
             </div>
-            
           </div>
         </div>
 
@@ -711,9 +737,7 @@ export default function AccountTable({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] text-right text-xs">
 
-            {/* =================================================
-                  HEADER
-              ================================================= */}
+            {/* HEADER */}
 
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
@@ -751,16 +775,12 @@ export default function AccountTable({
               </tr>
             </thead>
 
-            {/* =================================================
-                  BODY
-              ================================================= */}
+            {/* BODY */}
 
             <tbody>
               {accounts.map((account) => {
                 const customers =
-                  Array.isArray(
-                    account.customers,
-                  )
+                  Array.isArray(account.customers)
                     ? account.customers
                     : [];
 
@@ -806,9 +826,7 @@ export default function AccountTable({
                   <Fragment
                     key={account._id}
                   >
-                    {/* =================================================
-                          ACCOUNT ROW
-                      ================================================= */}
+                    {/* ACCOUNT ROW */}
 
                     <tr
                       className={`border-b border-slate-100 transition ${isExpanded
@@ -1041,7 +1059,7 @@ export default function AccountTable({
                             </button>
                           )}
 
-                          {/* EDIT */}
+                          {/* EDIT ACCOUNT */}
 
                           {canUpdateAccounts && (
                             <button
@@ -1055,7 +1073,7 @@ export default function AccountTable({
                             </button>
                           )}
 
-                          {/* DELETE */}
+                          {/* DELETE ACCOUNT */}
 
                           {canDeleteAccounts && (
                             <button
@@ -1073,9 +1091,7 @@ export default function AccountTable({
                       </td>
                     </tr>
 
-                    {/* =================================================
-                          ACCOUNT MEMBERS
-                      ================================================= */}
+                    {/* ACCOUNT MEMBERS */}
 
                     {isExpanded && (
                       <tr>
@@ -1409,6 +1425,7 @@ export default function AccountTable({
         selectedAccount && (
           <PaymentModal
             account={selectedAccount}
+            payment={selectedPayment}
             onClose={closePayment}
             onSaved={handlePaymentSaved}
           />
@@ -1582,6 +1599,27 @@ export default function AccountTable({
                                   عرض PDF
                                 </button>
                               )}
+
+                              {/* EDIT PAYMENT */}
+
+                              {canUpdatePayments && (
+                                <button
+                                  type="button"
+                                  onClick={() => openEditPayment(payment)}
+                                  disabled={
+                                    isDeleting ||
+                                    Boolean(deletingPayment)
+                                  }
+                                  title="تعديل الدفعة"
+                                  aria-label="تعديل الدفعة"
+                                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#2E72A8]/25 bg-[#2E72A8]/5 px-3 text-xs font-bold text-[#2E72A8] transition hover:bg-[#2E72A8]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <Pencil size={15} />
+                                  <span>تعديل</span>
+                                </button>
+                              )}
+
+                              {/* DELETE PAYMENT */}
 
                               {canDeletePayments && (
                                 <button

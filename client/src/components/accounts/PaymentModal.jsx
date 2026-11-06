@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   Banknote,
@@ -73,29 +74,14 @@ function numberToFrenchWords(number) {
   }
 
   const units = [
-    "zéro",
-    "un",
-    "deux",
-    "trois",
-    "quatre",
-    "cinq",
-    "six",
-    "sept",
-    "huit",
-    "neuf",
-    "dix",
-    "onze",
-    "douze",
-    "treize",
-    "quatorze",
-    "quinze",
-    "seize",
+    "zéro", "un", "deux", "trois", "quatre",
+    "cinq", "six", "sept", "huit", "neuf",
+    "dix", "onze", "douze", "treize",
+    "quatorze", "quinze", "seize",
   ];
 
   function underHundred(n) {
-    if (n <= 16) {
-      return units[n];
-    }
+    if (n <= 16) return units[n];
 
     if (n < 20) {
       return `dix-${units[n - 10]}`;
@@ -119,9 +105,7 @@ function numberToFrenchWords(number) {
       return `${tensWords[tens]}-${underHundred(rest + 10)}`;
     }
 
-    if (rest === 0) {
-      return tensWords[tens];
-    }
+    if (rest === 0) return tensWords[tens];
 
     if (rest === 1 && tens !== 8) {
       return `${tensWords[tens]} et un`;
@@ -131,9 +115,7 @@ function numberToFrenchWords(number) {
   }
 
   function underThousand(n) {
-    if (n < 100) {
-      return underHundred(n);
-    }
+    if (n < 100) return underHundred(n);
 
     const hundreds = Math.floor(n / 100);
     const rest = n % 100;
@@ -153,9 +135,7 @@ function numberToFrenchWords(number) {
   }
 
   function convert(n) {
-    if (n < 1000) {
-      return underThousand(n);
-    }
+    if (n < 1000) return underThousand(n);
 
     if (n < 1000000) {
       const thousands = Math.floor(n / 1000);
@@ -212,9 +192,12 @@ function numberToFrenchWords(number) {
 
 export default function PaymentModal({
   account,
+  payment = null,
   onClose,
   onSaved,
 }) {
+  const isEditing = Boolean(payment?._id);
+
   // =====================================================
   // RESPONSIBLE CUSTOMER
   // =====================================================
@@ -230,7 +213,7 @@ export default function PaymentModal({
   // STATE
   // =====================================================
 
-  const [paidBy, setPaidBy] = useState(customerName);
+  const [paidBy, setPaidBy] = useState("");
   const [receivedBy, setReceivedBy] = useState("");
   const [method, setMethod] = useState("");
   const [amount, setAmount] = useState("");
@@ -249,17 +232,54 @@ export default function PaymentModal({
   const [error, setError] = useState("");
 
   // =====================================================
-  // AUTO AMOUNT IN WORDS
+  // INITIALIZE FORM
   // =====================================================
 
   useEffect(() => {
-    if (!amount) {
+    if (payment) {
+      setPaidBy(payment.paidBy || "");
+      setReceivedBy(payment.receivedBy || "");
+      setMethod(payment.method || "");
+      setAmount(
+        payment.amount !== undefined && payment.amount !== null
+          ? String(payment.amount)
+          : "",
+      );
+      setAmountInWords(payment.amountInWords || "");
+
+      setPaymentDate(
+        payment.paymentDate ||
+        new Date().toISOString().split("T")[0],
+      );
+
+      setBank(payment.bank || "");
+      setReference(payment.reference || "");
+      setChequeNumber(payment.chequeNumber || "");
+      setNote(payment.note || "");
+    } else {
+      setPaidBy(customerName);
+      setReceivedBy("");
+      setMethod("");
+      setAmount("");
       setAmountInWords("");
-      return;
+      setPaymentDate(new Date().toISOString().split("T")[0]);
+      setBank("");
+      setReference("");
+      setChequeNumber("");
+      setNote("");
     }
 
-    setAmountInWords(numberToFrenchWords(amount));
-  }, [amount]);
+    setError("");
+  }, [payment, customerName]);
+
+  // =====================================================
+  // AMOUNT CHANGE
+  // =====================================================
+
+  const handleAmountChange = (value) => {
+    setAmount(value);
+    setAmountInWords(numberToFrenchWords(value));
+  };
 
   // =====================================================
   // METHOD CHANGE
@@ -307,7 +327,11 @@ export default function PaymentModal({
       return;
     }
 
-    if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+    if (
+      !amount ||
+      !Number.isFinite(Number(amount)) ||
+      Number(amount) <= 0
+    ) {
       setError("يرجى إدخال مبلغ صحيح.");
       return;
     }
@@ -343,6 +367,11 @@ export default function PaymentModal({
       return;
     }
 
+    if (isEditing && !payment?._id) {
+      setError("تعذر تحديد الدفعة المراد تعديلها.");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -369,11 +398,17 @@ export default function PaymentModal({
         note: note.trim(),
       };
 
-      const response = await api.post("/payments", data);
+      if (isEditing) {
+        await api.put(`/payments/${payment._id}`, data);
 
-      await swalSuccess("تم تسجيل الدفعة بنجاح");
+        await swalSuccess("تم تعديل الدفعة بنجاح");
+      } else {
+        await api.post("/payments", data);
 
-      onSaved(response.data);
+        await swalSuccess("تم تسجيل الدفعة بنجاح");
+      }
+
+      await onSaved?.();
     } catch (err) {
       const message =
         err?.response?.data?.message ||
@@ -382,7 +417,10 @@ export default function PaymentModal({
 
       setError(message);
 
-      await swalError("تعذر تسجيل الدفعة", message);
+      await swalError(
+        isEditing ? "تعذر تعديل الدفعة" : "تعذر تسجيل الدفعة",
+        message,
+      );
     } finally {
       setLoading(false);
     }
@@ -403,14 +441,15 @@ export default function PaymentModal({
   // =====================================================
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]">
       <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
         {/* HEADER */}
 
         <div
           className="relative overflow-hidden px-6 py-5"
           style={{
-            background: "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
+            background:
+              "linear-gradient(135deg, #2e72a8 0%, #245f8d 100%)",
           }}
         >
           <div className="absolute -left-10 -top-16 h-40 w-40 rounded-full bg-white/10" />
@@ -428,11 +467,13 @@ export default function PaymentModal({
 
               <div className="text-right">
                 <h2 className="text-xl font-bold text-white">
-                  دفعة جديدة
+                  {isEditing ? "تعديل الدفعة" : "دفعة جديدة"}
                 </h2>
 
                 <p className="mt-1 text-sm text-white/75">
-                  تسجيل دفعة للحساب
+                  {isEditing
+                    ? "تعديل معلومات الدفعة والوصل المرتبط بها"
+                    : "تسجيل دفعة للحساب"}
                 </p>
               </div>
             </div>
@@ -451,7 +492,10 @@ export default function PaymentModal({
 
         {/* FORM */}
 
-        <form onSubmit={handleSubmit} className="max-h-[78vh] overflow-y-auto">
+        <form
+          onSubmit={handleSubmit}
+          className="max-h-[78vh] overflow-y-auto"
+        >
           <div className="space-y-6 px-6 py-6">
             {/* PAYMENT PEOPLE */}
 
@@ -580,7 +624,9 @@ export default function PaymentModal({
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className={labelClass}>المبلغ (درهم)</label>
+                      <label className={labelClass}>
+                        المبلغ (درهم)
+                      </label>
 
                       <div className="relative">
                         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
@@ -592,7 +638,9 @@ export default function PaymentModal({
                           min="0"
                           step="0.01"
                           value={amount}
-                          onChange={(e) => setAmount(e.target.value)}
+                          onChange={(e) =>
+                            handleAmountChange(e.target.value)
+                          }
                           placeholder="0.00"
                           className={`${inputClass} pl-16 text-lg font-bold`}
                         />
@@ -600,7 +648,9 @@ export default function PaymentModal({
                     </div>
 
                     <div>
-                      <label className={labelClass}>تاريخ الدفع</label>
+                      <label className={labelClass}>
+                        تاريخ الدفع
+                      </label>
 
                       <div className="relative">
                         <CalendarDays
@@ -611,7 +661,9 @@ export default function PaymentModal({
                         <input
                           type="date"
                           value={paymentDate}
-                          onChange={(e) => setPaymentDate(e.target.value)}
+                          onChange={(e) =>
+                            setPaymentDate(e.target.value)
+                          }
                           className={`${inputClass} pr-11`}
                         />
                       </div>
@@ -619,113 +671,125 @@ export default function PaymentModal({
                   </div>
 
                   <div className="mt-4">
-                    <label className={labelClass}>المبلغ بالحروف</label>
+                    <label className={labelClass}>
+                      المبلغ بالحروف
+                    </label>
 
                     <textarea
                       value={amountInWords}
-                      onChange={(e) => setAmountInWords(e.target.value)}
+                      onChange={(e) =>
+                        setAmountInWords(e.target.value)
+                      }
                       rows={2}
                       className={`${inputClass} resize-none`}
                       placeholder="المبلغ بالحروف"
                     />
 
                     <p className="mt-1.5 text-xs text-slate-400">
-                      يتم توليده تلقائيًا ويمكنك تعديله.
+                      يتم توليده تلقائيًا عند تغيير المبلغ ويمكنك تعديله.
                     </p>
                   </div>
                 </section>
 
                 {/* BANK DETAILS */}
 
-                {["cheque", "virement", "versement"].includes(method) && (
-                  <section>
-                    <div className="mb-4 flex items-center gap-3">
-                      <div
-                        className="flex h-9 w-9 items-center justify-center rounded-xl"
-                        style={{
-                          backgroundColor: `${BLUE}12`,
-                          color: BLUE,
-                        }}
-                      >
-                        <Landmark size={18} />
-                      </div>
-
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-800">
-                          المعلومات البنكية
-                        </h3>
-
-                        <p className="text-xs text-slate-400">
-                          المعلومات المرتبطة بالعملية
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <label className={labelClass}>البنك</label>
-
-                        <select
-                          value={bank}
-                          onChange={(e) => setBank(e.target.value)}
-                          className={inputClass}
+                {["cheque", "virement", "versement"].includes(
+                  method,
+                ) && (
+                    <section>
+                      <div className="mb-4 flex items-center gap-3">
+                        <div
+                          className="flex h-9 w-9 items-center justify-center rounded-xl"
+                          style={{
+                            backgroundColor: `${BLUE}12`,
+                            color: BLUE,
+                          }}
                         >
-                          <option value="">اختر البنك</option>
+                          <Landmark size={18} />
+                        </div>
 
-                          {BANKS.map((bankName) => (
-                            <option key={bankName} value={bankName}>
-                              {bankName}
-                            </option>
-                          ))}
-                        </select>
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-800">
+                            المعلومات البنكية
+                          </h3>
+
+                          <p className="text-xs text-slate-400">
+                            المعلومات المرتبطة بالعملية
+                          </p>
+                        </div>
                       </div>
 
-                      {method === "cheque" && (
+                      <div className="grid gap-4 md:grid-cols-2">
                         <div>
-                          <label className={labelClass}>رقم الشيك</label>
+                          <label className={labelClass}>البنك</label>
 
-                          <div className="relative">
-                            <FileText
-                              size={18}
-                              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
-                            />
+                          <select
+                            value={bank}
+                            onChange={(e) => setBank(e.target.value)}
+                            className={inputClass}
+                          >
+                            <option value="">اختر البنك</option>
 
-                            <input
-                              type="text"
-                              value={chequeNumber}
-                              onChange={(e) => setChequeNumber(e.target.value)}
-                              placeholder="رقم الشيك"
-                              className={`${inputClass} pr-11`}
-                            />
-                          </div>
+                            {BANKS.map((bankName) => (
+                              <option key={bankName} value={bankName}>
+                                {bankName}
+                              </option>
+                            ))}
+                          </select>
                         </div>
-                      )}
 
-                      {["virement", "versement"].includes(method) && (
-                        <div>
-                          <label className={labelClass}>
-                            المرجع / رقم العملية
-                          </label>
+                        {method === "cheque" && (
+                          <div>
+                            <label className={labelClass}>
+                              رقم الشيك
+                            </label>
 
-                          <div className="relative">
-                            <ReceiptText
-                              size={18}
-                              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
-                            />
+                            <div className="relative">
+                              <FileText
+                                size={18}
+                                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                              />
 
-                            <input
-                              type="text"
-                              value={reference}
-                              onChange={(e) => setReference(e.target.value)}
-                              placeholder="مرجع العملية"
-                              className={`${inputClass} pr-11`}
-                            />
+                              <input
+                                type="text"
+                                value={chequeNumber}
+                                onChange={(e) =>
+                                  setChequeNumber(e.target.value)
+                                }
+                                placeholder="رقم الشيك"
+                                className={`${inputClass} pr-11`}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                )}
+                        )}
+
+                        {["virement", "versement"].includes(method) && (
+                          <div>
+                            <label className={labelClass}>
+                              المرجع / رقم العملية
+                            </label>
+
+                            <div className="relative">
+                              <ReceiptText
+                                size={18}
+                                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+                              />
+
+                              <input
+                                type="text"
+                                value={reference}
+                                onChange={(e) =>
+                                  setReference(e.target.value)
+                                }
+                                placeholder="مرجع العملية"
+                                className={`${inputClass} pr-11`}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </section>
+                  )}
 
                 {/* NOTE */}
 
@@ -772,7 +836,9 @@ export default function PaymentModal({
           <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
             <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
               <Wallet size={15} />
-              <span>تسجيل دفعة جديدة</span>
+              <span>
+                {isEditing ? "تعديل بيانات الدفعة" : "تسجيل دفعة جديدة"}
+              </span>
             </div>
 
             <div className="mr-auto flex gap-3">
@@ -799,7 +865,7 @@ export default function PaymentModal({
                 ) : (
                   <>
                     <CheckCircle2 size={17} />
-                    حفظ الدفعة
+                    {isEditing ? "حفظ التعديلات" : "حفظ الدفعة"}
                   </>
                 )}
               </button>
