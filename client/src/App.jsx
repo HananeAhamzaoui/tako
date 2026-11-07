@@ -13,6 +13,7 @@ import Customers from "./pages/Customers";
 import Reservations from "./pages/Reservations";
 import Trips from "./pages/Trips";
 import Programs from "./pages/Programs";
+import Sources from "./pages/Sources";
 import AuditLogs from "./pages/AuditLogs";
 
 import Passports from "./pages/documents/Passports";
@@ -101,6 +102,12 @@ function App() {
           =============================================== */}
 
           <Route path="/programs" element={<Programs />} />
+
+          {/* ===============================================
+              SOURCES
+          =============================================== */}
+
+          <Route path="/sources" element={<Sources />} />
 
           {/* ===============================================
               AUDIT LOGS

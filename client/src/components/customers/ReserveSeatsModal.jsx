@@ -10,7 +10,6 @@ import {
   UserRound,
   Building2,
   Phone,
-  StickyNote,
   ShieldCheck,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,7 +37,6 @@ export default function ReserveSeatsModal({
     type: "person",
     name: "",
     phone: "",
-    note: "",
   });
 
   // =========================================================
@@ -115,7 +113,6 @@ export default function ReserveSeatsModal({
         type: newSource.type,
         name,
         phone: newSource.phone.trim(),
-        note: newSource.note.trim(),
       });
 
       const createdSource =
@@ -138,7 +135,6 @@ export default function ReserveSeatsModal({
         type: "person",
         name: "",
         phone: "",
-        note: "",
       });
 
       return createdId;
@@ -608,46 +604,6 @@ export default function ReserveSeatsModal({
                     placeholder="أدخل رقم الهاتف"
                     className="
                       w-full rounded-xl
-                      border border-slate-200
-                      bg-white
-                      px-3.5 py-2.5
-                      text-xs font-semibold text-slate-700
-                      placeholder:font-normal
-                      placeholder:text-slate-400
-                      outline-none
-                      transition-all duration-200
-                      focus:border-[#2E72A8]
-                      focus:ring-4 focus:ring-[#2E72A8]/10
-                      disabled:cursor-not-allowed
-                      disabled:opacity-60
-                    "
-                  />
-                </div>
-
-                {/* NOTE */}
-
-                <div>
-                  <label className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold text-slate-600">
-                    <StickyNote
-                      size={13}
-                      className="text-[#2E72A8]"
-                    />
-                    ملاحظة
-                    <span className="font-normal text-slate-400">
-                      (اختياري)
-                    </span>
-                  </label>
-
-                  <textarea
-                    value={newSource.note}
-                    onChange={(e) =>
-                      updateNewSource("note", e.target.value)
-                    }
-                    disabled={loading || creatingSource}
-                    placeholder="أضف ملاحظة إن وجدت"
-                    rows={2}
-                    className="
-                      w-full resize-none rounded-xl
                       border border-slate-200
                       bg-white
                       px-3.5 py-2.5

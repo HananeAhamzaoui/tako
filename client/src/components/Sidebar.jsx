@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BedDouble,
+  ContactRound,
 } from "lucide-react";
 
 function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
@@ -29,70 +30,66 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
       path: "/dashboard",
       icon: LayoutDashboard,
     },
-
     {
       label: "الرحلات",
       path: "/trips",
       icon: Plane,
       permission: "trips.read",
     },
-
     {
       label: "البرامج",
       path: "/programs",
       icon: ClipboardList,
       permission: "programs.read",
     },
-
     {
       label: "المعتمرون",
       path: "/customers",
       icon: UserRound,
       permission: "customers.read",
     },
-
     {
       label: "الجوازات",
       path: "/documents/passports",
       icon: BookOpen,
       permission: "passports.read",
     },
-
     {
       label: "التذاكر",
       path: "/documents/tickets",
       icon: Ticket,
       permission: "tickets.read",
     },
-
     {
       label: "التأشيرات",
       path: "/documents/visas",
       icon: FileCheck,
       permission: "visas.read",
     },
-
     {
       label: "الحسابات",
       path: "/accounts",
       icon: WalletCards,
       permission: "accounts.read",
     },
-
+    {
+      label: "العملاء",
+      path: "/sources",
+      icon: ContactRound,
+      permission: "sources.read",
+    },
     {
       label: "الحجوزات",
       path: "/reservations",
       icon: BedDouble,
       permission: "reservations.read",
     },
-
     {
       label: "المستخدمون",
       path: "/users",
       icon: Users,
       permission: "users.read",
     },
-
     {
       label: "سجل النشاط",
       path: "/auditlogs",
@@ -102,7 +99,7 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
   ];
 
   const visibleItems = navItems.filter(
-    (item) => !item.permission || hasPermission(item.permission),
+    (item) => !item.permission || hasPermission(item.permission)
   );
 
   return (
@@ -126,10 +123,8 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
           duration-300
           flex
           flex-col
-
-          ${collapsed ? "w-20" : "w-64"}
-
-          ${mobileOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"}
+          ${ collapsed ? "w-20" : "w-64" }
+          ${ mobileOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0" }
         `}
       >
         {/* =================================================
@@ -169,13 +164,13 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
                     rounded-xl
                     transition-all
                     duration-200
-
-                    ${isActive
-                      ? "bg-brand/10 text-brand"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-brand"
+                    ${
+                      isActive
+                        ? "bg-brand/10 text-brand"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-brand"
                     }
 
-                    ${collapsed ? "justify-center" : ""}
+                    ${ collapsed ? "justify-center" : "" }
                   `}
                 >
                   {({ isActive }) => (
@@ -252,14 +247,16 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
           </div>
         </nav>
 
-        {/* =================================================
+        {/* =====================================================
             BOTTOM
-        ================================================= */}
+        ===================================================== */}
 
         <div className="p-3 border-t border-slate-200">
           {!collapsed && (
             <div className="px-3 py-3 mb-2">
-              <p className="text-xs font-semibold text-brand">Takotours</p>
+              <p className="text-xs font-semibold text-brand">
+                Takotours
+              </p>
 
               <p className="mt-1 text-[11px] text-slate-400">
                 وكالة الأسفار والسياحة
@@ -285,7 +282,7 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
               hover:text-brand
               transition
 
-              ${collapsed ? "justify-center" : ""}
+              ${ collapsed ? "justify-center" : "" }
             `}
           >
             {collapsed ? (
@@ -294,7 +291,9 @@ function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
               <>
                 <ChevronRight size={19} />
 
-                <span className="text-sm font-medium">تصغير القائمة</span>
+                <span className="text-sm font-medium">
+                  تصغير القائمة
+                </span>
               </>
             )}
           </button>
