@@ -47,10 +47,6 @@ const getPaymentAuditContext = async (account) => {
         : null,
     ]);
 
-    // =================================================
-    // RESPONSIBLE CUSTOMER NAME
-    // =================================================
-
     const getName = (...values) =>
       values
         .filter(
@@ -78,21 +74,13 @@ const getPaymentAuditContext = async (account) => {
       customer?.name ||
       "";
 
-    // =================================================
-    // TRIP NAME
-    // =================================================
-
     const tripName =
       trip?.name ||
       trip?.title ||
       trip?.tripName ||
       "";
 
-    // =================================================
-    // AUDIT CONTEXT
-    // =================================================
-
-    const context = {
+    return {
       customer,
       trip,
       customerName: responsibleName,
@@ -100,8 +88,6 @@ const getPaymentAuditContext = async (account) => {
       accountName: responsibleName,
       tripName,
     };
-
-    return context;
   } catch (error) {
     return {
       responsibleName: "",
@@ -116,9 +102,7 @@ const getPaymentAuditContext = async (account) => {
 
 const safePaymentAudit = async (label, callback) => {
   try {
-    const result = await callback();
-
-    return result;
+    return await callback();
   } catch (error) {
     // An audit failure must not break the payment operation.
     return null;
@@ -283,9 +267,7 @@ exports.createPayment = async (req, res) => {
       note,
     } = req.body;
 
-    // =================================================
     // ACCOUNT
-    // =================================================
 
     const account = await Account.findById(accountId);
 
@@ -295,9 +277,7 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // PAID BY
-    // =================================================
 
     if (!paidBy || !paidBy.trim()) {
       return res.status(400).json({
@@ -305,9 +285,7 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // RECEIVED BY
-    // =================================================
 
     if (!receivedBy || !receivedBy.trim()) {
       return res.status(400).json({
@@ -316,9 +294,7 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // AMOUNT
-    // =================================================
 
     const numericAmount = Number(amount);
 
@@ -328,9 +304,7 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // AMOUNT IN WORDS
-    // =================================================
 
     if (!amountInWords || !amountInWords.trim()) {
       return res.status(400).json({
@@ -338,11 +312,14 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // METHOD
-    // =================================================
 
-    const validMethods = ["espece", "cheque", "virement", "versement"];
+    const validMethods = [
+      "espece",
+      "cheque",
+      "virement",
+      "versement",
+    ];
 
     if (!validMethods.includes(method)) {
       return res.status(400).json({
@@ -350,9 +327,7 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
-    // PAYMENT DATE — DATE ONLY
-    // =================================================
+    // PAYMENT DATE
 
     const finalPaymentDate = parsePaymentDate(paymentDate);
 
@@ -362,11 +337,11 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // ISSUE DATE
-    // =================================================
 
-    const finalIssueDate = issueDate ? new Date(issueDate) : new Date();
+    const finalIssueDate = issueDate
+      ? new Date(issueDate)
+      : new Date();
 
     if (Number.isNaN(finalIssueDate.getTime())) {
       return res.status(400).json({
@@ -374,49 +349,43 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // BANK
-    // =================================================
+
+    const requiresBank = [
+      "cheque",
+      "virement",
+      "versement",
+    ].includes(method);
+
+    if (requiresBank && (!bank || !bank.trim())) {
+      return res.status(400).json({
+        message: "La banque est obligatoire.",
+      });
+    }
+
+    // CHEQUE NUMBER
 
     if (
-      method === "cheque" ||
-      method === "virement" ||
-      method === "versement"
+      method === "cheque" &&
+      (!chequeNumber || !chequeNumber.trim())
     ) {
-      if (!bank || !bank.trim()) {
-        return res.status(400).json({
-          message: "La banque est obligatoire.",
-        });
-      }
+      return res.status(400).json({
+        message: "Le numéro du chèque est obligatoire.",
+      });
     }
 
-    // =================================================
-    // CHEQUE NUMBER
-    // =================================================
-
-    if (method === "cheque") {
-      if (!chequeNumber || !chequeNumber.trim()) {
-        return res.status(400).json({
-          message: "Le numéro du chèque est obligatoire.",
-        });
-      }
-    }
-
-    // =================================================
     // REFERENCE
-    // =================================================
 
-    if (method === "virement" || method === "versement") {
-      if (!reference || !reference.trim()) {
-        return res.status(400).json({
-          message: "La référence bancaire est obligatoire.",
-        });
-      }
+    if (
+      ["virement", "versement"].includes(method) &&
+      (!reference || !reference.trim())
+    ) {
+      return res.status(400).json({
+        message: "La référence bancaire est obligatoire.",
+      });
     }
 
-    // =================================================
     // CREATE PAYMENT
-    // =================================================
 
     const payment = await Payment.create({
       accountId: account._id,
@@ -428,30 +397,23 @@ exports.createPayment = async (req, res) => {
       paymentDate: finalPaymentDate,
       issueDate: finalIssueDate,
 
-      bank:
-        method === "cheque" ||
-          method === "virement" ||
-          method === "versement"
-          ? bank.trim()
-          : null,
+      bank: requiresBank
+        ? bank.trim()
+        : null,
 
-      reference:
-        method === "virement" || method === "versement"
-          ? reference.trim()
-          : "",
+      reference: ["virement", "versement"].includes(method)
+        ? reference.trim()
+        : "",
 
-      chequeNumber:
-        method === "cheque"
-          ? chequeNumber.trim()
-          : null,
+      chequeNumber: method === "cheque"
+        ? chequeNumber.trim()
+        : null,
 
       note: note ? note.trim() : "",
       createdBy: req.user.id,
     });
 
-    // =================================================
     // CREATE RECEIPT
-    // =================================================
 
     const receiptNumber = await generateReceiptNumber();
 
@@ -462,33 +424,24 @@ exports.createPayment = async (req, res) => {
       createdBy: req.user.id,
     });
 
-    // =================================================
     // CONNECT PAYMENT -> RECEIPT
-    // =================================================
 
     payment.receiptId = receipt._id;
 
     await payment.save();
 
-    // =================================================
     // GENERATE RECEIPT PDF
-    // =================================================
 
     await generateReceiptPdf(receipt._id, req.user.id);
 
-    // =================================================
     // POPULATE PAYMENT
-    // =================================================
 
     const populatedPayment = await Payment.findById(payment._id)
       .populate("accountId")
       .populate("createdBy")
       .populate("receiptId");
 
-    // =================================================
     // AUDIT PAYMENT CREATED
-    // Receipt audits remain disabled.
-    // =================================================
 
     const auditContext = await getPaymentAuditContext(account);
 
@@ -500,14 +453,246 @@ exports.createPayment = async (req, res) => {
       }),
     );
 
-    // =================================================
     // RESPONSE
-    // =================================================
 
     res.status(201).json(populatedPayment);
   } catch (error) {
     res.status(500).json({
       message: error.message,
+    });
+  }
+};
+
+// =====================================================
+// UPDATE PAYMENT + REPLACE RECEIPT PDF
+// =====================================================
+
+exports.updatePayment = async (req, res) => {
+  let paymentUpdated = false;
+  let pdfUpdated = false;
+
+  try {
+    const {
+      paidBy,
+      receivedBy,
+      amount,
+      amountInWords,
+      method,
+      paymentDate,
+      issueDate,
+      bank,
+      reference,
+      chequeNumber,
+      note,
+    } = req.body;
+
+    // FIND PAYMENT
+
+    const payment = await Payment.findById(req.params.id);
+
+    if (!payment) {
+      return res.status(404).json({
+        message: "Payment not found",
+      });
+    }
+
+    // FIND EXISTING RECEIPT
+
+    const receipt = await Receipt.findOne({
+      paymentId: payment._id,
+    });
+
+    if (!receipt) {
+      return res.status(404).json({
+        message: "Receipt not found for this payment",
+      });
+    }
+
+    // PAID BY
+
+    if (!paidBy || typeof paidBy !== "string" || !paidBy.trim()) {
+      return res.status(400).json({
+        message: "Le nom du payeur est obligatoire.",
+      });
+    }
+
+    // RECEIVED BY
+
+    if (!receivedBy || typeof receivedBy !== "string" || !receivedBy.trim()) {
+      return res.status(400).json({
+        message:
+          "Le nom de la personne qui a reçu le paiement est obligatoire.",
+      });
+    }
+
+    // AMOUNT
+
+    const numericAmount = Number(amount);
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({
+        message: "Montant invalide.",
+      });
+    }
+
+    // AMOUNT IN WORDS
+
+    if (
+      !amountInWords ||
+      typeof amountInWords !== "string" ||
+      !amountInWords.trim()
+    ) {
+      return res.status(400).json({
+        message: "Le montant en lettres est obligatoire.",
+      });
+    }
+
+    // METHOD
+
+    const validMethods = [
+      "espece",
+      "cheque",
+      "virement",
+      "versement",
+    ];
+
+    if (!validMethods.includes(method)) {
+      return res.status(400).json({
+        message: "Mode de paiement invalide.",
+      });
+    }
+
+    // PAYMENT DATE
+
+    const finalPaymentDate = parsePaymentDate(paymentDate);
+
+    if (!finalPaymentDate) {
+      return res.status(400).json({
+        message: "Date du paiement invalide.",
+      });
+    }
+
+    // ISSUE DATE
+
+    const finalIssueDate = issueDate
+      ? new Date(issueDate)
+      : payment.issueDate;
+
+    if (
+      !finalIssueDate ||
+      Number.isNaN(new Date(finalIssueDate).getTime())
+    ) {
+      return res.status(400).json({
+        message: "Date d'émission invalide.",
+      });
+    }
+
+    // BANK
+
+    const requiresBank = [
+      "cheque",
+      "virement",
+      "versement",
+    ].includes(method);
+
+    if (
+      requiresBank &&
+      (!bank || typeof bank !== "string" || !bank.trim())
+    ) {
+      return res.status(400).json({
+        message: "La banque est obligatoire.",
+      });
+    }
+
+    // CHEQUE NUMBER
+
+    if (
+      method === "cheque" &&
+      (
+        !chequeNumber ||
+        typeof chequeNumber !== "string" ||
+        !chequeNumber.trim()
+      )
+    ) {
+      return res.status(400).json({
+        message: "Le numéro du chèque est obligatoire.",
+      });
+    }
+
+    // REFERENCE
+
+    if (
+      ["virement", "versement"].includes(method) &&
+      (
+        !reference ||
+        typeof reference !== "string" ||
+        !reference.trim()
+      )
+    ) {
+      return res.status(400).json({
+        message: "La référence bancaire est obligatoire.",
+      });
+    }
+
+    // UPDATE PAYMENT
+
+    payment.paidBy = paidBy.trim();
+    payment.receivedBy = receivedBy.trim();
+    payment.amount = numericAmount;
+    payment.amountInWords = amountInWords.trim();
+    payment.method = method;
+    payment.paymentDate = finalPaymentDate;
+    payment.issueDate = finalIssueDate;
+
+    payment.bank = requiresBank
+      ? bank.trim()
+      : null;
+
+    payment.reference = ["virement", "versement"].includes(method)
+      ? reference.trim()
+      : "";
+
+    payment.chequeNumber = method === "cheque"
+      ? chequeNumber.trim()
+      : null;
+
+    payment.note = typeof note === "string"
+      ? note.trim()
+      : "";
+
+    await payment.save();
+
+    paymentUpdated = true;
+
+    // REGENERATE AND REPLACE EXISTING RECEIPT PDF
+
+    await generateReceiptPdf(receipt._id, req.user.id);
+
+    pdfUpdated = true;
+
+    // POPULATE UPDATED PAYMENT
+
+    const updatedPayment = await Payment.findById(payment._id)
+      .populate("accountId")
+      .populate("createdBy")
+      .populate("receiptId");
+
+    // RESPONSE
+
+    return res.json({
+      message: "Payment updated and receipt PDF replaced successfully.",
+      payment: updatedPayment,
+      paymentUpdated,
+      pdfUpdated,
+    });
+
+  } catch (error) {
+    console.error("UPDATE PAYMENT ERROR:", error);
+
+    return res.status(500).json({
+      message: error.message,
+      paymentUpdated,
+      pdfUpdated,
     });
   }
 };
@@ -557,25 +742,17 @@ exports.deletePayment = async (req, res) => {
       });
     }
 
-    // =================================================
     // GET AUDIT CONTEXT BEFORE DELETING
-    // =================================================
 
     const account = await Account.findById(payment.accountId);
     const auditContext = await getPaymentAuditContext(account);
 
-    // =================================================
     // DELETE PAYMENT ONLY
     // RECEIPT IS KEPT
-    // =================================================
 
     await Payment.findByIdAndDelete(payment._id);
 
-    // =================================================
     // AUDIT PAYMENT DELETED
-    // Uses the payment document fetched before deletion.
-    // Receipt audits remain disabled.
-    // =================================================
 
     await safePaymentAudit("AUDIT PAYMENT DELETED", () =>
       auditPaymentDeleted({
@@ -585,9 +762,7 @@ exports.deletePayment = async (req, res) => {
       }),
     );
 
-    // =================================================
     // RESPONSE
-    // =================================================
 
     res.json({
       message: "Payment deleted. Receipt kept.",

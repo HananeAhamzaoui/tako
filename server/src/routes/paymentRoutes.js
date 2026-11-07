@@ -6,7 +6,7 @@ const {
   getAccountPayments,
   checkAccountPayments,
   createPayment,
-  // updatePayment,
+  updatePayment,
   deletePayment,
 } = require("../controllers/paymentController");
 
@@ -37,6 +37,8 @@ router.get("/:id", auth, permission("payments.read"), getPayment);
 
 // CREATE
 router.post("/", auth, permission("payments.create"), createPayment);
+
+router.put("/:id", auth, permission("payments.update"), updatePayment);
 
 // DELETE
 router.delete("/:id", auth, permission("payments.delete"), deletePayment);

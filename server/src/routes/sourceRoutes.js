@@ -5,6 +5,7 @@ const router = express.Router();
 const {
   getSources,
   getSource,
+  getSourceCustomers,
   createSource,
   updateSource,
   deleteSource,
@@ -15,6 +16,14 @@ const permission = require("../middleware/permission");
 
 // GET ALL
 router.get("/", auth, permission("sources.read"), getSources);
+
+// GET CUSTOMERS ASSIGNED TO A SOURCE
+router.get(
+  "/:id/customers",
+  auth,
+  permission("sources.read"),
+  getSourceCustomers
+);
 
 // GET ONE
 router.get("/:id", auth, permission("sources.read"), getSource);

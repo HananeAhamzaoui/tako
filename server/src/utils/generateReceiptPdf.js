@@ -731,6 +731,10 @@ const generateReceiptPdf = async (receiptId, userId) => {
     publicId: fileName,
     resourceType: "image",
     format: "pdf",
+
+    // Replace the existing receipt PDF.
+    overwrite: true,
+    invalidate: true,
   });
 
   if (!uploadResult?.secure_url) {

@@ -1,3 +1,5 @@
+const mongoose = require("mongoose");
+
 const Source = require("../models/Source");
 const Customer = require("../models/Customer");
 
@@ -8,10 +10,10 @@ const {
 } = require("../audits");
 
 // =====================================================
-// AUDIT HELPER
-// Audit failures should not prevent the main operation.
+// HELPERS
 // =====================================================
 
+// Audit failures should not prevent the main operation.
 const runAudit = async (auditFunction, data) => {
   try {
     return await auditFunction(data);
@@ -20,30 +22,109 @@ const runAudit = async (auditFunction, data) => {
   }
 };
 
+// Validate MongoDB ObjectId.
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+// Standard validation error response.
+const handleError = (res, error) => {
+  if (error.name === "ValidationError") {
+    return res.status(400).json({
+      message: "Validation failed",
+      errors: Object.fromEntries(
+        Object.entries(error.errors).map(([field, value]) => [
+          field,
+          value.message,
+        ]),
+      ),
+    });
+  }
+
+  if (error.name === "CastError") {
+    return res.status(400).json({
+      message: "Invalid ID",
+    });
+  }
+
+  return res.status(500).json({
+    message: error.message,
+  });
+};
+
 // =====================================================
-// GET ALL
+// GET ALL SOURCES
+// Includes customer count for every source.
 // =====================================================
 
 exports.getSources = async (req, res) => {
   try {
-    const sources = await Source.find()
-      .sort({ name: 1 })
-      .lean();
+    const sources = await Source.aggregate([
+      {
+        $lookup: {
+          from: Customer.collection.name,
+          let: {
+            sourceId: "$_id",
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$sourceId", "$$sourceId"],
+                },
+              },
+            },
+            {
+              $count: "total",
+            },
+          ],
+          as: "customerStats",
+        },
+      },
+      {
+        $addFields: {
+          customerCount: {
+            $ifNull: [
+              {
+                $arrayElemAt: [
+                  "$customerStats.total",
+                  0,
+                ],
+              },
+              0,
+            ],
+          },
+        },
+      },
+      {
+        $project: {
+          customerStats: 0,
+        },
+      },
+      {
+        $sort: {
+          name: 1,
+        },
+      },
+    ]);
 
     res.json(sources);
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    handleError(res, error);
   }
 };
 
 // =====================================================
-// GET ONE
+// GET ONE SOURCE
+// Includes customer count.
 // =====================================================
 
 exports.getSource = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid source ID",
+      });
+    }
+
     const source = await Source.findById(req.params.id).lean();
 
     if (!source) {
@@ -52,25 +133,82 @@ exports.getSource = async (req, res) => {
       });
     }
 
-    res.json(source);
-  } catch (error) {
-    res.status(500).json({
-      message: error.message,
+    const customerCount = await Customer.countDocuments({
+      sourceId: source._id,
     });
+
+    res.json({
+      ...source,
+      customerCount,
+    });
+  } catch (error) {
+    handleError(res, error);
   }
 };
 
 // =====================================================
-// CREATE
+// GET SOURCE CUSTOMERS
+// Returns only customer names and their trip names.
+// =====================================================
+
+exports.getSourceCustomers = async (req, res) => {
+  try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid source ID",
+      });
+    }
+
+    const source = await Source.findById(req.params.id).lean();
+
+    if (!source) {
+      return res.status(404).json({
+        message: "Source not found",
+      });
+    }
+
+    const customers = await Customer.find({
+      sourceId: source._id,
+    })
+      .select("arFirstName arLastName frFirstName frLastName tripId")
+      .populate({
+        path: "tripId",
+        select: "name",
+      })
+      .sort({
+        arFirstName: 1,
+        arLastName: 1,
+      })
+      .lean();
+
+    res.json({
+      source,
+      customerCount: customers.length,
+      customers: customers.map((customer) => ({
+        _id: customer._id,
+
+        name:
+          `${customer.arFirstName || ""} ${customer.arLastName || ""}`.trim() ||
+          `${customer.frFirstName || ""} ${customer.frLastName || ""}`.trim() ||
+          "بدون اسم",
+
+        tripName: customer.tripId?.name || "بدون رحلة",
+      })),
+    });
+  } catch (error) {
+    handleError(res, error);
+  }
+};
+
+// =====================================================
+// CREATE SOURCE
 // =====================================================
 
 exports.createSource = async (req, res) => {
   try {
     const { type, name, phone } = req.body;
 
-    // ===================================================
     // BASIC VALIDATION
-    // ===================================================
 
     if (!type) {
       return res.status(400).json({
@@ -90,9 +228,7 @@ exports.createSource = async (req, res) => {
       });
     }
 
-    // ===================================================
     // CREATE SOURCE
-    // ===================================================
 
     const source = await Source.create({
       type,
@@ -100,52 +236,35 @@ exports.createSource = async (req, res) => {
       phone: phone ? String(phone).trim() : "",
     });
 
-    // ===================================================
-    // AUDIT SOURCE CREATED
-    // ===================================================
+    // AUDIT
 
     await runAudit(auditSourceCreated, {
       source,
       userId: req.user?._id || req.user?.id,
     });
 
-    // ===================================================
     // RESPONSE
-    // ===================================================
 
     res.status(201).json(source);
   } catch (error) {
-    // ===================================================
-    // VALIDATION ERROR
-    // ===================================================
-
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation failed",
-        errors: Object.fromEntries(
-          Object.entries(error.errors).map(([field, value]) => [
-            field,
-            value.message,
-          ]),
-        ),
-      });
-    }
-
-    res.status(500).json({
-      message: error.message,
-    });
+    handleError(res, error);
   }
 };
 
 // =====================================================
-// UPDATE
+// UPDATE SOURCE
+// Supports partial updates.
 // =====================================================
 
 exports.updateSource = async (req, res) => {
   try {
-    // ===================================================
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid source ID",
+      });
+    }
+
     // GET OLD SOURCE
-    // ===================================================
 
     const oldSource = await Source.findById(req.params.id);
 
@@ -155,12 +274,9 @@ exports.updateSource = async (req, res) => {
       });
     }
 
-    // Preserve the original values for the audit snapshot.
     const oldSourceData = oldSource.toObject();
 
-    // ===================================================
     // BUILD UPDATE DATA
-    // ===================================================
 
     const updateData = {};
 
@@ -190,9 +306,13 @@ exports.updateSource = async (req, res) => {
       updateData.phone = String(req.body.phone).trim();
     }
 
-    // ===================================================
+    // NO CHANGES
+
+    if (Object.keys(updateData).length === 0) {
+      return res.json(oldSource);
+    }
+
     // UPDATE SOURCE
-    // ===================================================
 
     const source = await Source.findByIdAndUpdate(
       req.params.id,
@@ -211,9 +331,7 @@ exports.updateSource = async (req, res) => {
       });
     }
 
-    // ===================================================
-    // AUDIT SOURCE UPDATED
-    // ===================================================
+    // AUDIT
 
     await runAudit(auditSourceUpdated, {
       oldRecord: oldSourceData,
@@ -221,73 +339,53 @@ exports.updateSource = async (req, res) => {
       userId: req.user?._id || req.user?.id,
     });
 
-    // ===================================================
     // RESPONSE
-    // ===================================================
 
     res.json(source);
   } catch (error) {
-    // ===================================================
-    // VALIDATION ERROR
-    // ===================================================
-
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation failed",
-        errors: Object.fromEntries(
-          Object.entries(error.errors).map(([field, value]) => [
-            field,
-            value.message,
-          ]),
-        ),
-      });
-    }
-
-    res.status(500).json({
-      message: error.message,
-    });
+    handleError(res, error);
   }
 };
 
 // =====================================================
 // DELETE SOURCE
+// Unlinks customers and deletes source atomically.
 // =====================================================
 
 exports.deleteSource = async (req, res) => {
+  let session;
+
   try {
-    // ===================================================
-    // GET SOURCE FIRST
-    // ===================================================
-
-    const source = await Source.findById(req.params.id);
-
-    if (!source) {
-      return res.status(404).json({
-        message: "Source not found",
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid source ID",
       });
     }
 
-    // ===================================================
-    // FIND CUSTOMERS USING THIS SOURCE
-    // ===================================================
+    session = await mongoose.startSession();
 
-    const customersUsingSource = await Customer.find({
-      sourceId: source._id,
-    })
-      .select("_id")
-      .lean();
-
-    const customerIds = customersUsingSource.map(
-      (customer) => customer._id,
-    );
-
-    // ===================================================
-    // CLEAR SOURCE FROM CUSTOMERS
-    // ===================================================
-
+    let sourceData = null;
     let updatedCustomers = 0;
 
-    if (customerIds.length > 0) {
+    // TRANSACTION
+
+    await session.withTransaction(async () => {
+      // GET SOURCE
+
+      const source = await Source.findById(
+        req.params.id,
+      ).session(session);
+
+      if (!source) {
+        const error = new Error("Source not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      sourceData = source.toObject();
+
+      // UNLINK CUSTOMERS
+
       const result = await Customer.updateMany(
         {
           sourceId: source._id,
@@ -297,37 +395,49 @@ exports.deleteSource = async (req, res) => {
             sourceId: null,
           },
         },
+        {
+          session,
+        },
       );
 
       updatedCustomers = result.modifiedCount || 0;
-    }
 
-    // ===================================================
-    // AUDIT SOURCE DELETED
-    // ===================================================
+      // DELETE SOURCE
+
+      await Source.findByIdAndDelete(source._id, {
+        session,
+      });
+    });
+
+    // CLOSE SESSION
+
+    await session.endSession();
+    session = null;
+
+    // AUDIT AFTER SUCCESSFUL TRANSACTION
 
     await runAudit(auditSourceDeleted, {
-      source,
+      source: sourceData,
       userId: req.user?._id || req.user?.id,
     });
 
-    // ===================================================
-    // DELETE SOURCE
-    // ===================================================
-
-    await Source.findByIdAndDelete(source._id);
-
-    // ===================================================
     // RESPONSE
-    // ===================================================
 
     res.json({
       message: "Source deleted",
       updatedCustomers,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    if (session) {
+      await session.endSession();
+    }
+
+    if (error.statusCode === 404) {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    handleError(res, error);
   }
 };
