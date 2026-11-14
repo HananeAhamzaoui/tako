@@ -2,6 +2,11 @@
 const cloudinary = require("../config/cloudinary");
 const { Readable } = require("stream");
 
+// =====================================================
+// UPLOAD BUFFER
+// AUTHENTICATED DELIVERY - PRIVATE DOCUMENTS
+// =====================================================
+
 const uploadBuffer = (
   buffer,
   {
@@ -23,8 +28,13 @@ const uploadBuffer = (
     const options = {
       folder,
       resource_type: resourceType,
+
+      // IMPORTANT: Protect the uploaded file
+      type: "authenticated",
+
       ...(publicId ? { public_id: publicId } : {}),
       ...(format ? { format } : {}),
+
       overwrite: true,
     };
 
@@ -32,8 +42,11 @@ const uploadBuffer = (
       options,
       (error, result) => {
         if (error) return reject(error);
-        if (!result?.secure_url) {
-          return reject(new Error("Cloudinary returned no file URL"));
+
+        if (!result?.public_id) {
+          return reject(
+            new Error("Cloudinary returned no public ID"),
+          );
         }
 
         resolve(result);
@@ -43,6 +56,10 @@ const uploadBuffer = (
     Readable.from(buffer).pipe(stream);
   });
 
+// =====================================================
+// UPLOAD PDF
+// =====================================================
+
 const uploadPdfBuffer = (buffer, options) =>
   uploadBuffer(buffer, {
     ...options,
@@ -50,17 +67,31 @@ const uploadPdfBuffer = (buffer, options) =>
     format: "pdf",
   });
 
+// =====================================================
+// DELETE CLOUDINARY FILE
+//
+// deliveryType:
+// - "upload"        = Existing public files
+// - "authenticated" = New protected files
+// =====================================================
+
 const deleteCloudinaryFile = async (
   publicId,
   resourceType = "image",
+  deliveryType = "upload",
 ) => {
   if (!publicId) return null;
 
   return cloudinary.uploader.destroy(publicId, {
     resource_type: resourceType,
+    type: deliveryType,
     invalidate: true,
   });
 };
+
+// =====================================================
+// EXPORTS
+// =====================================================
 
 module.exports = {
   uploadBuffer,
