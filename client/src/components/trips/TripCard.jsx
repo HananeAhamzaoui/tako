@@ -1,3 +1,5 @@
+
+import { useState } from "react";
 import {
   CalendarDays,
   Clock3,
@@ -8,6 +10,7 @@ import {
   Pencil,
   Trash2,
   Eye,
+  ChevronDown,
 } from "lucide-react";
 
 // =====================================================
@@ -40,9 +43,7 @@ export const formatDate = (value) => {
     numberingSystem: "latn",
   });
 
-  // =====================================================
-  // TIME ONLY: 14:30 or 14:30:00
-  // =====================================================
+  // TIME ONLY
 
   if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(input)) {
     const parts = input.split(":").map(Number);
@@ -60,9 +61,7 @@ export const formatDate = (value) => {
     return timeFormatter.format(date);
   }
 
-  // =====================================================
-  // DATE ONLY: 2026-10-14
-  // =====================================================
+  // DATE ONLY
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(input)) {
     const [year, month, day] = input.split("-").map(Number);
@@ -80,9 +79,7 @@ export const formatDate = (value) => {
     return dateFormatter.format(date);
   }
 
-  // =====================================================
   // DATE + TIME
-  // =====================================================
 
   const date = new Date(value);
 
@@ -200,6 +197,8 @@ export default function TripCard({
   canEdit = true,
   canDelete = true,
 }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
   const programs = Array.isArray(trip?.programs)
     ? trip.programs
     : [];
@@ -229,7 +228,8 @@ export default function TripCard({
       {/* TRIP SUMMARY */}
 
       <div className="p-4 sm:p-5">
-        {/* NAME AND AIRLINE */}
+
+        {/* NAME, AIRLINE AND COLLAPSE BUTTON */}
 
         <div className="flex items-start gap-3">
           <div
@@ -288,63 +288,86 @@ export default function TripCard({
               </span>
             </div>
           </div>
+
+          {/* COLLAPSE / EXPAND BUTTON */}
+
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            aria-label={isExpanded ? "طي التفاصيل" : "عرض التفاصيل"}
+            aria-expanded={isExpanded}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition-all hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800 active:scale-95"
+          >
+            <ChevronDown
+              size={19}
+              className={`transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"
+                }`}
+            />
+          </button>
         </div>
 
-        {/* QUICK STATS */}
+        {/* COLLAPSIBLE CONTENT */}
 
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <StatItem
-            icon={Layers3}
-            label="البرامج"
-            value={`${programCount} ${getProgramLabel(programCount)}`}
-            color={BLUE}
-          />
+        {isExpanded && (
+          <div className="mt-5">
 
-          <StatItem
-            icon={Armchair}
-            label="المقاعد المحجوزة"
-            value={`${bookedSeats} ${getSeatLabel(bookedSeats)}`}
-            color={ORANGE}
-          />
-        </div>
+            {/* QUICK STATS */}
 
-        {/* DURATION AND AIRLINE */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <StatItem
+                icon={Layers3}
+                label="البرامج"
+                value={`${programCount} ${getProgramLabel(programCount)}`}
+                color={BLUE}
+              />
 
-        {duration.days > 0 && (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50/50 p-3.5">
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: `${ORANGE}18`,
-                color: ORANGE,
-              }}
-            >
-              <Clock3 size={19} />
+              <StatItem
+                icon={Armchair}
+                label="المقاعد المحجوزة"
+                value={`${bookedSeats} ${getSeatLabel(bookedSeats)}`}
+                color={ORANGE}
+              />
             </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-slate-400">
-                مدة الرحلة
-              </p>
+            {/* DURATION AND AIRLINE */}
 
-              <p className="mt-1 text-sm font-bold text-slate-700">
-                {duration.days} {getDayLabel(duration.days)}
-                {" / "}
-                {duration.nights} {getNightLabel(duration.nights)}
-              </p>
-            </div>
+            {duration.days > 0 && (
+              <div className="mt-3 flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50/50 p-3.5">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${ORANGE}18`,
+                    color: ORANGE,
+                  }}
+                >
+                  <Clock3 size={19} />
+                </div>
 
-            <div className="h-9 w-px shrink-0 bg-orange-200" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-slate-400">
+                    مدة الرحلة
+                  </p>
 
-            <div className="min-w-0 text-left">
-              <p className="text-xs text-slate-400">
-                الطيران
-              </p>
+                  <p className="mt-1 text-sm font-bold text-slate-700">
+                    {duration.days} {getDayLabel(duration.days)}
+                    {" / "}
+                    {duration.nights} {getNightLabel(duration.nights)}
+                  </p>
+                </div>
 
-              <p className="mt-1 max-w-28 truncate text-sm font-bold text-slate-700">
-                {trip?.airline || "—"}
-              </p>
-            </div>
+                <div className="h-9 w-px shrink-0 bg-orange-200" />
+
+                <div className="min-w-0 text-left">
+                  <p className="text-xs text-slate-400">
+                    الطيران
+                  </p>
+
+                  <p className="mt-1 max-w-28 truncate text-sm font-bold text-slate-700">
+                    {trip?.airline || "—"}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

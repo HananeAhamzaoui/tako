@@ -173,10 +173,23 @@ export default function useCustomers() {
   // ===================================================
   // SEAT STATISTICS
   // ===================================================
+  // ===================================================
+  // SEAT STATISTICS
+  // ===================================================
 
   const totalSeats = Number(trip?.bookedSeats || 0);
 
-  const customers = Number(statistics?.customers || 0);
+  // Get all customers from all hotels and rooms
+  const allCustomers = (data || []).flatMap((hotel) =>
+    (hotel.rooms || []).flatMap((room) =>
+      room.customers || []
+    )
+  );
+
+  // Count only customers who require a ticket
+  const customers = allCustomers.filter(
+    (customer) => customer.ticketRequired === true
+  ).length;
 
   const freeSeats = Math.max(totalSeats - customers, 0);
 

@@ -1,3 +1,4 @@
+
 import { User, UserPlus, UserCheck, UsersRound, X } from "lucide-react";
 import SourceSelector from "./SourceSelector";
 
@@ -52,7 +53,9 @@ export default function Account({
   };
 
   const removeNote = (index) => {
-    const updatedNotes = notes.filter((_, noteIndex) => noteIndex !== index);
+    const updatedNotes = notes.filter(
+      (_, noteIndex) => noteIndex !== index
+    );
 
     updateNewAccount("note", updatedNotes);
   };
@@ -64,18 +67,31 @@ export default function Account({
       ===================================================== */}
 
       <div>
-        <div className="mb-5 flex items-center gap-3">
+        <div className="mb-3 flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <UsersRound size={19} strokeWidth={2.2} />
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-slate-800">الحساب</h3>
+            <h3 className="text-sm font-bold text-slate-800">
+              الحساب
+            </h3>
 
             <p className="mt-0.5 text-[11px] text-slate-400">
               اختر حسابًا موجودًا أو أنشئ حسابًا جديدًا
             </p>
           </div>
+        </div>
+
+        {/* ACCOUNT EXPLANATION */}
+        <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2.5">
+          <p className="text-xs leading-6 text-slate-600">
+            يجمع الحساب عدة أشخاص يدفعون معًا ويرغبون في الحصول
+            على وصل واحد يشمل الجميع.
+            <span className="font-semibold text-blue-700">
+              {" "}مثال: عائلة من 4 أشخاص = حساب واحد + وصل واحد.
+            </span>
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -150,11 +166,15 @@ export default function Account({
       {accountMode === "existing" && (
         <div className="space-y-5">
           <div>
-            <label className={labelClass}>اختيار الحساب</label>
+            <label className={labelClass}>
+              اختيار الحساب
+            </label>
 
             <select
               value={form.accountId}
-              onChange={(e) => updateForm("accountId", e.target.value)}
+              onChange={(e) =>
+                updateForm("accountId", e.target.value)
+              }
               disabled={saving || accountsLoading}
               className={inputClass}
             >
@@ -273,7 +293,9 @@ export default function Account({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className={labelClass}>نوع الحساب</label>
+                <label className={labelClass}>
+                  نوع الحساب
+                </label>
 
                 <select
                   value={newAccount.type}
@@ -289,7 +311,9 @@ export default function Account({
               </div>
 
               <div>
-                <label className={labelClass}>الهاتف</label>
+                <label className={labelClass}>
+                  الهاتف
+                </label>
 
                 <input
                   type="text"
@@ -306,7 +330,9 @@ export default function Account({
 
             <div className="mt-4">
               <div className="mb-2 flex items-center justify-between">
-                <label className={labelClass}>ملاحظات الحساب</label>
+                <label className={labelClass}>
+                  ملاحظات الحساب
+                </label>
 
                 <button
                   type="button"
