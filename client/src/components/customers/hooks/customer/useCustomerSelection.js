@@ -1,14 +1,11 @@
+
 import { useEffect, useMemo, useState } from "react";
-
-import { swalWarning } from "../../../../utils/swal";
-
-import { getCustomerPermissions } from "./customerHelpers";
 
 // =====================================================
 // CUSTOMER SELECTION
 // =====================================================
 
-export default function useCustomerSelection(cardCustomers, user) {
+export default function useCustomerSelection(cardCustomers) {
   const [selectedCustomerIds, setSelectedCustomerIds] = useState([]);
 
   // ===================================================
@@ -16,7 +13,7 @@ export default function useCustomerSelection(cardCustomers, user) {
   // ===================================================
 
   const cardCustomerIds = useMemo(() => {
-    return cardCustomers
+    return (cardCustomers || [])
       .map((customer) => customer?._id)
       .filter(Boolean)
       .map(String);
@@ -24,20 +21,11 @@ export default function useCustomerSelection(cardCustomers, user) {
 
   // ===================================================
   // SELECTABLE IDS
+  // All customers can be selected regardless of
+  // update or delete permissions.
   // ===================================================
 
-  const selectableCustomerIds = useMemo(() => {
-    return cardCustomers
-      .filter((customer) => {
-        const { canUpdateCustomer, canDeleteCustomer } = getCustomerPermissions(
-          customer,
-          user,
-        );
-
-        return canUpdateCustomer || canDeleteCustomer;
-      })
-      .map((customer) => String(customer._id));
-  }, [cardCustomers, user]);
+  const selectableCustomerIds = cardCustomerIds;
 
   // ===================================================
   // COUNT
@@ -51,7 +39,9 @@ export default function useCustomerSelection(cardCustomers, user) {
 
   const allVisibleSelected =
     selectableCustomerIds.length > 0 &&
-    selectableCustomerIds.every((id) => selectedCustomerIds.includes(id));
+    selectableCustomerIds.every((id) =>
+      selectedCustomerIds.includes(id)
+    );
 
   // ===================================================
   // CLEAN SELECTION
@@ -65,32 +55,19 @@ export default function useCustomerSelection(cardCustomers, user) {
     const validIds = new Set(cardCustomerIds);
 
     setSelectedCustomerIds((current) =>
-      current.filter((id) => validIds.has(String(id))),
+      current.filter((id) => validIds.has(String(id)))
     );
   }, [cardCustomerIds, selectedCustomerIds.length]);
 
   // ===================================================
   // TOGGLE
+  // No permission check here.
   // ===================================================
 
-  const handleToggleCustomerSelection = async (customer) => {
+  const handleToggleCustomerSelection = (customer) => {
     const customerId = customer?._id;
 
     if (!customerId) {
-      return;
-    }
-
-    const { canUpdateCustomer, canDeleteCustomer } = getCustomerPermissions(
-      customer,
-      user,
-    );
-
-    if (!canUpdateCustomer && !canDeleteCustomer) {
-      await swalWarning(
-        "ليس لديك صلاحية",
-        "لا تملك صلاحية تنفيذ إجراءات جماعية على هذا المعتمر."
-      );
-
       return;
     }
 
@@ -119,7 +96,7 @@ export default function useCustomerSelection(cardCustomers, user) {
       return;
     }
 
-    setSelectedCustomerIds(selectableCustomerIds);
+    setSelectedCustomerIds([...selectableCustomerIds]);
   };
 
   // ===================================================
@@ -137,7 +114,6 @@ export default function useCustomerSelection(cardCustomers, user) {
     selectedCount,
 
     cardCustomerIds,
-
     selectableCustomerIds,
 
     allVisibleSelected,

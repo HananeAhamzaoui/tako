@@ -8,7 +8,6 @@ import {
   Users,
   Layers3,
   Plus,
-  Pencil,
   ChevronLeft,
   ChevronUp,
   StickyNote,
@@ -22,13 +21,11 @@ export default function HotelCard({
   openRoomModal,
   openCustomerModal,
   openEditRoomModal,
-  openEditHotelModal,
   onDeleteRoom,
   canCreateRoom,
   canCreateCustomer,
   canUpdateRoom,
   canDeleteRoom,
-  canUpdateHotel = false,
 
   selectedCustomerIds = [],
   isCustomerSelected,
@@ -227,20 +224,6 @@ export default function HotelCard({
   };
 
   // =====================================================
-  // EDIT HOTEL
-  // =====================================================
-
-  const handleEditHotel = () => {
-    if (!canUpdateHotel || !hotelInfo?._id) {
-      return;
-    }
-
-    if (typeof openEditHotelModal === "function") {
-      openEditHotelModal(hotelInfo);
-    }
-  };
-
-  // =====================================================
   // DELETE ROOM
   // =====================================================
 
@@ -300,9 +283,7 @@ export default function HotelCard({
         />
 
         <div className="p-4 sm:p-5">
-          {/* =================================================
-              HOTEL TOP ROW
-          ================================================= */}
+          {/* HOTEL TOP ROW */}
 
           <div className="flex items-start justify-between gap-4">
             {/* HOTEL INFORMATION */}
@@ -329,8 +310,6 @@ export default function HotelCard({
               {/* HOTEL NAME, CITY AND NOTE */}
 
               <div className="min-w-0 flex-1">
-                {/* NAME + CITY ON SAME LINE */}
-
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <h2 className="text-sm font-black text-slate-900 sm:text-base">
                     {hotelInfo?.name || "بدون اسم"}
@@ -349,7 +328,7 @@ export default function HotelCard({
                   </span>
                 </div>
 
-                {/* HOTEL NOTE BELOW NAME */}
+                {/* HOTEL NOTE */}
 
                 {hotelNote && (
                   <div className="mt-2 flex items-start gap-1.5">
@@ -363,42 +342,9 @@ export default function HotelCard({
               </div>
             </div>
 
-            {/* HOTEL ACTION BUTTONS */}
+            {/* COLLAPSE BUTTON ONLY */}
 
             <div className="flex shrink-0 items-center gap-2">
-              {/* =================================================
-                  EDIT HOTEL
-              ================================================= */}
-
-              {canUpdateHotel && (
-                <button
-                  type="button"
-                  onClick={handleEditHotel}
-                  disabled={
-                    !hotelInfo?._id ||
-                    typeof openEditHotelModal !== "function"
-                  }
-                  title="تعديل الفندق"
-                  aria-label="تعديل الفندق"
-                  className="
-                    flex h-9 w-9 items-center justify-center
-                    rounded-xl bg-white/60 text-[#2E72A8]
-                    shadow-sm backdrop-blur-sm
-                    transition-all duration-200
-                    hover:bg-white hover:text-[#245f8d]
-                    active:scale-95
-                    disabled:cursor-not-allowed
-                    disabled:opacity-40
-                  "
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-              )}
-
-              {/* =================================================
-                  COLLAPSE BUTTON
-              ================================================= */}
-
               <button
                 type="button"
                 onClick={() =>
@@ -428,9 +374,7 @@ export default function HotelCard({
             </div>
           </div>
 
-          {/* =================================================
-              HOTEL STATS
-          ================================================= */}
+          {/* HOTEL STATS */}
 
           <div className="mt-4 grid grid-cols-3 gap-2">
             {/* ROOMS */}
@@ -524,9 +468,7 @@ export default function HotelCard({
             </div>
           </div>
 
-          {/* =================================================
-              OCCUPANCY
-          ================================================= */}
+          {/* OCCUPANCY */}
 
           <div className="mt-4">
             <div className="mb-1.5 flex items-center justify-between">
@@ -581,9 +523,7 @@ export default function HotelCard({
             ${colors.room}
           `}
         >
-          {/* =================================================
-              ROOMS HEADER
-          ================================================= */}
+          {/* ROOMS HEADER */}
 
           <div
             className="
@@ -642,9 +582,7 @@ export default function HotelCard({
             )}
           </div>
 
-          {/* =================================================
-              ROOM LIST
-          ================================================= */}
+          {/* ROOM LIST */}
 
           <div className="space-y-3 px-4 pb-4 pt-3 sm:px-5">
             {rooms.length > 0 ? (
@@ -659,11 +597,6 @@ export default function HotelCard({
                   canCreateCustomer={canCreateCustomer}
                   canUpdateRoom={canUpdateRoom}
                   canDeleteRoom={canDeleteRoom}
-
-                  // =================================================
-                  // BULK CUSTOMER SELECTION
-                  // =================================================
-
                   selectedCustomerIds={selectedCustomerIds}
                   isCustomerSelected={isCustomerSelected}
                   onToggleCustomer={onToggleCustomer}
@@ -671,9 +604,7 @@ export default function HotelCard({
                 />
               ))
             ) : (
-              /* =================================================
-                 EMPTY STATE
-              ================================================= */
+              /* EMPTY STATE */
 
               <div
                 className={`

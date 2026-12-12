@@ -875,10 +875,7 @@ export default function Customers() {
                     onToggleCustomer={
                       handleToggleCustomerSelection
                     }
-                    canSelectCustomers={
-                      hasPermission("customers.update") ||
-                      hasPermission("customers.delete")
-                    }
+                    canSelectCustomers={true}
                   />
                 ) : (
                   <CustomersTable

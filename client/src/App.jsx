@@ -1,7 +1,9 @@
+
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./auth/Login";
 import RequireAuth from "./auth/RequireAuth";
+import RequirePermission from "./auth/RequirePermission";
 import GuestRoute from "./auth/GuestRoute";
 
 import Layout from "./pages/Layout";
@@ -26,18 +28,14 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* =================================================
-            DEFAULT ROUTE
-        ================================================= */}
+        {/* DEFAULT ROUTE */}
 
         <Route
           path="/"
           element={<Navigate to="/dashboard" replace />}
         />
 
-        {/* =================================================
-            AUTHENTICATION ROUTES
-        ================================================= */}
+        {/* AUTHENTICATION */}
 
         <Route
           path="/login"
@@ -48,9 +46,7 @@ function App() {
           }
         />
 
-        {/* =================================================
-            PROTECTED ROUTES
-        ================================================= */}
+        {/* PROTECTED ROUTES */}
 
         <Route
           element={
@@ -59,75 +55,154 @@ function App() {
             </RequireAuth>
           }
         >
-          {/* ===============================================
-              DASHBOARD
-          =============================================== */}
+          {/* DASHBOARD */}
 
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
 
-          {/* ===============================================
-              USERS
-          =============================================== */}
+          {/* USERS */}
 
-          <Route path="/users" element={<Users />} />
+          <Route
+            path="/users"
+            element={
+              <RequirePermission permission="users.read">
+                <Users />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              ACCOUNTS
-          =============================================== */}
+          {/* ACCOUNTS */}
 
-          <Route path="/accounts" element={<Accounts />} />
+          <Route
+            path="/accounts"
+            element={
+              <RequirePermission permission="accounts.read">
+                <Accounts />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              CUSTOMERS
-          =============================================== */}
+          {/* CUSTOMERS */}
 
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/customers/:tripId" element={<Customers />} />
+          <Route
+            path="/customers"
+            element={
+              <RequirePermission permission="customers.read">
+                <Customers />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              RESERVATIONS
-          =============================================== */}
+          <Route
+            path="/customers/:tripId"
+            element={
+              <RequirePermission permission="customers.read">
+                <Customers />
+              </RequirePermission>
+            }
+          />
 
-          <Route path="/reservations" element={<Reservations />} />
+          {/* RESERVATIONS */}
 
-          {/* ===============================================
-              TRIPS
-          =============================================== */}
+          <Route
+            path="/reservations"
+            element={
+              <RequirePermission permission="reservations.read">
+                <Reservations />
+              </RequirePermission>
+            }
+          />
 
-          <Route path="/trips" element={<Trips />} />
-          <Route path="/trips/:id" element={<Trips />} />
+          {/* TRIPS */}
 
-          {/* ===============================================
-              PROGRAMS
-          =============================================== */}
+          <Route
+            path="/trips"
+            element={
+              <RequirePermission permission="trips.read">
+                <Trips />
+              </RequirePermission>
+            }
+          />
 
-          <Route path="/programs" element={<Programs />} />
+          <Route
+            path="/trips/:id"
+            element={
+              <RequirePermission permission="trips.read">
+                <Trips />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              SOURCES
-          =============================================== */}
+          {/* PROGRAMS */}
 
-          <Route path="/sources" element={<Sources />} />
+          <Route
+            path="/programs"
+            element={
+              <RequirePermission permission="programs.read">
+                <Programs />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              AUDIT LOGS
-          =============================================== */}
+          {/* SOURCES */}
 
-          <Route path="/auditlogs" element={<AuditLogs />} />
+          <Route
+            path="/sources"
+            element={
+              <RequirePermission permission="sources.read">
+                <Sources />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              DOCUMENTS
-          =============================================== */}
+          {/* AUDIT LOGS */}
 
-          <Route path="/documents/passports" element={<Passports />} />
-          <Route path="/documents/visas" element={<Visas />} />
-          <Route path="/documents/tickets" element={<Tickets />} />
+          <Route
+            path="/auditlogs"
+            element={
+              <RequirePermission permission="auditLogs.read">
+                <AuditLogs />
+              </RequirePermission>
+            }
+          />
 
-          {/* ===============================================
-              NOT FOUND (404)
-          =============================================== */}
+          {/* DOCUMENTS */}
 
-          <Route path="*" element={<NotFound />} />
+          <Route
+            path="/documents/passports"
+            element={
+              <RequirePermission permission="passports.read">
+                <Passports />
+              </RequirePermission>
+            }
+          />
+
+          <Route
+            path="/documents/visas"
+            element={
+              <RequirePermission permission="visas.read">
+                <Visas />
+              </RequirePermission>
+            }
+          />
+
+          <Route
+            path="/documents/tickets"
+            element={
+              <RequirePermission permission="tickets.read">
+                <Tickets />
+              </RequirePermission>
+            }
+          />
+
+          {/* NOT FOUND */}
+
+          <Route
+            path="*"
+            element={<NotFound />}
+          />
         </Route>
       </Routes>
     </BrowserRouter>
