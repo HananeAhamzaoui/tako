@@ -1,3 +1,4 @@
+
 const Customer = require("../models/Customer");
 
 const customerPermission = (anyPermission) => {
@@ -7,7 +8,7 @@ const customerPermission = (anyPermission) => {
 
       if (!customer) {
         return res.status(404).json({
-          message: "Customer not found",
+          message: "المعتمر غير موجود.",
         });
       }
 
@@ -15,27 +16,27 @@ const customerPermission = (anyPermission) => {
 
       if (!userId) {
         return res.status(401).json({
-          message: "Authenticated user not found",
+          message: "تعذر تحديد المستخدم. يرجى تسجيل الدخول مرة أخرى.",
         });
       }
 
-      // User created this customer → allowed
-      if (customer.createdBy && String(customer.createdBy) === String(userId)) {
+      if (
+        customer.createdBy &&
+        String(customer.createdBy) === String(userId)
+      ) {
         return next();
       }
 
-      // User did not create this customer.
-      // They need the "Any" permission.
       if (req.user.permissions.includes(anyPermission)) {
         return next();
       }
 
       return res.status(403).json({
-        message: "You are not allowed to modify this customer",
+        message: "ليس لديك صلاحية لإجراء هذه العملية على هذا المعتمر.",
       });
     } catch (error) {
       return res.status(500).json({
-        message: error.message,
+        message: "حدث خطأ أثناء التحقق من صلاحيات المعتمر.",
       });
     }
   };

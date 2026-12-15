@@ -485,6 +485,18 @@ exports.moveCustomerTrip = async (req, res) => {
       accountCustomer.roomId = destinationRoom._id;
       accountCustomer.reservationId = null;
 
+      // Add a note about the trip change.
+      const oldTripName = previousTripName || "رحلة غير محددة";
+
+      const tripChangeNote =
+        `من "\u200E${oldTripName}\u200E" إلى "\u200E${newTripName}\u200E"`;
+
+      if (!Array.isArray(accountCustomer.note)) {
+        accountCustomer.note = [];
+      }
+
+      accountCustomer.note.push(tripChangeNote);
+
       await accountCustomer.save();
 
       // Update associated visa.

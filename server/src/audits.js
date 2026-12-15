@@ -72,12 +72,13 @@ const getTripName = (record, context = {}) => {
     record?.trip ||
     null;
 
-  return (
+  const name =
     context.tripName ||
     trip?.name ||
     trip?.title ||
-    ""
-  );
+    "";
+
+  return name ? `\u200E${name}\u200E` : "";
 };
 
 const getHotelName = (record, context = {}) => {

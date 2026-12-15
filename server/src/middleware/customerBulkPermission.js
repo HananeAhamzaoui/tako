@@ -1,3 +1,4 @@
+
 const Customer = require("../models/Customer");
 
 const customerBulkPermission = (anyPermission) => {
@@ -7,7 +8,7 @@ const customerBulkPermission = (anyPermission) => {
 
       if (!Array.isArray(customerIds) || customerIds.length === 0) {
         return res.status(400).json({
-          message: "customerIds must be a non-empty array",
+          message: "يرجى تحديد معتمر واحد على الأقل.",
         });
       }
 
@@ -15,12 +16,11 @@ const customerBulkPermission = (anyPermission) => {
 
       if (!userId) {
         return res.status(401).json({
-          message: "Authenticated user not found",
+          message: "تعذر تحديد المستخدم. يرجى تسجيل الدخول مرة أخرى.",
         });
       }
 
       // User has the "Any" permission
-      // They can modify any selected customer.
       if (req.user?.permissions?.includes(anyPermission)) {
         return next();
       }
@@ -38,12 +38,11 @@ const customerBulkPermission = (anyPermission) => {
       // Make sure every selected customer exists
       if (customers.length !== uniqueCustomerIds.length) {
         return res.status(404).json({
-          message: "One or more customers were not found",
+          message: "تعذر العثور على أحد المعتمرين المحددين أو أكثر.",
         });
       }
 
-      // Without the "Any" permission,
-      // EVERY selected customer must have been created by this user.
+      // Every selected customer must have been created by this user.
       const unauthorizedCustomer = customers.find((customer) => {
         if (!customer.createdBy) {
           return true;
@@ -54,15 +53,14 @@ const customerBulkPermission = (anyPermission) => {
 
       if (unauthorizedCustomer) {
         return res.status(403).json({
-          message:
-            "You are not allowed to modify one or more selected customers",
+          message: "ليس لديك صلاحية لإجراء هذه العملية على أحد المعتمرين المحددين أو أكثر.",
         });
       }
 
       next();
     } catch (error) {
       return res.status(500).json({
-        message: error.message,
+        message: "حدث خطأ أثناء التحقق من صلاحيات المعتمرين المحددين.",
       });
     }
   };
